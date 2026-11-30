@@ -97,4 +97,25 @@ edges.check({"ticker": "KXECON-1", "title": "x"}, 10, None, today, st, set(), fe
 edges.check({"ticker": "KXECON-2", "title": "x"}, 10, None, today, st, set(), fetch_category=lambda s: calls.append(s) or "Economics")
 assert calls == ["KXECON"], calls
 
+# --- Polymarket veto
+def fake_poly(price_yes, question):
+    return lambda q: {"events": [{"markets": [{"question": question, "active": True, "closed": False,
+                                               "bestBid": price_yes - 0.01, "bestAsk": price_yes + 0.01}]}]}
+km = {"ticker": "KXJOBLESSCLAIMS-30DEC03-195000",
+      "title": "Will initial jobless claims be above 195,000 for the week ending Dec 3?"}
+same_q = "Will initial jobless claims be above 195k for the week ending December 3?"
+edges.check.poly_search = fake_poly(0.06, same_q)          # Polymarket 6c vs Kalshi 15c: agrees
+assert edges.check(km, 15, None, today, {}, set()) == (True, "poly_agrees")
+edges.check.poly_search = fake_poly(0.20, same_q)          # Polymarket 20c: disagrees -> skip
+assert edges.check(km, 15, None, today, {}, set()) == (False, "poly_disagrees")
+edges.check.poly_search = fake_poly(0.30, same_q.replace("195k", "210k"))   # different threshold: no match
+assert edges.check(km, 15, None, today, {}, set()) == (True, "poly_no_match")
+edges.check.poly_search = fake_poly(0.30, "Will Bitcoin hit 195k this year?")  # unrelated: no match
+assert edges.check(km, 15, None, today, {}, set()) == (True, "poly_no_match")
+def boom(q):
+    raise RuntimeError("down")
+edges.check.poly_search = boom                              # Polymarket down: never blocks
+assert edges.check(km, 15, None, today, {}, set()) == (True, "poly_unavailable")
+edges.check.poly_search = None
+
 print("All edge checks passed.")

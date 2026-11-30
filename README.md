@@ -23,6 +23,7 @@ A small bot that bets against longshots on Kalshi. It buys **NO** on markets whe
 | Insider risk | Skips mentions, political announcements and company news markets |
 | Sports | With an `ODDS_API_KEY`, only game winner markets where Kalshi prices the longshot at least 3c above the sportsbooks' fair odds (books updated within the last hour, refreshed hourly on game day) |
 | Weather | Daily high brackets only, and only when Kalshi's YES is at least 5c above the National Weather Service forecast probability (forecast refreshed hourly) |
+| Polymarket | For other markets (economics, crypto, culture...), searches Polymarket for the same question. If a confident match (same numbers, similar wording) prices the longshot at least as high as Kalshi, the bet is skipped. No match or Polymarket down never blocks or adds a bet |
 | Auto tuning | A series with 8+ settled bets and a net loss is skipped |
 | Safety stop | If equity falls 30% below its peak, it stops and creates `PAUSED.flag`. Delete that file to resume |
 

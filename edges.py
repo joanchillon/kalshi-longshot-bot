@@ -15,6 +15,7 @@ Each check returns (ok, reason). reason is used for the scan report.
 """
 
 import csv
+import json
 import datetime as dt
 import math
 import os
@@ -282,6 +283,86 @@ def weather_check(m, series, yes_mid, ticker_date, today):
 weather_check.state = {}
 
 
+# ---------------------------------------------------------------- 5. Polymarket
+# Veto only: if a confident Polymarket match prices the longshot at least as
+# high as Kalshi, skip. A weak or missing match never adds a bet.
+POLY_SEARCH = "https://gamma-api.polymarket.com/public-search"
+POLY_MIN_SIMILARITY = 0.6
+POLY_AGREE_MARGIN_C = 1          # Polymarket YES must be at least 1c below Kalshi's
+STOP = {"will", "the", "be", "a", "an", "of", "in", "on", "at", "by", "for", "to", "or",
+        "and", "than", "more", "less", "above", "below", "over", "under", "what", "how",
+        "many", "much", "there", "is", "are", "during", "week", "ending", "this", "next"}
+
+
+def _numbers(text):
+    out = set()
+    for raw, suffix in re.findall(r"\$?(\d[\d,]*\.?\d*)\s*([kmb]?)\b", text.lower()):
+        try:
+            v = float(raw.replace(",", ""))
+        except ValueError:
+            continue
+        v *= {"k": 1e3, "m": 1e6, "b": 1e9}.get(suffix, 1)
+        out.add(round(v, 2))
+    return out
+
+
+def _words(text):
+    return {w for w in re.findall(r"[a-z]+", text.lower()) if w not in STOP and len(w) > 2}
+
+
+def _similar(a, b):
+    wa, wb = _words(a), _words(b)
+    if not wa or not wb:
+        return 0.0
+    return len(wa & wb) / len(wa | wb)
+
+
+def poly_check(m, yes_mid, state, search=None):
+    cache = state.setdefault("poly_cache", {})
+    t = m["ticker"]
+    hit = cache.get(t)
+    if hit and time.time() - hit["t"] < 3600:
+        res = hit["r"]
+    else:
+        res = None
+        title = m.get("title", "")
+        try:
+            data = search(title) if search else requests.get(
+                POLY_SEARCH, params={"q": title[:120]}, headers=UA, timeout=15).json()
+        except Exception:
+            return True, "poly_unavailable"
+        k_nums = _numbers(title)
+        best = None
+        for ev in (data or {}).get("events", []) or []:
+            for pm in ev.get("markets", []) or []:
+                if pm.get("closed") or not pm.get("active", True):
+                    continue
+                q = pm.get("question", "")
+                if k_nums and not k_nums <= _numbers(q):
+                    continue                      # thresholds must match exactly
+                sim = _similar(title, q)
+                if sim >= POLY_MIN_SIMILARITY and (best is None or sim > best[0]):
+                    best = (sim, pm)
+        if best:
+            pm = best[1]
+            bid, ask = pm.get("bestBid"), pm.get("bestAsk")
+            try:
+                if bid is not None and ask is not None and float(ask) > 0:
+                    res = (float(bid) + float(ask)) / 2 * 100
+                else:
+                    res = float(json.loads(pm.get("outcomePrices", "[]"))[0]) * 100
+            except (ValueError, TypeError, IndexError, json.JSONDecodeError):
+                res = None
+        cache[t] = {"t": time.time(), "r": res}
+        for k2 in [k2 for k2, v in cache.items() if time.time() - v["t"] > 6 * 3600]:
+            cache.pop(k2, None)
+    if res is None:
+        return True, "poly_no_match"
+    if res >= yes_mid - POLY_AGREE_MARGIN_C:
+        return False, "poly_disagrees"
+    return True, "poly_agrees"
+
+
 # ---------------------------------------------------------------- entry point
 def series_category(series, state, fetch):
     """Kalshi's own category for a series (e.g. Sports, Politics), cached for a week."""
@@ -314,11 +395,16 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None):
     if is_weather(series):
         weather_check.state = state
         return weather_check(m, series, yes_mid, ticker_date, today)
-    if is_sports(series):
+    if is_sports(series) and category.lower() not in ("", "sports"):
+        pass                                   # Kalshi says it's not sports
+    elif is_sports(series):
         # Same day games are only allowed when the exact kickoff is known (odds
         # key), and then only until PREGAME_CUTOFF_H before it. Never live:
         # live prices know the score, the bot does not.
         if ticker_date is not None and ticker_date <= today and not ODDS_API_KEY:
             return False, "sports_game_day_no_kickoff_time"
         return sports_check(m, series, yes_mid, ticker_date, state)
-    return True, "ok"
+    return poly_check(m, yes_mid, state, search=check.poly_search)
+
+
+check.poly_search = None        # tests can plug in a fake search

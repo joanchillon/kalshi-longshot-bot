@@ -18,6 +18,7 @@ kb.PAUSE_FLAG = os.path.join(tmp, "PAUSED.flag")
 kb.SETTLE_FILE = os.path.join(tmp, "settlements.csv")
 kb.DATA_DIR = tmp
 kb.DRY_RUN = True
+kb.edges.check.poly_search = lambda q: {}       # no network in tests
 
 now = kb.now()
 
