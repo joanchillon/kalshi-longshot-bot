@@ -34,14 +34,29 @@ blocked = edges.blocked_series(path)
 assert blocked == {"KXBAD"}, blocked
 assert edges.check({"ticker": "KXBAD-9", "title": ""}, 10, None, today, {}, blocked)[1] == "auto_blocked"
 
-# --- weather: forecast high 50F tomorrow, bracket 60-61 is very unlikely, 50-51 is likely
-state = {"nws_cache": {f"KXHIGHNY:{tomorrow.isoformat()}": {"t": time.time(), "high": 50.0}}}
-far = {"ticker": f"KXHIGHNY-30DEC02-B60.5", "strike_type": "between", "floor_strike": 60, "cap_strike": 61}
-near = {"ticker": f"KXHIGHNY-30DEC02-B50.5", "strike_type": "between", "floor_strike": 50, "cap_strike": 51}
-ok, why = edges.check(far, 10, tomorrow, today, state, set())
-assert ok and why == "weather_ok", why
-ok, why = edges.check(near, 10, tomorrow, today, state, set())
-assert not ok and why == "weather_fair_price", why
+# --- weather: NWS 50F tomorrow + GFS ensemble around 50F
+key = f"KXHIGHNY:{tomorrow.isoformat()}"
+ens = [48.0, 49.0, 49.5, 50.0, 50.0, 50.5, 51.0, 51.5, 52.0, 49.0, 50.0, 51.0]
+state = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
+         "ens_cache": {key: {"t": time.time(), "highs": ens}}}
+far = {"ticker": "KXHIGHNY-30DEC02-B60.5", "strike_type": "between", "floor_strike": 60, "cap_strike": 61}
+near = {"ticker": "KXHIGHNY-30DEC02-B50.5", "strike_type": "between", "floor_strike": 50, "cap_strike": 51}
+assert edges.check(far, 10, tomorrow, today, state, set()) == (True, "weather_ok")
+assert edges.check(near, 10, tomorrow, today, state, set()) == (False, "weather_fair_price")
+# models disagree: ensemble says 60-61 is likely -> skip even though NWS says no
+state_dis = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
+             "ens_cache": {key: {"t": time.time(), "highs": [60.0] * 12}}}
+assert edges.check(far, 10, tomorrow, today, state_dis, set()) == (False, "weather_fair_price")
+# only NWS available -> stricter edge (8c): 10c passes for 60-61 (prob ~0), 6c does not
+state_nws = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
+             "ens_cache": {key: {"t": time.time(), "highs": []}}}
+assert edges.check(far, 10, tomorrow, today, state_nws, set()) == (True, "weather_ok_one_model")
+assert edges.check(far, 6, tomorrow, today, state_nws, set()) == (False, "weather_fair_price")
+# Miami bias: NWS says 80, corrected to 77 -> bracket 77-78 is likely, not a NO bet
+kmia = f"KXHIGHMIA:{tomorrow.isoformat()}"
+st_mia = {"nws_cache": {kmia: {"t": time.time(), "high": 80.0}}, "ens_cache": {kmia: {"t": time.time(), "highs": []}}}
+mia = {"ticker": "KXHIGHMIA-30DEC02-B77.5", "strike_type": "between", "floor_strike": 77, "cap_strike": 78}
+assert edges.check(mia, 15, tomorrow, today, st_mia, set()) == (False, "weather_fair_price")
 ok, why = edges.check({"ticker": "KXHIGHXYZ-30DEC02-B1", "strike_type": "between"}, 10, tomorrow, today, state, set())
 assert why == "weather_unverifiable"
 
@@ -117,5 +132,16 @@ def boom(q):
 edges.check.poly_search = boom                              # Polymarket down: never blocks
 assert edges.check(km, 15, None, today, {}, set()) == (True, "poly_unavailable")
 edges.check.poly_search = None
+
+# --- price band tuning
+path2 = os.path.join(tmp, "s2.csv")
+with open(path2, "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["ticker", "profit_c", "cost_c", "no_count"])
+    for i in range(15):                      # 15 bets bought at NO 95 (YES 5): net loss
+        w.writerow([f"KXS{i}-1", "-100" if i < 2 else "10", "285", "3"])
+b = edges.blocked_series(path2)
+assert "BAND:4-7" in b, b
+assert edges.check({"ticker": "KXZZ-1", "title": "x"}, 5, None, today, {}, b) == (False, "auto_blocked_price_band")
 
 print("All edge checks passed.")

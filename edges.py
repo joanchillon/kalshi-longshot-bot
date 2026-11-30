@@ -30,6 +30,7 @@ ODDS_API_KEY = os.environ.get("ODDS_API_KEY", "").strip()
 ODDS_REFRESH_HOURS = 6          # free plan: 500 requests a month, so refresh slowly...
 ODDS_REFRESH_HOURS_NEAR = 1     # ...but hourly when a game starts within 12 hours
 BOOK_MAX_AGE_MIN = 60           # ignore a sportsbook line not updated in the last hour
+SHARP_BOOK = "pinnacle"         # sharpest line; used alone when available
 SPORTS_MIN_EDGE_C = 3           # Kalshi YES must be 3c above the books' fair price
 PREGAME_CUTOFF_H = 2            # stop betting a game this long before kickoff (never live)
 WEATHER_MIN_EDGE_C = 5          # Kalshi YES must be 5c above the forecast probability
@@ -60,17 +61,43 @@ def insider_risk(m):
 
 
 # ---------------------------------------------------------------- 4. auto tuning
+PRICE_BANDS = [(4, 7), (8, 11), (12, 15)]    # YES price ranges, cents
+AUTO_BLOCK_MIN_BAND_BETS = 15
+
+
+def band_of(yes_c):
+    for lo, hi in PRICE_BANDS:
+        if lo <= yes_c <= hi + 0.99:
+            return f"BAND:{lo}-{hi}"
+    return None
+
+
 def blocked_series(settlements_path):
-    """Series with enough settled bets and a net loss."""
+    """Series (and YES price bands, as 'BAND:lo-hi') with enough settled bets and a net loss."""
     if not os.path.exists(settlements_path):
         return set()
     stats = {}
     with open(settlements_path) as f:
         for r in csv.DictReader(f):
+            profit = int(r["profit_c"])
             s = r["ticker"].split("-")[0]
             n, p = stats.get(s, (0, 0))
-            stats[s] = (n + 1, p + int(r["profit_c"]))
-    return {s for s, (n, p) in stats.items() if n >= AUTO_BLOCK_MIN_BETS and p < 0}
+            stats[s] = (n + 1, p + profit)
+            try:                               # entry YES price = 100 - NO price paid
+                no_count = float(r.get("no_count") or 0)
+                if no_count > 0:
+                    band = band_of(100 - int(r["cost_c"]) / no_count)
+                    if band:
+                        n, p = stats.get(band, (0, 0))
+                        stats[band] = (n + 1, p + profit)
+            except (ValueError, ZeroDivisionError):
+                pass
+    out = set()
+    for key, (n, p) in stats.items():
+        need = AUTO_BLOCK_MIN_BAND_BETS if key.startswith("BAND:") else AUTO_BLOCK_MIN_BETS
+        if n >= need and p < 0:
+            out.add(key)
+    return out
 
 
 # ---------------------------------------------------------------- 2. sports
@@ -131,8 +158,9 @@ def fetch_odds(sport, state):
             return hit["games"]
     r = requests.get(
         f"https://api.the-odds-api.com/v4/sports/{sport}/odds",
-        params={"apiKey": ODDS_API_KEY, "regions": "us", "markets": "h2h",
-                "oddsFormat": "decimal"},
+        # one credit: Pinnacle (sharpest book) plus three big US books as backup
+        params={"apiKey": ODDS_API_KEY, "bookmakers": SHARP_BOOK + ",draftkings,fanduel,betmgm",
+                "markets": "h2h", "oddsFormat": "decimal"},
         timeout=20,
     )
     if r.status_code != 200:
@@ -141,6 +169,7 @@ def fetch_odds(sport, state):
     for ev in r.json():
         totals = {}
         books = 0
+        sharp = None
         for bk in ev.get("bookmakers", []):
             for mk in bk.get("markets", []):
                 if mk.get("key") != "h2h":
@@ -152,12 +181,17 @@ def fetch_odds(sport, state):
                 s = sum(inv.values())
                 if s <= 0:
                     continue
+                fair = {name: v / s for name, v in inv.items()}
+                if bk.get("key") == SHARP_BOOK:
+                    sharp = fair
                 books += 1
-                for name, v in inv.items():
-                    totals[name] = totals.get(name, 0) + v / s
-        if books:
+                for name, v in fair.items():
+                    totals[name] = totals.get(name, 0) + v
+        if sharp:
+            games.append({"start": ev["commence_time"], "probs": sharp, "src": SHARP_BOOK})
+        elif books:
             games.append({"start": ev["commence_time"],
-                          "probs": {k: v / books for k, v in totals.items()}})
+                          "probs": {k: v / books for k, v in totals.items()}, "src": "avg"})
     cache[sport] = {"t": time.time(), "games": games}
     return games
 
@@ -197,17 +231,22 @@ def sports_check(m, series, yes_mid, ticker_date, state):
 
 
 # ---------------------------------------------------------------- 3. weather
-# Kalshi daily high series -> settlement station coordinates (approximate)
+# Kalshi daily high series -> settlement station, time zone, NWS bias, extra uncertainty.
+# NWS bias: the NWS grid forecast runs warm at some stations (Miami about 3F,
+# Central Park about 1F), so it is corrected. Denver's terrain adds uncertainty.
 HIGH_SERIES = {
-    "KXHIGHNY": (40.7789, -73.9692),     # Central Park
-    "KXHIGHCHI": (41.7868, -87.7522),    # Midway
-    "KXHIGHMIA": (25.7906, -80.3164),    # Miami Intl
-    "KXHIGHAUS": (30.1831, -97.6799),    # Austin Bergstrom
-    "KXHIGHDEN": (39.8466, -104.6562),   # Denver Intl
-    "KXHIGHPHIL": (39.8733, -75.2268),   # Philadelphia Intl
-    "KXHIGHLAX": (33.9382, -118.3866),   # LAX
+    "KXHIGHNY": (40.7789, -73.9692, "America/New_York", -1.0, 0.0),     # Central Park
+    "KXHIGHCHI": (41.7868, -87.7522, "America/Chicago", 0.0, 0.0),      # Midway
+    "KXHIGHMIA": (25.7906, -80.3164, "America/New_York", -3.0, 0.0),    # Miami Intl
+    "KXHIGHAUS": (30.1831, -97.6799, "America/Chicago", 0.0, 0.0),      # Austin Bergstrom
+    "KXHIGHDEN": (39.8466, -104.6562, "America/Denver", 0.0, 1.5),      # Denver Intl
+    "KXHIGHPHIL": (39.8733, -75.2268, "America/New_York", 0.0, 0.0),    # Philadelphia Intl
+    "KXHIGHLAX": (33.9382, -118.3866, "America/Los_Angeles", 0.0, 0.0), # LAX
 }
 WEATHER_PREFIXES = ("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP", "KXWIND")
+WEATHER_NWS_ONLY_EDGE_C = 8     # stricter when the ensemble is unavailable
+ENSEMBLE_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
+ENSEMBLE_MODEL = "gfs_seamless"  # GFS ensemble, 31 members
 _points = {}
 
 
@@ -221,7 +260,7 @@ def nws_high(series, day, state):
     hit = cache.get(key)
     if hit and time.time() - hit["t"] < 3600:
         return hit["high"]
-    lat, lon = HIGH_SERIES[series]
+    lat, lon = HIGH_SERIES[series][:2]
     if series not in _points:
         p = requests.get(f"https://api.weather.gov/points/{lat},{lon}", headers=UA, timeout=20)
         p.raise_for_status()
@@ -237,10 +276,37 @@ def nws_high(series, day, state):
             high = float(per["temperature"])
             break
     cache[key] = {"t": time.time(), "high": high}
-    # keep the cache small
     for k in [k for k, v in cache.items() if time.time() - v["t"] > 2 * 86400]:
         cache.pop(k, None)
     return high
+
+
+def ensemble_highs(series, day, state):
+    """Daily high from every GFS ensemble member (Open-Meteo, free, no key)."""
+    cache = state.setdefault("ens_cache", {})
+    key = f"{series}:{day.isoformat()}"
+    hit = cache.get(key)
+    if hit and time.time() - hit["t"] < 3600:
+        return hit["highs"]
+    lat, lon, tz = HIGH_SERIES[series][:3]
+    r = requests.get(ENSEMBLE_URL, timeout=20, headers=UA, params={
+        "latitude": lat, "longitude": lon, "daily": "temperature_2m_max",
+        "models": ENSEMBLE_MODEL, "temperature_unit": "fahrenheit",
+        "timezone": tz, "forecast_days": 4})
+    r.raise_for_status()
+    daily = r.json().get("daily", {})
+    days = daily.get("time", [])
+    highs = []
+    if day.isoformat() in days:
+        i = days.index(day.isoformat())
+        for k2, vals in daily.items():
+            if k2.startswith("temperature_2m_max") and isinstance(vals, list) and i < len(vals):
+                if vals[i] is not None:
+                    highs.append(float(vals[i]))
+    cache[key] = {"t": time.time(), "highs": highs}
+    for k2 in [k2 for k2, v in cache.items() if time.time() - v["t"] > 2 * 86400]:
+        cache.pop(k2, None)
+    return highs
 
 
 def _cdf(x):
@@ -259,24 +325,44 @@ def bracket_prob(m, mean, sigma):
     return None
 
 
+def ensemble_prob(m, highs, sigma=1.5):
+    """Share of ensemble members in the bracket, each smoothed by a small error."""
+    ps = [bracket_prob(m, h, sigma) for h in highs]
+    ps = [p for p in ps if p is not None]
+    return sum(ps) / len(ps) if ps else None
+
+
 def weather_check(m, series, yes_mid, ticker_date, today):
     if series not in HIGH_SERIES or ticker_date is None:
         return False, "weather_unverifiable"
     ahead = (ticker_date - today).days
     if ahead < 0 or ahead > WEATHER_MAX_DAYS_AHEAD:
         return False, "weather_too_far"
+    state = weather_check.state
     try:
-        high = nws_high(series, ticker_date, weather_check.state)
+        high = nws_high(series, ticker_date, state)
     except Exception:
+        high = None
+    try:
+        highs = ensemble_highs(series, ticker_date, state)
+    except Exception:
+        highs = []
+    if high is None and not highs:
         return False, "weather_forecast_error"
-    if high is None:
-        return False, "weather_forecast_error"
-    sigma = {0: 2.0, 1: 2.5, 2: 3.5}[ahead]
-    p = bracket_prob(m, high, sigma)
-    if p is None:
+    bias, extra = HIGH_SERIES[series][3:]
+    sigma = {0: 2.0, 1: 2.5, 2: 3.5}[ahead] + extra
+    p_nws = bracket_prob(m, high + bias, sigma) if high is not None else None
+    p_ens = ensemble_prob(m, highs) if len(highs) >= 10 else None
+    if p_nws is None and p_ens is None:
         return False, "weather_unverifiable"
-    if yes_mid >= p * 100 + WEATHER_MIN_EDGE_C:
-        return True, "weather_ok"
+    if p_nws is not None and p_ens is not None:
+        # both models must say the bracket is clearly overpriced
+        if yes_mid >= max(p_nws, p_ens) * 100 + WEATHER_MIN_EDGE_C:
+            return True, "weather_ok"
+        return False, "weather_fair_price"
+    p = p_nws if p_nws is not None else p_ens
+    if yes_mid >= p * 100 + WEATHER_NWS_ONLY_EDGE_C:
+        return True, "weather_ok_one_model"
     return False, "weather_fair_price"
 
 
@@ -383,6 +469,8 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None):
     series = m["ticker"].split("-")[0]
     if series in blocked:
         return False, "auto_blocked"
+    if band_of(yes_mid) in blocked:
+        return False, "auto_blocked_price_band"
     category = series_category(series, state, fetch_category) if fetch_category else ""
     if category:
         m = dict(m, category=category)
