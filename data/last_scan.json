@@ -1,0 +1,109 @@
+{
+  "time": "2026-11-30T21:24:09+00:00",
+  "filters": {
+    "scanned": 37128,
+    "parlay": 0,
+    "no_quotes": 11278,
+    "wide_spread": 15473,
+    "not_longshot": 8316,
+    "low_volume": 1683,
+    "low_return": 0,
+    "passed": 378
+  },
+  "top_candidates": [
+    {
+      "ticker": "KXHORMUZPEAK-26NOV29-T5",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 0.691593711550926,
+      "title": "Will the highest single-day number of transit calls through the Strait of Hormuz be more than 5 from Nov 23, 2026 to Nov 29, 2026?"
+    },
+    {
+      "ticker": "KXBULFLGAME-26NOV29SESLEV-SES",
+      "price": 92,
+      "net": 0.07526881720430108,
+      "days": 0.691593711550926,
+      "title": "Septemvri Sofia wins"
+    },
+    {
+      "ticker": "KXBABELMANDEBWEEKLY-26NOV29-T205",
+      "price": 91,
+      "net": 0.08695652173913043,
+      "days": 0.691593711550926,
+      "title": "Will there be more than 205 transit calls through the Bab el-Mandeb Strait from Nov 23, 2026 to Nov 29, 2026?"
+    },
+    {
+      "ticker": "KXKEVCOUNT-26NOV01-T45",
+      "price": 90,
+      "net": 0.0989010989010989,
+      "days": 0.7332603782175926,
+      "title": "Will CISA add at least 45 vulnerabilities to the KEV catalog in Nov 2026?"
+    },
+    {
+      "ticker": "KXHORMUZWEEKLY-26NOV29-T20",
+      "price": 91,
+      "net": 0.08695652173913043,
+      "days": 0.691593711550926,
+      "title": "Will there be more than 20 transit calls through the Strait of Hormuz from Nov 23, 2026 to Nov 29, 2026?"
+    },
+    {
+      "ticker": "KXPANAMAWEEKLY-26NOV29-T200",
+      "price": 91,
+      "net": 0.08695652173913043,
+      "days": 0.691593711550926,
+      "title": "Will there be more than 200 transit calls through the Panama Canal from Nov 23, 2026 to Nov 29, 2026?"
+    },
+    {
+      "ticker": "KXNFLTD-26NOV30CARTB-CARCHUBBARD30-2",
+      "price": 86,
+      "net": 0.14942528735632185,
+      "days": 2.160343711550926,
+      "title": "Chuba Hubbard: 2+ touchdowns"
+    },
+    {
+      "ticker": "KXSERIEAGAME-26NOV30CAGACM-TIE",
+      "price": 87,
+      "net": 0.13636363636363635,
+      "days": 1.9311770448842593,
+      "title": "Tie is the result"
+    },
+    {
+      "ticker": "KXNFLFIRSTTD-26NOV30CARTB-CARCHUBBARD30",
+      "price": 86,
+      "net": 0.14942528735632185,
+      "days": 2.160343711550926,
+      "title": "Chuba Hubbard: 1st Touchdown"
+    },
+    {
+      "ticker": "KXLIGAPORTUGALSPREAD-26NOV30BENFAM-BEN4",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 1.9520103782175926,
+      "title": "SL Benfica wins by more than 3.5 goals?"
+    }
+  ],
+  "sample_market_fields": {
+    "close_time": "2026-12-07T21:05:00Z",
+    "last_price_dollars": "0.0000",
+    "no_ask_dollars": "1.0000",
+    "no_bid_dollars": "0.0100",
+    "previous_price_dollars": "0.0000",
+    "previous_yes_ask_dollars": "0.9900",
+    "previous_yes_bid_dollars": "0.0000",
+    "price_level_structure": "linear_cent",
+    "price_ranges": [
+      {
+        "end": "1.0000",
+        "start": "0.0000",
+        "step": "0.0100"
+      }
+    ],
+    "ticker": "KXNFLDELAY-26DEC06MIADEN-Y",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "0.00",
+    "yes_ask_dollars": "0.9900",
+    "yes_ask_size_fp": "1.00",
+    "yes_bid_dollars": "0.0000",
+    "yes_bid_size_fp": "0.00"
+  }
+}
