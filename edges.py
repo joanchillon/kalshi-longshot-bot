@@ -293,5 +293,9 @@ def check(m, yes_mid, ticker_date, today, state, blocked):
         weather_check.state = state
         return weather_check(m, series, yes_mid, ticker_date, today)
     if is_sports(series):
+        # Never bet on games dated today or earlier: they may be live, and live
+        # prices know the score while the bot does not.
+        if ticker_date is not None and ticker_date <= today:
+            return False, "sports_game_day"
         return sports_check(m, series, yes_mid, ticker_date, state)
     return True, "ok"

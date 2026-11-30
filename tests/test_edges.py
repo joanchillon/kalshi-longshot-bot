@@ -65,4 +65,8 @@ st["odds_cache"]["americanfootball_nfl"]["t"] = time.time() - 8 * 3600
 edges.fetch_odds = lambda sport, state: state["odds_cache"][sport]["games"]   # no network
 assert edges.check(m, 30, game_day, today, st, set()) == (False, "sports_odds_stale")
 
+# games dated today are never bet
+assert edges.check({"ticker": "KXLIGAPORTUGALSPREAD-30DEC01BENFAM-BEN4", "title": "Benfica wins by more than 3.5 goals?"},
+                   13, today, today, {}, set()) == (False, "sports_game_day")
+
 print("All edge checks passed.")
