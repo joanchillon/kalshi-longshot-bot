@@ -283,13 +283,34 @@ weather_check.state = {}
 
 
 # ---------------------------------------------------------------- entry point
-def check(m, yes_mid, ticker_date, today, state, blocked):
+def series_category(series, state, fetch):
+    """Kalshi's own category for a series (e.g. Sports, Politics), cached for a week."""
+    cache = state.setdefault("series_cat", {})
+    hit = cache.get(series)
+    if hit and time.time() - hit["t"] < 7 * 86400:
+        return hit["c"]
+    try:
+        cat = (fetch(series) or "").strip()
+    except Exception:
+        return ""
+    cache[series] = {"t": time.time(), "c": cat}
+    return cat
+
+
+def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None):
     """Return (ok, reason) for one market that already passed the basic filters."""
     series = m["ticker"].split("-")[0]
     if series in blocked:
         return False, "auto_blocked"
+    category = series_category(series, state, fetch_category) if fetch_category else ""
+    if category:
+        m = dict(m, category=category)
     if insider_risk(m):
         return False, "insider_risk"
+    if category.lower() == "sports" and not is_weather(series):
+        if ticker_date is not None and ticker_date <= today and not ODDS_API_KEY:
+            return False, "sports_game_day_no_kickoff_time"
+        return sports_check(m, series, yes_mid, ticker_date, state)
     if is_weather(series):
         weather_check.state = state
         return weather_check(m, series, yes_mid, ticker_date, today)

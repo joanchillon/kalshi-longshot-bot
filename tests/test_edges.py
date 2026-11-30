@@ -83,4 +83,18 @@ assert edges.check(fam, 15, d1, d1, st1, set()) == (False, "sports_no_match")   
 stl, dl = game_in(-0.5)
 assert edges.check(fam, 15, dl, dl, stl, set()) == (False, "sports_no_match")     # live: never
 
+# Kalshi says Sports even when the name has no sports word -> must go through the sportsbook check
+cup = {"ticker": "KXDFBPOKALADVANCE-30DEC09BMUBSC-BSC", "title": "Hertha To Advance"}
+assert edges.check(cup, 15, today + dt.timedelta(days=3), today, {}, set(),
+                   fetch_category=lambda s: "Sports")[1] == "sports_unverifiable"
+# Kalshi says Politics -> insider filter
+assert edges.check({"ticker": "KXFOO-1", "title": "x"}, 10, None, today, {}, set(),
+                   fetch_category=lambda s: "Politics") == (False, "insider_risk")
+# category is cached: second call doesn't fetch
+st = {}
+calls = []
+edges.check({"ticker": "KXECON-1", "title": "x"}, 10, None, today, st, set(), fetch_category=lambda s: calls.append(s) or "Economics")
+edges.check({"ticker": "KXECON-2", "title": "x"}, 10, None, today, st, set(), fetch_category=lambda s: calls.append(s) or "Economics")
+assert calls == ["KXECON"], calls
+
 print("All edge checks passed.")

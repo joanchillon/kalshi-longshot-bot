@@ -415,7 +415,9 @@ def find_candidates(k, st=None, blocked=frozenset()):
             if hrs is not None and hrs < MIN_HOURS_TO_SETTLE:
                 stats["settles_soon"] = stats.get("settles_soon", 0) + 1  # live or nearly decided
                 continue
-        ok, reason = edges.check(m, yes_mid, ticker_date(t), today_et, st, blocked)
+        ok, reason = edges.check(m, yes_mid, ticker_date(t), today_et, st, blocked,
+                                 fetch_category=lambda ser: k.req("GET", f"/series/{ser}")
+                                 .get("series", {}).get("category", ""))
         if not ok:
             stats[reason] = stats.get(reason, 0) + 1
             continue
