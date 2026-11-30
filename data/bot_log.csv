@@ -373,3 +373,5 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-11-30T21:46:12+00:00,error,KXLALIGASCORE-26NOV30ESPGET-ESP1GET0,85,3,,,"POST /portfolio/events/orders -> 400: {""error"":{""code"":""invalid_order"",""message"":""invalid order"",""details"":""post only cross""}}"
 2026-11-30T21:46:12+00:00,buy_no,KXLIGAPORTUGALSPREAD-26NOV30BENFAM-BEN4,87,3,2.62,13.6%,filled 0.00 | SL Benfica wins by more than 3.5 goals?
 2026-11-30T21:46:12+00:00,buy_no,KXNFLPASSTDS-26NOV30CARTB-TBBMAYFIELD6-3,87,3,2.62,13.6%,filled 0.00 | Baker Mayfield: 3+ passing touchdowns
+2026-11-30T22:00:09+00:00,error,KXMLBNEXTTEAM-26RAROZARENA56-TOR,85,3,,,"POST /portfolio/events/orders -> 404: {""error"":{""code"":""insufficient_shard_balance"",""message"":""insufficient shard balance"",""details"":""This account has no balance on the exchange index (shard) this mar"
+2026-11-30T22:00:09+00:00,error,KXBTCD-26DEC0117-T60999.99,90,3,,,"POST /portfolio/events/orders -> 404: {""error"":{""code"":""insufficient_shard_balance"",""message"":""insufficient shard balance"",""details"":""This account has no balance on the exchange index (shard) this mar"

@@ -1,86 +1,91 @@
 {
-  "time": "2026-11-30T21:46:12+00:00",
+  "time": "2026-11-30T22:00:09+00:00",
   "filters": {
-    "scanned": 37089,
+    "scanned": 36987,
     "parlay": 0,
-    "no_quotes": 9226,
-    "wide_spread": 14772,
-    "not_longshot": 8215,
+    "no_quotes": 9207,
+    "wide_spread": 14698,
+    "not_longshot": 8202,
     "low_volume": 1718,
     "low_return": 0,
     "already_happened": 2794,
-    "passed": 364
+    "passed": 102,
+    "recent_move": 30,
+    "insider_risk": 11,
+    "sports_game_day": 218,
+    "settles_soon": 4,
+    "weather_fair_price": 3
   },
   "top_candidates": [
     {
-      "ticker": "KXNFLTD-26NOV30CARTB-CARCHUBBARD30-2",
+      "ticker": "KXMLBNEXTTEAM-26RAROZARENA56-TOR",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 2.290989366770833,
+      "title": "Randy Arozarena's next team before Dec 3, 2026: Toronto"
+    },
+    {
+      "ticker": "KXBTCD-26DEC0117-T60999.99",
+      "price": 90,
+      "net": 0.0989010989010989,
+      "days": 1.0000171445486112,
+      "title": "Bitcoin price on Dec 1, 2026?"
+    },
+    {
+      "ticker": "KXHIGHDEN-26DEC01-T61",
+      "price": 88,
+      "net": 0.12359550561797752,
+      "days": 1.4166838112152778,
+      "title": "Will the maximum temperature be >61\u00b0 on Dec 1, 2026?"
+    },
+    {
+      "ticker": "KXLALIGAGAME-26DEC02BARATM-ATM",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 3.9375171445486115,
+      "title": "Atletico wins"
+    },
+    {
+      "ticker": "KXDFBPOKALADVANCE-26DEC01BMUBSC-BSC",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 2.906267144548611,
+      "title": "Hertha To Advance"
+    },
+    {
+      "ticker": "KXJOBLESSCLAIMS-26DEC03-195000",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 2.6451560334375,
+      "title": "How many initial jobless claims will there be the week ending Nov 28, 2026?"
+    },
+    {
+      "ticker": "KXWTI-26DEC0114-T84.99",
+      "price": 94,
+      "net": 0.05263157894736842,
+      "days": 0.8958504778819445,
+      "title": "Will the WTI crude oil settlement price be above 84.99 USD/Bbl on Dec 1, 2026?"
+    },
+    {
+      "ticker": "KXNCAAMBGAME-26DEC01RUTGIND-RUTG",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 3.1250171445486115,
+      "title": "Rutgers wins"
+    },
+    {
+      "ticker": "KXDFBPOKALADVANCE-26DEC01VFBSGD-SGD",
       "price": 86,
       "net": 0.14942528735632185,
-      "days": 2.1450942817592593,
-      "title": "Chuba Hubbard: 2+ touchdowns"
+      "days": 2.7916838112152775,
+      "title": "Dresden To Advance"
     },
     {
-      "ticker": "KXLIGAPORTUGALBTTS-26NOV30BENFAM-BTTS",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 1.9367609484259258,
-      "title": "Both Teams To Score"
-    },
-    {
-      "ticker": "KXNFLFIRSTTD-26NOV30CARTB-CARCHUBBARD30",
-      "price": 86,
-      "net": 0.14942528735632185,
-      "days": 2.1450942817592593,
-      "title": "Chuba Hubbard: 1st Touchdown"
-    },
-    {
-      "ticker": "KXLALIGASCORE-26NOV30ESPGET-ESP1GET0",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 2.1763442817592593,
-      "title": "Final score Espanyol Barcelona wins 1-0?"
-    },
-    {
-      "ticker": "KXNFLTD-26NOV30CARTB-TBBMAYFIELD6-1",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 2.1450942817592593,
-      "title": "Baker Mayfield: 1+ touchdowns"
-    },
-    {
-      "ticker": "KXNFLTD-26NOV30CARTB-TBTJOHNSON15-1",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 2.1450942817592593,
-      "title": "Tez Johnson: 1+ touchdowns"
-    },
-    {
-      "ticker": "KXLIGAPORTUGALSPREAD-26NOV30BENFAM-BEN4",
-      "price": 87,
-      "net": 0.13636363636363635,
-      "days": 1.9367609484259258,
-      "title": "SL Benfica wins by more than 3.5 goals?"
-    },
-    {
-      "ticker": "KXNFLPASSTDS-26NOV30CARTB-TBBMAYFIELD6-3",
-      "price": 87,
-      "net": 0.13636363636363635,
-      "days": 2.1450942817592593,
-      "title": "Baker Mayfield: 3+ passing touchdowns"
-    },
-    {
-      "ticker": "KXHIGHMIA-26DEC01-B82.5",
-      "price": 87,
-      "net": 0.13636363636363635,
-      "days": 1.343010948425926,
-      "title": "Will the maximum temperature be 82-83\u00b0 on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXNBASPREAD-26NOV30SASMIL-MIL6",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 2.1346776150925924,
-      "title": "Milwaukee wins by over 5.5 points"
+      "ticker": "KXNCAAMBGAME-26DEC01OREUCLA-ORE",
+      "price": 88,
+      "net": 0.12359550561797752,
+      "days": 3.2083504778819445,
+      "title": "Oregon wins"
     }
   ],
   "sample_market_fields": {
