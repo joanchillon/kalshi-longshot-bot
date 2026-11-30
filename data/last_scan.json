@@ -1,86 +1,86 @@
 {
-  "time": "2026-11-30T21:31:37+00:00",
+  "time": "2026-11-30T21:46:12+00:00",
   "filters": {
-    "scanned": 37145,
+    "scanned": 37089,
     "parlay": 0,
-    "no_quotes": 9294,
-    "wide_spread": 14808,
-    "not_longshot": 8167,
-    "low_volume": 1712,
+    "no_quotes": 9226,
+    "wide_spread": 14772,
+    "not_longshot": 8215,
+    "low_volume": 1718,
     "low_return": 0,
-    "already_happened": 2800,
+    "already_happened": 2794,
     "passed": 364
   },
   "top_candidates": [
     {
-      "ticker": "KXSERIEABTTS-26NOV30CAGACM-BTTS",
-      "price": 86,
-      "net": 0.14942528735632185,
-      "days": 1.9260265499768519,
-      "title": "Both Teams To Score"
-    },
-    {
-      "ticker": "KXSERIEATEAMTOTAL-26NOV30CAGACM-ACM2",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 2.176026549976852,
-      "title": "Will Milan score over 1.5 goals?"
-    },
-    {
       "ticker": "KXNFLTD-26NOV30CARTB-CARCHUBBARD30-2",
       "price": 86,
       "net": 0.14942528735632185,
-      "days": 2.1551932166435184,
+      "days": 2.1450942817592593,
       "title": "Chuba Hubbard: 2+ touchdowns"
     },
     {
-      "ticker": "KXLALIGAGAME-26NOV30ESPGET-GET",
-      "price": 88,
-      "net": 0.12359550561797752,
-      "days": 1.9364432166435186,
-      "title": "Getafe wins"
-    },
-    {
-      "ticker": "KXSERIECGAME-26NOV30REGOST-TIE",
+      "ticker": "KXLIGAPORTUGALBTTS-26NOV30BENFAM-BTTS",
       "price": 85,
       "net": 0.16279069767441862,
-      "days": 1.9260265499768519,
-      "title": "Tie is the result"
-    },
-    {
-      "ticker": "KXLALIGATOTAL-26NOV30ESPGET-2",
-      "price": 87,
-      "net": 0.13636363636363635,
-      "days": 1.9364432166435186,
-      "title": "Will over 1.5 goals be scored?"
-    },
-    {
-      "ticker": "KXSERIEASPREAD-26NOV30CAGACM-ACM2",
-      "price": 88,
-      "net": 0.12359550561797752,
-      "days": 1.9260265499768519,
-      "title": "Milan wins by more than 1.5 goals?"
+      "days": 1.9367609484259258,
+      "title": "Both Teams To Score"
     },
     {
       "ticker": "KXNFLFIRSTTD-26NOV30CARTB-CARCHUBBARD30",
       "price": 86,
       "net": 0.14942528735632185,
-      "days": 2.1551932166435184,
+      "days": 2.1450942817592593,
       "title": "Chuba Hubbard: 1st Touchdown"
+    },
+    {
+      "ticker": "KXLALIGASCORE-26NOV30ESPGET-ESP1GET0",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 2.1763442817592593,
+      "title": "Final score Espanyol Barcelona wins 1-0?"
     },
     {
       "ticker": "KXNFLTD-26NOV30CARTB-TBBMAYFIELD6-1",
       "price": 85,
       "net": 0.16279069767441862,
-      "days": 2.1551932166435184,
+      "days": 2.1450942817592593,
       "title": "Baker Mayfield: 1+ touchdowns"
     },
     {
+      "ticker": "KXNFLTD-26NOV30CARTB-TBTJOHNSON15-1",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 2.1450942817592593,
+      "title": "Tez Johnson: 1+ touchdowns"
+    },
+    {
+      "ticker": "KXLIGAPORTUGALSPREAD-26NOV30BENFAM-BEN4",
+      "price": 87,
+      "net": 0.13636363636363635,
+      "days": 1.9367609484259258,
+      "title": "SL Benfica wins by more than 3.5 goals?"
+    },
+    {
       "ticker": "KXNFLPASSTDS-26NOV30CARTB-TBBMAYFIELD6-3",
-      "price": 86,
-      "net": 0.14942528735632185,
-      "days": 2.1551932166435184,
+      "price": 87,
+      "net": 0.13636363636363635,
+      "days": 2.1450942817592593,
       "title": "Baker Mayfield: 3+ passing touchdowns"
+    },
+    {
+      "ticker": "KXHIGHMIA-26DEC01-B82.5",
+      "price": 87,
+      "net": 0.13636363636363635,
+      "days": 1.343010948425926,
+      "title": "Will the maximum temperature be 82-83\u00b0 on Dec 1, 2026?"
+    },
+    {
+      "ticker": "KXNBASPREAD-26NOV30SASMIL-MIL6",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 2.1346776150925924,
+      "title": "Milwaukee wins by over 5.5 points"
     }
   ],
   "sample_market_fields": {

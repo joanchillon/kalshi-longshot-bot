@@ -367,3 +367,9 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-11-30T21:28:03+00:00,error,KXNCAAFOT-26DEC05TEXUGA-1,95,3,,,"POST /portfolio/orders -> 410: {""error"":{""code"":""deprecated_v1_order_endpoint"",""message"":""Please switch to the V2 endpoi"
 2026-11-30T21:31:37+00:00,error,KXSERIEABTTS-26NOV30CAGACM-BTTS,86,3,,,"POST /portfolio/events/orders -> 403: {""error"":{""code"":""Trading_is_not_currently_allowed_in_Washington_on_markets_in_Sports,_Elections,_Politics,_Culture,_Tech_and_Science,_and_Mentions."",""message"":""T"
 2026-11-30T21:31:38+00:00,error,KXSERIEATEAMTOTAL-26NOV30CAGACM-ACM2,85,3,,,"POST /portfolio/events/orders -> 403: {""error"":{""code"":""Trading_is_not_currently_allowed_in_Washington_on_markets_in_Sports,_Elections,_Politics,_Culture,_Tech_and_Science,_and_Mentions."",""message"":""T"
+2026-11-30T21:46:12+00:00,buy_no,KXNFLTD-26NOV30CARTB-CARCHUBBARD30-2,86,3,2.59,14.9%,filled 0.00 | Chuba Hubbard: 2+ touchdowns
+2026-11-30T21:46:12+00:00,buy_no,KXLIGAPORTUGALBTTS-26NOV30BENFAM-BTTS,85,3,2.56,16.3%,filled 0.00 | Both Teams To Score
+2026-11-30T21:46:12+00:00,buy_no,KXNFLFIRSTTD-26NOV30CARTB-CARCHUBBARD30,86,3,2.59,14.9%,filled 0.00 | Chuba Hubbard: 1st Touchdown
+2026-11-30T21:46:12+00:00,error,KXLALIGASCORE-26NOV30ESPGET-ESP1GET0,85,3,,,"POST /portfolio/events/orders -> 400: {""error"":{""code"":""invalid_order"",""message"":""invalid order"",""details"":""post only cross""}}"
+2026-11-30T21:46:12+00:00,buy_no,KXLIGAPORTUGALSPREAD-26NOV30BENFAM-BEN4,87,3,2.62,13.6%,filled 0.00 | SL Benfica wins by more than 3.5 goals?
+2026-11-30T21:46:12+00:00,buy_no,KXNFLPASSTDS-26NOV30CARTB-TBBMAYFIELD6-3,87,3,2.62,13.6%,filled 0.00 | Baker Mayfield: 3+ passing touchdowns
