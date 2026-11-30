@@ -1,11 +1,11 @@
 """
 The bot's home on Render (free, Oregon). Runs on its own:
 
-  * full market scan and new orders every SCAN_MINUTES (15)
+  * full market scan and new orders every SCAN_MINUTES (10)
   * stop loss check on open bets every STOP_LOSS_MINUTES (5)
 
 Render's free disk is wiped on restarts, so the permanent record lives in the
-GitHub repo. Once an hour GitHub calls POST /sync: it sends the saved state
+GitHub repo. Every 30 minutes GitHub calls POST /sync: it sends the saved state
 (used only after a restart), the DRY_RUN setting and the list of losing series,
 and receives every log line, balance reading and settled bet since the last
 sync, which it commits to data/.
@@ -30,7 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import kalshi_bot as kb
 
 RUN_TOKEN = os.environ.get("RUN_TOKEN", "")
-SCAN_MINUTES = int(os.environ.get("SCAN_MINUTES", "15"))
+SCAN_MINUTES = int(os.environ.get("SCAN_MINUTES", "10"))
 STOP_LOSS_MINUTES = int(os.environ.get("STOP_LOSS_MINUTES", "5"))
 
 LOCK = threading.Lock()

@@ -16,8 +16,8 @@ A small bot that bets against longshots on Kalshi. It buys **NO** on markets whe
 | How much | 6% of account equity per market, always keeps 10% cash |
 | Spreading risk | Max 1 position per event and per game (so no two bets on the same match across different markets), max 2 per series, max 5 new orders per run |
 | Ranking | Prefers higher return per day until settlement, weighted by trading volume |
-| How often | Full scan every 15 minutes, stop loss check every 5 minutes (on Render, running all the time) |
-| Unfilled orders | Expire after 14 minutes, so every scan starts from fresh prices |
+| How often | Full scan every 10 minutes, stop loss check every 5 minutes (on Render, running all the time) |
+| Unfilled orders | Expire after 9 minutes, so every scan starts from fresh prices |
 | Stop loss | If YES on a bet the bot made reaches 50c (the longshot is now the favourite), it sells the NO. Bets you placed yourself are never touched |
 | Fresh news | Skips a market if YES jumped 50%+ since yesterday, anything that settles within 4 hours. Sports: never live; with an odds key, same day games are allowed until 2 hours before kickoff, without one same day games are skipped |
 | Insider risk | Skips mentions, political announcements and company news markets |
@@ -45,9 +45,9 @@ deploy/kalshi-bot.service      optional: run on your own Linux server
 
 ## Running it for free, with nothing open on your side
 
-The bot runs all the time on a free Render server in Oregon (GitHub's own servers are in Washington state, where Kalshi blocks sports markets). Once an hour GitHub syncs with it and saves everything it did in `data/`. Neither service needs a card.
+The bot runs all the time on a free Render server in Oregon (GitHub's own servers are in Washington state, where Kalshi blocks sports markets). Every 30 minutes GitHub syncs with it and saves everything it did in `data/`. Neither service needs a card.
 
-**Keep it awake:** Render's free server sleeps after 15 minutes without visitors. Create a free account at cron-job.org and add a job that opens your Render URL every 10 minutes. After any restart the bot waits for GitHub's next hourly sync before trading (or run the workflow by hand).
+**Keep it awake:** Render's free server sleeps after 15 minutes without visitors. Create a free account at cron-job.org and add a job that opens your Render URL every 10 minutes. After any restart the bot waits for GitHub's next hourly sync before trading, up to 30 minutes (or run the workflow by hand).
 
 **Optional: sportsbook check.** Get a free key at the-odds-api.com, then add it in Render (**kalshi-bot > Environment**, name `ODDS_API_KEY`). Without it, sports markets are bet without the check.
 
