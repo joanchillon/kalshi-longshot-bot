@@ -26,15 +26,26 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      # Bets are placed from the Render server (Oregon) when BOT_URL is set,
+      # because GitHub's own servers are in Washington, where Kalshi blocks
+      # sports markets. Without BOT_URL it runs here instead.
       - name: Run bot once
         env:
+          BOT_URL: ${{ secrets.BOT_URL }}
+          RUN_TOKEN: ${{ secrets.RUN_TOKEN }}
           KALSHI_API_KEY_ID: ${{ secrets.KALSHI_API_KEY_ID }}
           KALSHI_PRIVATE_KEY: ${{ secrets.KALSHI_PRIVATE_KEY }}
           DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
           BOT_DATA_DIR: data
-        run: python kalshi_bot.py
+        run: |
+          if [ -n "$BOT_URL" ]; then
+            python remote_run.py
+          else
+            python kalshi_bot.py
+          fi
 
       - name: Save log and balance history
+        if: always()
         run: |
           git config user.name "kalshi-bot"
           git config user.email "kalshi-bot@users.noreply.github.com"

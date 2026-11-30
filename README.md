@@ -25,7 +25,9 @@ All of these numbers can be changed in `config.json`.
 
 ```
 kalshi_bot.py                  the bot
-.github/workflows/bot.yml      runs the bot every hour on GitHub (free)
+.github/workflows/bot.yml      hourly schedule on GitHub (free)
+server.py, render.yaml         the free Render server (Oregon) that places the bets
+remote_run.py                  GitHub's hourly job: wakes Render, runs the bot, saves results
 data/                          bot_log.csv and equity.csv, saved after each run
 config.example.json            settings template for running it yourself
 requirements.txt               Python packages
@@ -33,22 +35,28 @@ tests/test_strategy.py         offline test of the decision logic
 deploy/kalshi-bot.service      optional: run on your own Linux server
 ```
 
-## Running it on GitHub (free, no computer needed)
+## Running it for free, with nothing open on your side
 
-GitHub Actions runs the bot once an hour inside this private repo. A free GitHub account includes 2,000 minutes a month and each run takes about one minute.
+GitHub Actions keeps the hourly schedule and saves the results in `data/`. The bets themselves are placed from a free Render server in Oregon, because GitHub's servers are in Washington state, where Kalshi blocks sports markets. Neither service needs a card.
 
-1. **Create a Kalshi API key:** Kalshi > Account & Security > API Keys > Create key. Copy the Key ID and open the private key file it gives you.
-2. **Add two secrets:** repo **Settings > Secrets and variables > Actions > Secrets > New repository secret**
+**One time setup**
+
+1. **Kalshi API key** (key type **RSA**, scopes read and write): Kalshi > Account & Security > API Keys. Copy the Key ID and open the private key file.
+2. **Render:** sign up at render.com with your GitHub account. Click **New > Blueprint**, pick this repo. Render reads `render.yaml` and asks for:
    * `KALSHI_API_KEY_ID`: the Key ID
    * `KALSHI_PRIVATE_KEY`: the whole private key file, including the `BEGIN` and `END` lines
-3. **Test run:** **Actions** tab > **Kalshi bot** > **Run workflow**. It starts in dry run mode, so it only logs what it *would* buy. Open `data/bot_log.csv` afterwards (lines start with `would_buy_no`).
-4. **Go live:** **Settings > Secrets and variables > Actions > Variables > New repository variable**, name `DRY_RUN`, value `false`.
-5. **Stop it any time:** **Actions** tab > **Kalshi bot** > **...** > **Disable workflow**, or set `DRY_RUN` back to `true`.
+   Click **Deploy**. When it is live, copy the service URL (like `https://kalshi-bot-xxxx.onrender.com`), then open **Environment** and copy the generated `RUN_TOKEN`.
+3. **GitHub secrets:** repo **Settings > Secrets and variables > Actions > Secrets**, add `BOT_URL` (the Render URL) and `RUN_TOKEN` (the token from Render).
+4. **Dry run or live:** repo **Settings > Secrets and variables > Actions > Variables**, `DRY_RUN` = `true` (only logs) or `false` (real bets). If the variable is missing the bot stays in dry run.
+5. **Test:** **Actions** tab > **Kalshi bot** > **Run workflow**, then look at `data/bot_log.csv`.
+
+**Stop it any time:** **Actions** tab > **Kalshi bot** > **...** > **Disable workflow**, or set `DRY_RUN` to `true`.
 
 Notes:
+* Render's free server sleeps when idle. Each hourly run wakes it, which takes about a minute.
 * GitHub sometimes runs scheduled jobs late or skips one. That is fine for this strategy.
 * If the bot hits its drawdown limit it creates `data/PAUSED.flag`. Delete that file in GitHub to resume.
-* To change settings like bet size, edit the defaults at the top of `kalshi_bot.py`.
+* To change settings like bet size, edit the defaults at the top of `kalshi_bot.py`. Render redeploys automatically.
 
 ## Running it yourself instead
 
