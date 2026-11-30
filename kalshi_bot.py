@@ -58,8 +58,9 @@ CASH_RESERVE = 0.10                # always keep 10% uninvested
 MAX_NEW_ORDERS_PER_RUN = 5
 MAX_PER_SERIES = 2
 DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
-STALE_ORDER_HOURS = 1              # orders expire before the next hourly run
-ORDER_LIFETIME_MIN = 55            # unfilled orders vanish before fresh prices come in
+STALE_ORDER_HOURS = 0.25           # cancel anything older than one scan cycle
+ORDER_LIFETIME_MIN = 14            # unfilled orders vanish before the next scan (15 min)
+STOP_LOSS_YES_C = 50               # sell a NO bet once YES reaches this price
 MAX_RECENT_MOVE = 0.5              # skip if YES rose 50%+ since yesterday (news)
 MIN_HOURS_TO_SETTLE = 4            # skip games that start soon or are in progress
 MAKER_FEE_RATE = 0.0175            # conservative maker fee assumption
@@ -453,6 +454,42 @@ def shard_balances(k, total_cash):
     return out
 
 
+def stop_loss(k):
+    """Sell NO bets the bot made once YES reaches STOP_LOSS_YES_C (the longshot
+    is now the favourite). Never touches positions the bot did not open."""
+    st = load_state()
+    mine = set(st.get("bot_tickers", []))
+    if not mine:
+        return 0
+    sold = 0
+    for p in k.paged("/portfolio/positions", "market_positions", {"limit": 200}):
+        pos = num(p, "position")
+        t = p.get("ticker", "")
+        if pos >= 0 or t not in mine:
+            continue
+        m = k.req("GET", f"/markets/{t}").get("market", {})
+        yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
+        if not yb or yb < STOP_LOSS_YES_C or not ya:
+            continue
+        count = int(abs(pos))
+        price = min(ya, yb + 5)           # don't chase a very wide spread
+        body = {"ticker": t, "side": "bid", "count": f"{count}.00",
+                "price": f"{price / 100:.4f}", "time_in_force": "immediate_or_cancel",
+                "self_trade_prevention_type": "taker_at_cross", "reduce_only": True,
+                "client_order_id": str(uuid.uuid4())}
+        if DRY_RUN:
+            log(["would_stop_loss", t, 100 - price, count, "", "", f"YES at {yb}c"])
+        else:
+            try:
+                r = k.req("POST", "/portfolio/events/orders", body=body)
+                log(["stop_loss", t, 100 - price, count, "", "",
+                     f"YES at {yb}c, sold {r.get('fill_count', '?')}"])
+                sold += 1
+            except RuntimeError as e:
+                log(["error", t, 100 - price, count, "", "", "stop loss: " + str(e)[:150]])
+    return sold
+
+
 def run_once(k):
     st = load_state()
     if os.path.exists(PAUSE_FLAG):
@@ -531,6 +568,10 @@ def run_once(k):
             try:
                 resp = k.req("POST", "/portfolio/events/orders", body=body)
                 errors = 0
+                bt = st.setdefault("bot_tickers", [])
+                if c["ticker"] not in bt:
+                    bt.append(c["ticker"])
+                    del bt[:-500]
                 log(["buy_no", c["ticker"], c["price"], count, f"{cost / 100:.2f}",
                      f"{c['net']:.1%}",
                      f"filled {resp.get('fill_count', '?')} | {c['title'][:50]}"])
@@ -548,6 +589,7 @@ def run_once(k):
         series_count[c["series"]] = series_count.get(c["series"], 0) + 1
         placed += 1
 
+    save_state(st)
     if placed == 0:
         print("Nothing worth placing this run.")
 
