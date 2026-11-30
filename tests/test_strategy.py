@@ -50,6 +50,9 @@ MARKETS = [
     {"ticker": "KXLIVE-30DEC04-A", "event_ticker": "KXLIVE-30DEC04", "yes_bid": 10, "yes_ask": 11,
      "expected_expiration_time": iso(2), "volume_24h": 9000, "close_time": iso(40),
      "title": "settles in 2 hours, must skip"},
+    {"ticker": "KXBTCD-30DEC05-T1", "event_ticker": "KXBTCD-30DEC05", "exchange_index": 2,
+     "yes_bid": 9, "yes_ask": 10, "volume_24h": 9000, "close_time": iso(40),
+     "title": "crypto shard with no money, must skip"},
     {"ticker": "KXMVE-1", "event_ticker": "KXMVE", "yes_bid": 8, "yes_ask": 9,
      "volume_24h": 9000, "close_time": iso(30), "title": "parlay, skip"},
 ]
@@ -58,6 +61,8 @@ MARKETS = [
 class FakeKalshi:
     def req(self, method, path, params=None, body=None):
         if path == "/portfolio/balance":
+            if params and params.get("exchange_index") not in (None, 0):
+                return {"balance": 0}            # money only on shard 0
             return {"balance": 4900}
         raise AssertionError(f"unexpected call {method} {path}")
 
@@ -87,7 +92,7 @@ with open(kb.LOG_FILE) as f:
 assert "would_buy_no,KXA-30DEC01-X" in log
 assert "KXA-30DEC01-Y" not in log
 assert "would_buy_no,KXB-30DEC02-Z" in log
-for skipped in ("KXC-1", "KXD-1", "KXMVE-1", "KXNEWS-30DEC04-A", "KXLIVE-30DEC04-A"):
+for skipped in ("KXC-1", "KXD-1", "KXMVE-1", "KXNEWS-30DEC04-A", "KXLIVE-30DEC04-A", "KXBTCD-30DEC05-T1"):
     assert skipped not in log, skipped
 assert "would_cancel,KXOLD-1" in log
 assert "KXNFLTD-30DEC03KCLAR-P1-1" in log

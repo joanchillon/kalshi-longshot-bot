@@ -423,6 +423,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
         # prefer: decent return, money back soon, liquid market
         score = (net / days) * math.log10(vol + 10)
         out.append({"ticker": t, "event": m.get("event_ticker", t),
+                    "shard": int(m.get("exchange_index", 0) or 0),
                     "game": game_key(t, m.get("event_ticker")),
                     "series": series_of(t), "price": price, "net": net,
                     "days": days, "score": score, "title": m.get("title", "")})
@@ -434,6 +435,21 @@ def find_candidates(k, st=None, blocked=frozenset()):
     with open(os.path.join(DATA_DIR, "last_scan.json"), "w") as f:
         json.dump(report, f, indent=2, default=str)
     print("Scan:", stats)
+    return out
+
+
+def shard_balances(k, total_cash):
+    """Cash per exchange shard. Kalshi keeps separate balances per shard and
+    API orders can only use the balance on the market's own shard."""
+    out = {}
+    for idx in range(4):
+        try:
+            b = k.req("GET", "/portfolio/balance", params={"exchange_index": idx})
+            out[idx] = int(b.get("balance", 0) or 0)
+        except Exception:
+            pass
+    if not out:
+        out = {0: total_cash}
     return out
 
 
@@ -478,6 +494,7 @@ def run_once(k):
     spendable = cash - resting_cost - int(CASH_RESERVE * equity)
     bet_budget = int(RISK_PER_BET * equity)
 
+    shard_cash = shard_balances(k, cash)
     placed = 0
     errors = 0
     blocked = edges.blocked_series(SETTLE_FILE) | set(EXTRA_BLOCKED)
@@ -497,6 +514,8 @@ def run_once(k):
         cost = count * c["price"] + fee_cents(count, c["price"])
         if cost > bet_budget * 1.5 or cost > spendable:
             continue
+        if shard_cash.get(c["shard"], 0) < cost:
+            continue                     # no money on that market's shard
 
         # V2 orders are priced in YES terms: buying NO at 90c is an "ask" at 10c.
         body = {"ticker": c["ticker"], "side": "ask",
@@ -522,6 +541,7 @@ def run_once(k):
                     break
                 continue
         spendable -= cost
+        shard_cash[c["shard"]] = shard_cash.get(c["shard"], 0) - cost
         held_events.add(c["event"])
         held_events.add(c["game"])
         held_tickers.add(c["ticker"])
