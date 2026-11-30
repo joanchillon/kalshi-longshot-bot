@@ -380,3 +380,14 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-11-30T22:05:05+00:00,buy_no,KXJOBLESSCLAIMS-26DEC03-195000,85,3,2.56,16.3%,filled 0.00 | How many initial jobless claims will there be the 
 2026-11-30T22:05:05+00:00,buy_no,KXDFBPOKALADVANCE-26DEC01VFBSGD-SGD,86,3,2.59,14.9%,filled 0.00 | Dresden To Advance
 2026-11-30T22:05:05+00:00,buy_no,KXC4POS-26DEC03-T134.5,91,3,2.74,8.7%,filled 0.00 | Will C4 Energy Point of Sale Growth for November 2
+2026-11-30T23:18:26+00:00,self_start,,,,,,"no sync in 10 min, starting with Render's DRY_RUN=false"
+2026-11-30T23:19:14+00:00,buy_no,KXOPENSOURCESHARE-26DEC02-T62.9,84,3,2.52,19.0%,filled 0.00 | Will Open vs. Closed Token Volume (open weights sh
+2026-11-30T23:19:14+00:00,buy_no,KXREDBULLPOS-26DEC03-T103.5,80,3,2.40,25.0%,filled 0.00 | Will Red Bull Point of Sale Growth for November 20
+2026-11-30T23:19:14+00:00,buy_no,KXJOBLESSCLAIMS-26DEC03-195000,85,3,2.55,17.6%,filled 0.00 | How many initial jobless claims will there be the 
+2026-11-30T23:19:14+00:00,buy_no,KXDIESELW-26DEC07-T5.52,81,3,2.43,23.5%,"filled 0.00 | Will Diesel Price on December 7, 2026 be above $5."
+2026-11-30T23:19:14+00:00,buy_no,KXC4POS-26DEC03-T134.5,91,3,2.73,9.9%,filled 0.00 | Will C4 Energy Point of Sale Growth for November 2
+2026-11-30T23:29:31+00:00,buy_no,KXOPENSOURCESHARE-26DEC02-T62.9,84,3,2.52,19.0%,filled 0.00 | Will Open vs. Closed Token Volume (open weights sh
+2026-11-30T23:29:31+00:00,buy_no,KXHIGHTATL-26DEC01-T63,87,3,2.61,14.9%,"filled 0.00 | Will the maximum temperature be >63° on Dec 1, 202"
+2026-11-30T23:29:31+00:00,buy_no,KXJOBLESSCLAIMS-26DEC03-195000,85,3,2.55,17.6%,filled 0.00 | How many initial jobless claims will there be the 
+2026-11-30T23:29:31+00:00,buy_no,KXDIESELW-26DEC07-T5.52,81,3,2.43,23.5%,"filled 0.00 | Will Diesel Price on December 7, 2026 be above $5."
+2026-11-30T23:29:31+00:00,buy_no,KXC4POS-26DEC03-T134.5,91,3,2.73,9.9%,filled 0.00 | Will C4 Energy Point of Sale Growth for November 2
