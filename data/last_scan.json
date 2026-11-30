@@ -1,86 +1,86 @@
 {
-  "time": "2026-11-30T21:27:36+00:00",
+  "time": "2026-11-30T21:31:37+00:00",
   "filters": {
-    "scanned": 37135,
+    "scanned": 37145,
     "parlay": 0,
-    "no_quotes": 9310,
-    "wide_spread": 14818,
-    "not_longshot": 8159,
-    "low_volume": 1687,
+    "no_quotes": 9294,
+    "wide_spread": 14808,
+    "not_longshot": 8167,
+    "low_volume": 1712,
     "low_return": 0,
     "already_happened": 2800,
-    "passed": 361
+    "passed": 364
   },
   "top_candidates": [
     {
-      "ticker": "KXLALIGAGAME-26NOV30ESPGET-GET",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 1.939234805613426,
-      "title": "Getafe wins"
-    },
-    {
       "ticker": "KXSERIEABTTS-26NOV30CAGACM-BTTS",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 1.9288181389467594,
+      "price": 86,
+      "net": 0.14942528735632185,
+      "days": 1.9260265499768519,
       "title": "Both Teams To Score"
     },
     {
-      "ticker": "KXLALIGATOTAL-26NOV30ESPGET-2",
-      "price": 86,
-      "net": 0.14942528735632185,
-      "days": 1.939234805613426,
-      "title": "Will over 1.5 goals be scored?"
+      "ticker": "KXSERIEATEAMTOTAL-26NOV30CAGACM-ACM2",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 2.176026549976852,
+      "title": "Will Milan score over 1.5 goals?"
     },
     {
       "ticker": "KXNFLTD-26NOV30CARTB-CARCHUBBARD30-2",
       "price": 86,
       "net": 0.14942528735632185,
-      "days": 2.157984805613426,
+      "days": 2.1551932166435184,
       "title": "Chuba Hubbard: 2+ touchdowns"
+    },
+    {
+      "ticker": "KXLALIGAGAME-26NOV30ESPGET-GET",
+      "price": 88,
+      "net": 0.12359550561797752,
+      "days": 1.9364432166435186,
+      "title": "Getafe wins"
+    },
+    {
+      "ticker": "KXSERIECGAME-26NOV30REGOST-TIE",
+      "price": 85,
+      "net": 0.16279069767441862,
+      "days": 1.9260265499768519,
+      "title": "Tie is the result"
+    },
+    {
+      "ticker": "KXLALIGATOTAL-26NOV30ESPGET-2",
+      "price": 87,
+      "net": 0.13636363636363635,
+      "days": 1.9364432166435186,
+      "title": "Will over 1.5 goals be scored?"
+    },
+    {
+      "ticker": "KXSERIEASPREAD-26NOV30CAGACM-ACM2",
+      "price": 88,
+      "net": 0.12359550561797752,
+      "days": 1.9260265499768519,
+      "title": "Milan wins by more than 1.5 goals?"
     },
     {
       "ticker": "KXNFLFIRSTTD-26NOV30CARTB-CARCHUBBARD30",
       "price": 86,
       "net": 0.14942528735632185,
-      "days": 2.157984805613426,
+      "days": 2.1551932166435184,
       "title": "Chuba Hubbard: 1st Touchdown"
     },
     {
       "ticker": "KXNFLTD-26NOV30CARTB-TBBMAYFIELD6-1",
       "price": 85,
       "net": 0.16279069767441862,
-      "days": 2.157984805613426,
+      "days": 2.1551932166435184,
       "title": "Baker Mayfield: 1+ touchdowns"
     },
     {
       "ticker": "KXNFLPASSTDS-26NOV30CARTB-TBBMAYFIELD6-3",
       "price": 86,
       "net": 0.14942528735632185,
-      "days": 2.157984805613426,
+      "days": 2.1551932166435184,
       "title": "Baker Mayfield: 3+ passing touchdowns"
-    },
-    {
-      "ticker": "KXSERIEATEAMTOTAL-26NOV30CAGACM-CAG1",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 2.178818138946759,
-      "title": "Will Cagliari score over 0.5 goals?"
-    },
-    {
-      "ticker": "KXECULPTOTAL-26NOV30MURTEC-4",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 1.9600681389467594,
-      "title": "Will over 3.5 goals be scored?"
-    },
-    {
-      "ticker": "KXSERIEAGAME-26NOV30CAGACM-TIE",
-      "price": 89,
-      "net": 0.1111111111111111,
-      "days": 1.9288181389467594,
-      "title": "Tie is the result"
     }
   ],
   "sample_market_fields": {
