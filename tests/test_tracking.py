@@ -24,6 +24,8 @@ cases = {
     ("KXBTCD", ""): "crypto", ("KXWTI", ""): "crypto", ("KXBTC15M", ""): "skip",
     ("KXSOMETHING", "Politics"): "skip", ("KXSOMETHING", "Mentions"): "skip",
     ("KXOSCARS", "Entertainment"): "other",
+    ("KXREDBULLPOS", "Financials"): "skip", ("KXC4POS", "Financials"): "skip",
+    ("KXTESLADELIVERIES", "Companies"): "skip",
 }
 for (series, cat), want in cases.items():
     got = rules.classify(series, cat)

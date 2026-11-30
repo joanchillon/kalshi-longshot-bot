@@ -40,6 +40,8 @@ ECON_RELEASES = ("KXCPI", "KXCORECPI", "KXFED", "KXFEDDECISION", "KXRATECUT", "K
 CRYPTO = ("KXBTC", "KXETH", "KXSOL", "KXXRP", "KXDOGE", "KXWTI", "KXBRENT", "KXGOLD",
           "KXSILVER", "KXNATGAS", "KXCOPPER")
 SKIP_CATEGORIES = {"politics", "mentions", "elections", "companies"}
+# single company numbers (point of sale growth, sales, deliveries): insiders can know early
+COMPANY_SERIES_HINTS = ("POS", "SALES", "DELIVERIES", "EARNINGS", "REVENUE")
 
 
 def classify(series, category=""):
@@ -48,6 +50,8 @@ def classify(series, category=""):
         return "skip"                                     # every tested 15 min bot lost
     if s.startswith(("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP")) or "weather" in c:
         return "weather"
+    if s.endswith(COMPANY_SERIES_HINTS):
+        return "skip"
     if s.startswith(ECON_RELEASES):
         return "econ_release"
     if s.startswith(PUBLISHED_WEEKLY):
