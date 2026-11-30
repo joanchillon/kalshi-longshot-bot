@@ -68,6 +68,10 @@ def main():
         json.dump(out["state"], f)
     if out["paused"]:
         open(PAUSE, "w").write("paused")
+    if out.get("settlements"):
+        import kalshi_bot as kb
+        added = kb.merge_settlements(os.path.join(DATA, "settlements.csv"), out["settlements"])
+        print(f"Saved {added} newly settled bets.")
     if out["scan"]:
         with open(os.path.join(DATA, "last_scan.json"), "w") as f:
             json.dump(out["scan"], f, indent=2)

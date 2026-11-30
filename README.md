@@ -14,7 +14,7 @@ A small bot that bets against longshots on Kalshi. It buys **NO** on markets whe
 | What price | Posts a NO bid 1¢ better than the best current NO bid and never crosses the spread (maker only) |
 | Is it worth it | Needs at least 2% profit per win after an estimated fee |
 | How much | 6% of account equity per market, always keeps 10% cash |
-| Spreading risk | Max 1 position per event, max 2 per series, max 5 new orders per run |
+| Spreading risk | Max 1 position per event and per game (so no two bets on the same match across different markets), max 2 per series, max 5 new orders per run |
 | Ranking | Prefers higher return per day until settlement, weighted by trading volume |
 | Unfilled orders | Cancelled after 4 hours, then repriced on the next run |
 | Safety stop | If equity falls 30% below its peak, it stops and creates `PAUSED.flag`. Delete that file to resume |
@@ -66,6 +66,12 @@ Notes:
 4. `python tests/test_strategy.py`, then `python kalshi_bot.py` (dry run), then set `"dry_run": false` and run `python kalshi_bot.py --loop`.
 
 `config.json` and `.pem` files are in `.gitignore`. Never commit or share them.
+
+## Weekly email
+
+Every Sunday evening (California time) `.github/workflows/weekly.yml` opens an issue in this repo titled like *Kalshi weekly: 12 bets, 11 wins, 1 losses*, with that week's settled bets, wins, losses, profit and current balance. GitHub emails new issues in your own repo to your GitHub email address. To get one now: **Actions > Weekly report > Run workflow**.
+
+Settled bets are saved in `data/settlements.csv`, and `data/results_by_series.csv` shows all time wins, losses and profit per market series, to see which kinds of markets make money.
 
 ## Judging results
 

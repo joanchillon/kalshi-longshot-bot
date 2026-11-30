@@ -67,6 +67,7 @@ LOG_FILE = os.path.join(DATA_DIR, "bot_log.csv")
 EQUITY_FILE = os.path.join(DATA_DIR, "equity.csv")
 STATE_FILE = os.path.join(DATA_DIR, "state.json")
 PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
+SETTLE_FILE = os.path.join(DATA_DIR, "settlements.csv")
 CONFIG_FILE = os.path.join(HERE, "config.json")
 
 
@@ -190,6 +191,73 @@ def event_already_happened(ticker):
         return False
     today_et = (now() - dt.timedelta(hours=5)).date()
     return day < today_et
+
+
+GAME_CODE = re.compile(r"^\d{2}[A-Z]{3}\d{2}([A-Z]{4,})$")
+
+
+def game_key(ticker, event_ticker=None):
+    """Group markets about the same real world game, across series.
+    KXNFLTD-26NOV30CARTB-... and KXNFLFIRSTTD-26NOV30CARTB-... -> 26NOV30CARTB."""
+    parts = ticker.split("-")
+    if len(parts) >= 2 and GAME_CODE.match(parts[1]):
+        return parts[1]
+    return event_ticker or ticker.rsplit("-", 1)[0]
+
+
+SETTLE_FIELDS = ["settled_time", "ticker", "result", "yes_count", "no_count",
+                 "cost_c", "revenue_c", "fee_c", "profit_c", "outcome"]
+
+
+def money_c(d, field):
+    """Cents from an int field, or from field_dollars."""
+    if d.get(field) is not None and not isinstance(d.get(field), str):
+        return int(d[field])
+    v = d.get(field + "_dollars", d.get(field))
+    try:
+        return int(round(float(v) * 100)) if isinstance(v, str) else int(v or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def fetch_settlements(k, days=14):
+    since = int((now() - dt.timedelta(days=days)).timestamp())
+    rows = []
+    for st in k.paged("/portfolio/settlements", "settlements", {"limit": 200, "min_ts": since}):
+        cost = money_c(st, "yes_total_cost") + money_c(st, "no_total_cost")
+        rev = money_c(st, "revenue")
+        fee = money_c(st, "fee_cost")
+        profit = rev - cost - fee
+        rows.append({
+            "settled_time": st.get("settled_time", ""),
+            "ticker": st.get("ticker", ""),
+            "result": st.get("market_result", ""),
+            "yes_count": num(st, "yes_count"),
+            "no_count": num(st, "no_count"),
+            "cost_c": cost, "revenue_c": rev, "fee_c": fee, "profit_c": profit,
+            "outcome": "win" if profit > 0 else "loss",
+        })
+    return rows
+
+
+def merge_settlements(path, rows):
+    """Add new settlement rows to the CSV, skipping ones already saved."""
+    seen = set()
+    if os.path.exists(path):
+        with open(path) as f:
+            for r in csv.DictReader(f):
+                seen.add((r["ticker"], r["settled_time"]))
+    new = [r for r in rows if (r["ticker"], r["settled_time"]) not in seen]
+    if not new:
+        return 0
+    write_header = not os.path.exists(path)
+    with open(path, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=SETTLE_FIELDS)
+        if write_header:
+            w.writeheader()
+        for r in sorted(new, key=lambda r: r["settled_time"]):
+            w.writerow({k2: r.get(k2, "") for k2 in SETTLE_FIELDS})
+    return len(new)
 
 
 def fee_cents(count, price_c):
@@ -317,6 +385,7 @@ def find_candidates(k):
         # prefer: decent return, money back soon, liquid market
         score = (net / days) * math.log10(vol + 10)
         out.append({"ticker": t, "event": m.get("event_ticker", t),
+                    "game": game_key(t, m.get("event_ticker")),
                     "series": series_of(t), "price": price, "net": net,
                     "days": days, "score": score, "title": m.get("title", "")})
     out.sort(key=lambda c: c["score"], reverse=True)
@@ -349,6 +418,13 @@ def run_once(k):
         log(["PAUSE", "", "", "", "", "", f"equity {equity} below limit"])
         return
 
+    try:
+        added = merge_settlements(SETTLE_FILE, fetch_settlements(k))
+        if added:
+            print(f"Saved {added} newly settled bets.")
+    except Exception as e:
+        log(["warn", "", "", "", "", "", f"settlements: {str(e)[:150]}"])
+
     resting = cancel_stale(k, resting)
 
     held_tickers = {p["ticker"] for p in positions} | {o["ticker"] for o in resting}
@@ -356,6 +432,7 @@ def run_once(k):
     series_count = {}
     for t in held_tickers:
         held_events.add(t.rsplit("-", 1)[0])
+        held_events.add(game_key(t))
         series_count[series_of(t)] = series_count.get(series_of(t), 0) + 1
 
     resting_cost = sum(int(num(o, "remaining_count") * (cents(o, "no_price") or 0))
@@ -368,7 +445,8 @@ def run_once(k):
     for c in find_candidates(k):
         if placed >= MAX_NEW_ORDERS_PER_RUN:
             break
-        if c["ticker"] in held_tickers or c["event"] in held_events:
+        if (c["ticker"] in held_tickers or c["event"] in held_events
+                or c["game"] in held_events):
             continue
         if series_count.get(c["series"], 0) >= MAX_PER_SERIES:
             continue
@@ -402,6 +480,7 @@ def run_once(k):
                 continue
         spendable -= cost
         held_events.add(c["event"])
+        held_events.add(c["game"])
         held_tickers.add(c["ticker"])
         series_count[c["series"]] = series_count.get(c["series"], 0) + 1
         placed += 1

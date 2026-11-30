@@ -15,6 +15,8 @@ kb.LOG_FILE = os.path.join(tmp, "log.csv")
 kb.EQUITY_FILE = os.path.join(tmp, "equity.csv")
 kb.STATE_FILE = os.path.join(tmp, "state.json")
 kb.PAUSE_FLAG = os.path.join(tmp, "PAUSED.flag")
+kb.SETTLE_FILE = os.path.join(tmp, "settlements.csv")
+kb.DATA_DIR = tmp
 kb.DRY_RUN = True
 
 now = kb.now()
@@ -36,6 +38,12 @@ MARKETS = [
      "volume_24h": 9000, "close_time": iso(30), "title": "wide spread, skip"},
     {"ticker": "KXD-1", "event_ticker": "KXD", "yes_bid": 40, "yes_ask": 42,
      "volume_24h": 9000, "close_time": iso(30), "title": "not a longshot, skip"},
+    {"ticker": "KXNFLTD-30DEC03KCLAR-P1-1", "event_ticker": "KXNFLTD-30DEC03KCLAR",
+     "yes_bid": 9, "yes_ask": 10, "volume_24h_fp": "8000.00", "close_time": iso(40),
+     "title": "player TD, first bet on this game"},
+    {"ticker": "KXNFLFIRSTTD-30DEC03KCLAR-P1", "event_ticker": "KXNFLFIRSTTD-30DEC03KCLAR",
+     "yes_bid": 9, "yes_ask": 10, "volume_24h_fp": "8000.00", "close_time": iso(40),
+     "title": "same game other series, must skip"},
     {"ticker": "KXMVE-1", "event_ticker": "KXMVE", "yes_bid": 8, "yes_ask": 9,
      "volume_24h": 9000, "close_time": iso(30), "title": "parlay, skip"},
 ]
@@ -52,6 +60,14 @@ class FakeKalshi:
             return iter(MARKETS)
         if path == "/portfolio/positions":
             return iter([])
+        if path == "/portfolio/settlements":
+            return iter([
+                {"ticker": "KXW-1", "market_result": "no", "no_count": 3, "no_total_cost": 270,
+                 "yes_total_cost": 0, "revenue": 300, "fee_cost_dollars": "0.02",
+                 "settled_time": iso(-20)},
+                {"ticker": "KXL-1", "market_result": "yes", "no_count": 3, "no_total_cost": 270,
+                 "yes_total_cost": 0, "revenue": 0, "settled_time": iso(-30)},
+            ])
         if path == "/portfolio/orders":
             return iter([{"order_id": "o1", "ticker": "KXOLD-1", "created_time": iso(-6),
                           "no_price": 90, "remaining_count": 2}])
@@ -68,4 +84,13 @@ assert "would_buy_no,KXB-30DEC02-Z" in log
 for skipped in ("KXC-1", "KXD-1", "KXMVE-1"):
     assert skipped not in log, skipped
 assert "would_cancel,KXOLD-1" in log
+assert "KXNFLTD-30DEC03KCLAR-P1-1" in log
+assert "KXNFLFIRSTTD-30DEC03KCLAR-P1" not in log, "same game twice"
+
+with open(kb.SETTLE_FILE) as f:
+    settled = f.read()
+assert "KXW-1" in settled and ",win" in settled and ",loss" in settled
+kb.run_once(FakeKalshi())                      # second run must not duplicate
+with open(kb.SETTLE_FILE) as f:
+    assert f.read().count("KXW-1") == 1
 print("\nAll checks passed.")

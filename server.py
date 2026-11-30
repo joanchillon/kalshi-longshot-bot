@@ -38,6 +38,7 @@ def run_bot(payload):
     kb.EQUITY_FILE = os.path.join(tmp, "equity.csv")
     kb.STATE_FILE = os.path.join(tmp, "state.json")
     kb.PAUSE_FLAG = os.path.join(tmp, "PAUSED.flag")
+    kb.SETTLE_FILE = os.path.join(tmp, "settlements.csv")
 
     with open(kb.STATE_FILE, "w") as f:
         json.dump(payload.get("state") or {"peak_equity_c": 0}, f)
@@ -57,6 +58,11 @@ def run_bot(payload):
 
     log_lines = read(kb.LOG_FILE).splitlines()[1:]          # drop header
     scan = read(os.path.join(tmp, "last_scan.json"))
+    settlements = []
+    if os.path.exists(kb.SETTLE_FILE):
+        import csv
+        with open(kb.SETTLE_FILE) as f:
+            settlements = list(csv.DictReader(f))
     return {
         "dry_run": kb.DRY_RUN,
         "error": error,
@@ -65,6 +71,7 @@ def run_bot(payload):
         "state": json.loads(read(kb.STATE_FILE) or "{}"),
         "paused": os.path.exists(kb.PAUSE_FLAG),
         "scan": json.loads(scan) if scan else None,
+        "settlements": settlements,
     }
 
 
