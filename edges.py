@@ -1,0 +1,297 @@
+"""
+Extra checks that decide whether a cheap longshot is really overpriced.
+
+1. Insider filter: skip markets where someone often knows the answer early
+   (mentions, political announcements, company news).
+2. Sports: compare Kalshi's YES price for a game winner with sportsbook odds
+   (The Odds API, free key). Bet NO only if Kalshi prices the longshot higher
+   than the books do. Sports markets that can't be checked are skipped.
+3. Weather: compare daily high temperature brackets with the National Weather
+   Service forecast (free, no key). Bet NO only if the forecast says the
+   bracket is clearly less likely than Kalshi's price.
+4. Auto tuning: series that have lost money over enough settled bets are skipped.
+
+Each check returns (ok, reason). reason is used for the scan report.
+"""
+
+import csv
+import datetime as dt
+import math
+import os
+import re
+import time
+
+import requests
+
+# ---------------------------------------------------------------- settings
+ODDS_API_KEY = os.environ.get("ODDS_API_KEY", "").strip()
+# With a key, only sports markets that can be checked against the books are bet.
+ODDS_REFRESH_HOURS = 6          # free plan: 500 requests a month, so refresh slowly...
+ODDS_REFRESH_HOURS_NEAR = 1     # ...but hourly when a game starts within 12 hours
+BOOK_MAX_AGE_MIN = 60           # ignore a sportsbook line not updated in the last hour
+SPORTS_MIN_EDGE_C = 3           # Kalshi YES must be 3c above the books' fair price
+WEATHER_MIN_EDGE_C = 5          # Kalshi YES must be 5c above the forecast probability
+WEATHER_MAX_DAYS_AHEAD = 2
+AUTO_BLOCK_MIN_BETS = 8         # need this many settled bets before judging a series
+
+UA = {"User-Agent": "kalshi-longshot-bot (personal project)"}
+
+# ---------------------------------------------------------------- 1. insiders
+INSIDER_WORDS = [
+    "MENTION", " SAY ", " SAYS ", "TWEET", "TRUTH SOCIAL", "ANNOUNCE", "ENDORSE",
+    "NOMINAT", "RESIGN", "PARDON", "EXECUTIVE ORDER", "PRESS CONFERENCE",
+    "WHITE HOUSE", "CONGRESS", "SENATE", "SIGN THE", "SIGNED", "LAWSUIT", "INDICT",
+    "FIRED", "ACQUIRE", "MERGER", "EARNINGS CALL", " CEO ", "VETO", "CABINET",
+]
+INSIDER_SERIES_WORDS = ["MENTION", "TRUMP", "SAY", "ANNOUNCE", "ENDORSE", "POTUS"]
+INSIDER_CATEGORIES = {"politics", "mentions", "elections", "companies"}
+
+
+def insider_risk(m):
+    series = m["ticker"].split("-")[0]
+    if any(w in series for w in INSIDER_SERIES_WORDS):
+        return True
+    if str(m.get("category", "")).lower() in INSIDER_CATEGORIES:
+        return True
+    text = f" {m.get('title', '')} {m.get('subtitle', '')} ".upper()
+    return any(w in text for w in INSIDER_WORDS)
+
+
+# ---------------------------------------------------------------- 4. auto tuning
+def blocked_series(settlements_path):
+    """Series with enough settled bets and a net loss."""
+    if not os.path.exists(settlements_path):
+        return set()
+    stats = {}
+    with open(settlements_path) as f:
+        for r in csv.DictReader(f):
+            s = r["ticker"].split("-")[0]
+            n, p = stats.get(s, (0, 0))
+            stats[s] = (n + 1, p + int(r["profit_c"]))
+    return {s for s, (n, p) in stats.items() if n >= AUTO_BLOCK_MIN_BETS and p < 0}
+
+
+# ---------------------------------------------------------------- 2. sports
+# Kalshi game winner series -> The Odds API sport key
+GAME_SERIES = {
+    "KXNFLGAME": "americanfootball_nfl",
+    "KXNCAAFGAME": "americanfootball_ncaaf",
+    "KXNBAGAME": "basketball_nba",
+    "KXWNBAGAME": "basketball_wnba",
+    "KXNCAAMBGAME": "basketball_ncaab",
+    "KXNHLGAME": "icehockey_nhl",
+    "KXMLBGAME": "baseball_mlb",
+    "KXEPLGAME": "soccer_epl",
+    "KXLALIGAGAME": "soccer_spain_la_liga",
+    "KXSERIEAGAME": "soccer_italy_serie_a",
+    "KXBUNDESLIGAGAME": "soccer_germany_bundesliga",
+    "KXLIGUE1GAME": "soccer_france_ligue_one",
+    "KXUCLGAME": "soccer_uefa_champs_league",
+    "KXMLSGAME": "soccer_usa_mls",
+    "KXLIGAPORTUGALGAME": "soccer_portugal_primeira_liga",
+}
+SPORT_TOKENS = [
+    "NFL", "NBA", "WNBA", "NHL", "MLB", "NCAA", "EPL", "LALIGA", "SERIEA", "BUNDESLIGA",
+    "LIGUE", "UCL", "UEL", "MLS", "LIGAPORTUGAL", "KNVB", "BRASILEIRO", "EREDIVISIE",
+    "AFC", "FIFA", "ATP", "WTA", "ITF", "UFC", "PGA", "LPGA", "F1", "NASCAR", "CS2",
+    "LOL", "DOTA", "VALORANT", "OWGAME", "CRICKET", "IPL", "BOXING", "GOLF", "TENNIS",
+    "GAME", "MATCH", "SPREAD", "TOTAL", "BTTS", "FIRSTTD", "TD", "PASSTDS", "SCORE",
+]
+
+
+def is_sports(series):
+    return series in GAME_SERIES or any(t in series for t in SPORT_TOKENS)
+
+
+def _norm(name):
+    name = re.sub(r"[^a-z0-9 ]", " ", name.lower())
+    drop = {"fc", "cf", "ac", "sc", "the", "club", "de", "afc"}
+    return " ".join(w for w in name.split() if w not in drop)
+
+
+def _same_team(a, b):
+    a, b = _norm(a), _norm(b)
+    return bool(a) and bool(b) and (a in b or b in a)
+
+
+def _ts(iso):
+    return dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
+
+
+def fetch_odds(sport, state):
+    """Fair win probabilities per game from the books, cached in state."""
+    cache = state.setdefault("odds_cache", {})
+    hit = cache.get(sport)
+    if hit:
+        soon = any(0 < (_ts(g["start"]) - time.time()) < 12 * 3600 for g in hit["games"])
+        ttl = ODDS_REFRESH_HOURS_NEAR if soon else ODDS_REFRESH_HOURS
+        if time.time() - hit["t"] < ttl * 3600:
+            return hit["games"]
+    r = requests.get(
+        f"https://api.the-odds-api.com/v4/sports/{sport}/odds",
+        params={"apiKey": ODDS_API_KEY, "regions": "us", "markets": "h2h",
+                "oddsFormat": "decimal"},
+        timeout=20,
+    )
+    if r.status_code != 200:
+        raise RuntimeError(f"odds api {sport}: {r.status_code} {r.text[:100]}")
+    games = []
+    for ev in r.json():
+        totals = {}
+        books = 0
+        for bk in ev.get("bookmakers", []):
+            for mk in bk.get("markets", []):
+                if mk.get("key") != "h2h":
+                    continue
+                upd = mk.get("last_update") or bk.get("last_update")
+                if upd and time.time() - _ts(upd) > BOOK_MAX_AGE_MIN * 60:
+                    continue                       # stale line, skip this book
+                inv = {o["name"]: 1 / o["price"] for o in mk["outcomes"] if o.get("price")}
+                s = sum(inv.values())
+                if s <= 0:
+                    continue
+                books += 1
+                for name, v in inv.items():
+                    totals[name] = totals.get(name, 0) + v / s
+        if books:
+            games.append({"start": ev["commence_time"],
+                          "probs": {k: v / books for k, v in totals.items()}})
+    cache[sport] = {"t": time.time(), "games": games}
+    return games
+
+
+def sports_check(m, series, yes_mid, ticker_date, state):
+    if not ODDS_API_KEY:
+        return True, "sports_unchecked"      # no key yet: old behaviour
+    if series not in GAME_SERIES:
+        return False, "sports_unverifiable"
+    team = m.get("yes_sub_title") or m.get("title", "").split(":")[-1]
+    team = team.strip()
+    if not team or _norm(team) in ("tie", "draw"):
+        return False, "sports_unverifiable"
+    try:
+        games = fetch_odds(GAME_SERIES[series], state)
+    except Exception:
+        return False, "sports_odds_error"
+    matches = []
+    for g in games:
+        start = dt.datetime.fromisoformat(g["start"].replace("Z", "+00:00"))
+        if start.timestamp() < time.time() + 3600:
+            continue                       # starts within the hour or already live
+        if ticker_date and abs((start.date() - ticker_date).days) > 1:
+            continue
+        for name, p in g["probs"].items():
+            if _same_team(team, name):
+                matches.append(p)
+    if len(matches) != 1:
+        return False, "sports_no_match"
+    age_h = (time.time() - state["odds_cache"][GAME_SERIES[series]]["t"]) / 3600
+    if age_h > ODDS_REFRESH_HOURS + 0.5:
+        return False, "sports_odds_stale"
+    fair_c = matches[0] * 100
+    if yes_mid >= fair_c + SPORTS_MIN_EDGE_C:
+        return True, "sports_ok"
+    return False, "sports_fair_price"
+
+
+# ---------------------------------------------------------------- 3. weather
+# Kalshi daily high series -> settlement station coordinates (approximate)
+HIGH_SERIES = {
+    "KXHIGHNY": (40.7789, -73.9692),     # Central Park
+    "KXHIGHCHI": (41.7868, -87.7522),    # Midway
+    "KXHIGHMIA": (25.7906, -80.3164),    # Miami Intl
+    "KXHIGHAUS": (30.1831, -97.6799),    # Austin Bergstrom
+    "KXHIGHDEN": (39.8466, -104.6562),   # Denver Intl
+    "KXHIGHPHIL": (39.8733, -75.2268),   # Philadelphia Intl
+    "KXHIGHLAX": (33.9382, -118.3866),   # LAX
+}
+WEATHER_PREFIXES = ("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP", "KXWIND")
+_points = {}
+
+
+def is_weather(series):
+    return series.startswith(WEATHER_PREFIXES)
+
+
+def nws_high(series, day, state):
+    cache = state.setdefault("nws_cache", {})
+    key = f"{series}:{day.isoformat()}"
+    hit = cache.get(key)
+    if hit and time.time() - hit["t"] < 3600:
+        return hit["high"]
+    lat, lon = HIGH_SERIES[series]
+    if series not in _points:
+        p = requests.get(f"https://api.weather.gov/points/{lat},{lon}", headers=UA, timeout=20)
+        p.raise_for_status()
+        _points[series] = p.json()["properties"]["forecast"]
+    f = requests.get(_points[series], headers=UA, timeout=20)
+    f.raise_for_status()
+    upd = f.json()["properties"].get("updateTime") or f.json()["properties"].get("generatedAt")
+    if upd and time.time() - _ts(upd) > 6 * 3600:
+        raise RuntimeError("NWS forecast older than 6 hours")
+    high = None
+    for per in f.json()["properties"]["periods"]:
+        if per.get("isDaytime") and per["startTime"][:10] == day.isoformat():
+            high = float(per["temperature"])
+            break
+    cache[key] = {"t": time.time(), "high": high}
+    # keep the cache small
+    for k in [k for k, v in cache.items() if time.time() - v["t"] > 2 * 86400]:
+        cache.pop(k, None)
+    return high
+
+
+def _cdf(x):
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def bracket_prob(m, mean, sigma):
+    st = m.get("strike_type")
+    lo, hi = m.get("floor_strike"), m.get("cap_strike")
+    if st == "between" and lo is not None and hi is not None:
+        return _cdf((hi + 0.5 - mean) / sigma) - _cdf((lo - 0.5 - mean) / sigma)
+    if st == "greater" and lo is not None:
+        return 1 - _cdf((lo + 0.5 - mean) / sigma)
+    if st == "less" and hi is not None:
+        return _cdf((hi - 0.5 - mean) / sigma)
+    return None
+
+
+def weather_check(m, series, yes_mid, ticker_date, today):
+    if series not in HIGH_SERIES or ticker_date is None:
+        return False, "weather_unverifiable"
+    ahead = (ticker_date - today).days
+    if ahead < 0 or ahead > WEATHER_MAX_DAYS_AHEAD:
+        return False, "weather_too_far"
+    try:
+        high = nws_high(series, ticker_date, weather_check.state)
+    except Exception:
+        return False, "weather_forecast_error"
+    if high is None:
+        return False, "weather_forecast_error"
+    sigma = {0: 2.0, 1: 2.5, 2: 3.5}[ahead]
+    p = bracket_prob(m, high, sigma)
+    if p is None:
+        return False, "weather_unverifiable"
+    if yes_mid >= p * 100 + WEATHER_MIN_EDGE_C:
+        return True, "weather_ok"
+    return False, "weather_fair_price"
+
+
+weather_check.state = {}
+
+
+# ---------------------------------------------------------------- entry point
+def check(m, yes_mid, ticker_date, today, state, blocked):
+    """Return (ok, reason) for one market that already passed the basic filters."""
+    series = m["ticker"].split("-")[0]
+    if series in blocked:
+        return False, "auto_blocked"
+    if insider_risk(m):
+        return False, "insider_risk"
+    if is_weather(series):
+        weather_check.state = state
+        return weather_check(m, series, yes_mid, ticker_date, today)
+    if is_sports(series):
+        return sports_check(m, series, yes_mid, ticker_date, state)
+    return True, "ok"

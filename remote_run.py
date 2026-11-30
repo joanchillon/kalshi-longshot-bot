@@ -43,7 +43,10 @@ def main():
         with open(STATE) as f:
             state = json.load(f)
     dry = os.environ.get("DRY_RUN", "true").strip().lower() not in ("false", "0", "no")
-    payload = {"state": state, "paused": os.path.exists(PAUSE), "dry_run": dry}
+    import edges
+    blocked = sorted(edges.blocked_series(os.path.join(DATA, "settlements.csv")))
+    payload = {"state": state, "paused": os.path.exists(PAUSE), "dry_run": dry,
+               "blocked": blocked}
 
     r = requests.post(f"{URL}/run", json=payload, timeout=600,
                       headers={"Authorization": f"Bearer {TOKEN}"})

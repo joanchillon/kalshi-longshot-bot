@@ -15,5 +15,7 @@ services:
         sync: false
       - key: KALSHI_PRIVATE_KEY
         sync: false
+      - key: ODDS_API_KEY
+        sync: false
       - key: RUN_TOKEN
         generateValue: true

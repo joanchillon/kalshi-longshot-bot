@@ -33,6 +33,8 @@ import requests
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
+import edges
+
 # ---------------------------------------------------------------- settings
 API_KEY_ID = "PASTE_YOUR_KEY_ID_HERE"
 PRIVATE_KEY_FILE = "kalshi_private_key.pem"
@@ -56,7 +58,10 @@ CASH_RESERVE = 0.10                # always keep 10% uninvested
 MAX_NEW_ORDERS_PER_RUN = 5
 MAX_PER_SERIES = 2
 DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
-STALE_ORDER_HOURS = 4              # cancel unfilled orders after this
+STALE_ORDER_HOURS = 1              # orders expire before the next hourly run
+ORDER_LIFETIME_MIN = 55            # unfilled orders vanish before fresh prices come in
+MAX_RECENT_MOVE = 0.5              # skip if YES rose 50%+ since yesterday (news)
+MIN_HOURS_TO_SETTLE = 4            # skip games that start soon or are in progress
 MAKER_FEE_RATE = 0.0175            # conservative maker fee assumption
 LOOP_MINUTES = 30
 
@@ -176,6 +181,20 @@ def num(m, field):
 MONTHS = {m: i + 1 for i, m in enumerate(
     ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"])}
 DATE_CODE = re.compile(r"-(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2})")
+
+
+def ticker_date(ticker):
+    hit = DATE_CODE.search(ticker)
+    if not hit:
+        return None
+    yy, mon, dd = hit.groups()
+    try:
+        return dt.date(2000 + int(yy), MONTHS[mon], int(dd))
+    except ValueError:
+        return None
+
+
+EXTRA_BLOCKED = set()     # series blocked by results, sent by GitHub in remote mode
 
 
 def event_already_happened(ticker):
@@ -332,8 +351,10 @@ def cancel_stale(k, resting):
     return keep
 
 
-def find_candidates(k):
+def find_candidates(k, st=None, blocked=frozenset()):
+    st = st if st is not None else {}
     t0 = now()
+    today_et = (t0 - dt.timedelta(hours=5)).date()
     params = {
         "status": "open", "limit": 1000, "mve_filter": "exclude",
         "min_close_ts": int((t0 + dt.timedelta(hours=MIN_HOURS_TO_CLOSE)).timestamp()),
@@ -379,6 +400,23 @@ def find_candidates(k):
         net = (100 - price - fee_per) / (price + fee_per)
         if net < MIN_NET_RETURN:
             stats["low_return"] += 1
+            continue
+        prev = cents(m, "previous_yes_bid") or cents(m, "previous_price")
+        if prev and prev > 0 and yb >= prev * (1 + MAX_RECENT_MOVE):
+            stats["recent_move"] = stats.get("recent_move", 0) + 1   # fresh news, stay out
+            continue
+        exp = m.get("expected_expiration_time")
+        if exp:
+            try:
+                hrs = (parse_ts(exp) - t0).total_seconds() / 3600
+            except ValueError:
+                hrs = None
+            if hrs is not None and hrs < MIN_HOURS_TO_SETTLE:
+                stats["settles_soon"] = stats.get("settles_soon", 0) + 1  # live or nearly decided
+                continue
+        ok, reason = edges.check(m, yes_mid, ticker_date(t), today_et, st, blocked)
+        if not ok:
+            stats[reason] = stats.get(reason, 0) + 1
             continue
         stats["passed"] += 1
         days = max((parse_ts(m["close_time"]) - t0).total_seconds() / 86400, 0.5)
@@ -442,7 +480,12 @@ def run_once(k):
 
     placed = 0
     errors = 0
-    for c in find_candidates(k):
+    blocked = edges.blocked_series(SETTLE_FILE) | set(EXTRA_BLOCKED)
+    if blocked:
+        print("Skipping losing series:", ", ".join(sorted(blocked)))
+    candidates = find_candidates(k, st, blocked)
+    save_state(st)                       # keeps the odds and forecast cache
+    for c in candidates:
         if placed >= MAX_NEW_ORDERS_PER_RUN:
             break
         if (c["ticker"] in held_tickers or c["event"] in held_events
@@ -459,7 +502,7 @@ def run_once(k):
         body = {"ticker": c["ticker"], "side": "ask",
                 "count": f"{count}.00", "price": f"{(100 - c['price']) / 100:.4f}",
                 "time_in_force": "good_till_canceled",
-                "expiration_time": int(time.time() + STALE_ORDER_HOURS * 3600),
+                "expiration_time": int(time.time() + ORDER_LIFETIME_MIN * 60),
                 "self_trade_prevention_type": "taker_at_cross",
                 "post_only": True, "client_order_id": str(uuid.uuid4())}
         if DRY_RUN:

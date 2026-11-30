@@ -47,6 +47,7 @@ def run_bot(payload):
 
     kb.load_config()
     kb.load_env()
+    kb.EXTRA_BLOCKED = set(payload.get("blocked") or [])
     if "dry_run" in payload:                 # GitHub's DRY_RUN variable decides
         kb.DRY_RUN = bool(payload["dry_run"])
     client = kb.Kalshi(kb.API_KEY_ID, os.path.join(kb.HERE, kb.PRIVATE_KEY_FILE))

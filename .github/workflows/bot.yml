@@ -35,6 +35,7 @@ jobs:
           RUN_TOKEN: ${{ secrets.RUN_TOKEN }}
           KALSHI_API_KEY_ID: ${{ secrets.KALSHI_API_KEY_ID }}
           KALSHI_PRIVATE_KEY: ${{ secrets.KALSHI_PRIVATE_KEY }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
           BOT_DATA_DIR: data
         run: |

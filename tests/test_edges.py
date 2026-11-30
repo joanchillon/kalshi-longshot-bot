@@ -1,0 +1,68 @@
+"""Offline tests for edges.py (no network). Run: python tests/test_edges.py"""
+
+import csv
+import datetime as dt
+import os
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import edges  # noqa: E402
+
+today = dt.date(2030, 12, 1)
+tomorrow = today + dt.timedelta(days=1)
+in_two_days = time.time() + 2 * 86400
+iso2 = dt.datetime.fromtimestamp(in_two_days, dt.timezone.utc).isoformat()
+
+# --- insider filter
+assert edges.insider_risk({"ticker": "KXTRUMPMENTION-30DEC01-X", "title": ""})
+assert edges.insider_risk({"ticker": "KXFOO-1", "title": "Will the CEO announce a merger?"})
+assert not edges.insider_risk({"ticker": "KXNFLGAME-30DEC01KCLAR-KC", "title": "Kansas City wins"})
+
+# --- auto block
+tmp = tempfile.mkdtemp()
+path = os.path.join(tmp, "s.csv")
+with open(path, "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["ticker", "profit_c"])
+    for i in range(8):
+        w.writerow([f"KXBAD-{i}", "-50" if i < 2 else "10"])     # 8 bets, -40 net
+    for i in range(3):
+        w.writerow([f"KXFEW-{i}", "-300"])                       # too few to judge
+blocked = edges.blocked_series(path)
+assert blocked == {"KXBAD"}, blocked
+assert edges.check({"ticker": "KXBAD-9", "title": ""}, 10, None, today, {}, blocked)[1] == "auto_blocked"
+
+# --- weather: forecast high 50F tomorrow, bracket 60-61 is very unlikely, 50-51 is likely
+state = {"nws_cache": {f"KXHIGHNY:{tomorrow.isoformat()}": {"t": time.time(), "high": 50.0}}}
+far = {"ticker": f"KXHIGHNY-30DEC02-B60.5", "strike_type": "between", "floor_strike": 60, "cap_strike": 61}
+near = {"ticker": f"KXHIGHNY-30DEC02-B50.5", "strike_type": "between", "floor_strike": 50, "cap_strike": 51}
+ok, why = edges.check(far, 10, tomorrow, today, state, set())
+assert ok and why == "weather_ok", why
+ok, why = edges.check(near, 10, tomorrow, today, state, set())
+assert not ok and why == "weather_fair_price", why
+ok, why = edges.check({"ticker": "KXHIGHXYZ-30DEC02-B1", "strike_type": "between"}, 10, tomorrow, today, state, set())
+assert why == "weather_unverifiable"
+
+# --- sports without key: old behaviour
+edges.ODDS_API_KEY = ""
+assert edges.check({"ticker": "KXNFLTD-30DEC03KCLAR-X", "title": "X: 2+ TDs"}, 10, None, today, {}, set()) == (True, "sports_unchecked")
+
+# --- sports with key: books say Rams 20%, Kalshi YES 10 -> fair, skip; Kalshi YES 30 -> overpriced, bet NO
+edges.ODDS_API_KEY = "test"
+st = {"odds_cache": {"americanfootball_nfl": {"t": time.time(), "games": [
+    {"start": iso2, "probs": {"Kansas City Chiefs": 0.8, "Los Angeles Rams": 0.2}}]}}}
+game_day = dt.datetime.fromtimestamp(in_two_days, dt.timezone.utc).date()
+m = {"ticker": "KXNFLGAME-30DEC03KCLAR-LAR", "title": "Kansas City vs Los Angeles R: Los Angeles R",
+     "yes_sub_title": "Los Angeles Rams"}
+assert edges.check(m, 10, game_day, today, st, set()) == (False, "sports_fair_price")
+assert edges.check(m, 30, game_day, today, st, set()) == (True, "sports_ok")
+# props can't be checked against moneylines -> skipped when a key is set
+assert edges.check({"ticker": "KXNFLTD-30DEC03KCLAR-X", "title": "X: 2+ TDs"}, 10, None, today, st, set())[1] == "sports_unverifiable"
+# stale odds -> skip
+st["odds_cache"]["americanfootball_nfl"]["t"] = time.time() - 8 * 3600
+edges.fetch_odds = lambda sport, state: state["odds_cache"][sport]["games"]   # no network
+assert edges.check(m, 30, game_day, today, st, set()) == (False, "sports_odds_stale")
+
+print("All edge checks passed.")

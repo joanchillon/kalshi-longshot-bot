@@ -16,7 +16,12 @@ A small bot that bets against longshots on Kalshi. It buys **NO** on markets whe
 | How much | 6% of account equity per market, always keeps 10% cash |
 | Spreading risk | Max 1 position per event and per game (so no two bets on the same match across different markets), max 2 per series, max 5 new orders per run |
 | Ranking | Prefers higher return per day until settlement, weighted by trading volume |
-| Unfilled orders | Cancelled after 4 hours, then repriced on the next run |
+| Unfilled orders | Expire after 55 minutes, so every hour starts from fresh prices |
+| Fresh news | Skips a market if YES jumped 50%+ since yesterday, and games that settle within 4 hours (live or about to start) |
+| Insider risk | Skips mentions, political announcements and company news markets |
+| Sports | With an `ODDS_API_KEY`, only game winner markets where Kalshi prices the longshot at least 3c above the sportsbooks' fair odds (books updated within the last hour, refreshed hourly on game day) |
+| Weather | Daily high brackets only, and only when Kalshi's YES is at least 5c above the National Weather Service forecast probability (forecast refreshed hourly) |
+| Auto tuning | A series with 8+ settled bets and a net loss is skipped |
 | Safety stop | If equity falls 30% below its peak, it stops and creates `PAUSED.flag`. Delete that file to resume |
 
 All of these numbers can be changed in `config.json`.
@@ -38,6 +43,8 @@ deploy/kalshi-bot.service      optional: run on your own Linux server
 ## Running it for free, with nothing open on your side
 
 GitHub Actions keeps the hourly schedule and saves the results in `data/`. The bets themselves are placed from a free Render server in Oregon, because GitHub's servers are in Washington state, where Kalshi blocks sports markets. Neither service needs a card.
+
+**Optional: sportsbook check.** Get a free key at the-odds-api.com, then add it in Render (**kalshi-bot > Environment**, name `ODDS_API_KEY`). Without it, sports markets are bet without the check.
 
 **One time setup**
 
