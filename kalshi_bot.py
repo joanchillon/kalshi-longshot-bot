@@ -44,8 +44,8 @@ BASE = "https://api.elections.kalshi.com"
 API = "/trade-api/v2"
 
 # What counts as a longshot (YES price, cents)
-YES_MIN = 4                        # below this the NO pays too little after fees
-YES_MAX = 15
+YES_MIN = 6                        # below this the NO pays too little after fees
+YES_MAX = 20                       # above ~20c the longshot bias disappears
 MAX_SPREAD = 3                     # skip markets with a wider bid/ask gap (cents)
 MIN_VOLUME_24H = 300               # contracts traded in the last day
 MIN_HOURS_TO_CLOSE = 12            # avoid live, nearly decided markets
@@ -57,6 +57,7 @@ RISK_PER_BET = 0.06                # 6% of equity per market (about $3 on $49)
 CASH_RESERVE = 0.10                # always keep 10% uninvested
 MAX_NEW_ORDERS_PER_RUN = 5
 MAX_PER_SERIES = 2
+MAX_PER_CATEGORY = 6               # about 40% of a full book of ~15 bets
 DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
 STALE_ORDER_HOURS = 10 / 60        # cancel anything older than one scan cycle
 ORDER_LIFETIME_MIN = 9             # unfilled orders vanish before the next scan (10 min)
@@ -528,6 +529,14 @@ def run_once(k):
         held_events.add(game_key(t))
         series_count[series_of(t)] = series_count.get(series_of(t), 0) + 1
 
+    def cat_of(ticker):
+        hit = st.get("series_cat", {}).get(series_of(ticker))
+        return (hit or {}).get("c", "") or "unknown"
+
+    cat_count = {}
+    for t in held_tickers:
+        cat_count[cat_of(t)] = cat_count.get(cat_of(t), 0) + 1
+
     resting_cost = sum(int(num(o, "remaining_count") * (cents(o, "no_price") or 0))
                        for o in resting)
     spendable = cash - resting_cost - int(CASH_RESERVE * equity)
@@ -536,7 +545,7 @@ def run_once(k):
     shard_cash = shard_balances(k, cash)
     placed = 0
     errors = 0
-    blocked = edges.blocked_series(SETTLE_FILE) | set(EXTRA_BLOCKED)
+    blocked = edges.blocked_series(SETTLE_FILE, st.get("series_cat")) | set(EXTRA_BLOCKED)
     if blocked:
         print("Skipping losing series:", ", ".join(sorted(blocked)))
     candidates = find_candidates(k, st, blocked)
@@ -549,6 +558,9 @@ def run_once(k):
             continue
         if series_count.get(c["series"], 0) >= MAX_PER_SERIES:
             continue
+        cat = cat_of(c["ticker"])
+        if cat_count.get(cat, 0) >= MAX_PER_CATEGORY:
+            continue                     # too much riding on one category
         count = max(1, bet_budget // c["price"])
         cost = count * c["price"] + fee_cents(count, c["price"])
         if cost > bet_budget * 1.5 or cost > spendable:
@@ -589,6 +601,7 @@ def run_once(k):
         held_events.add(c["game"])
         held_tickers.add(c["ticker"])
         series_count[c["series"]] = series_count.get(c["series"], 0) + 1
+        cat_count[cat] = cat_count.get(cat, 0) + 1
         placed += 1
 
     save_state(st)

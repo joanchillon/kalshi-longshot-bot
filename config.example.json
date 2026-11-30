@@ -3,8 +3,8 @@
   "private_key_file": "kalshi_private_key.pem",
   "dry_run": true,
 
-  "yes_min": 4,
-  "yes_max": 15,
+  "yes_min": 6,
+  "yes_max": 20,
   "max_spread": 3,
   "min_volume_24h": 300,
   "min_hours_to_close": 12,

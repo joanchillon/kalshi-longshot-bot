@@ -45,7 +45,8 @@ def main():
             state = json.load(f)
     dry = os.environ.get("DRY_RUN", "true").strip().lower() not in ("false", "0", "no")
     import edges
-    blocked = sorted(edges.blocked_series(os.path.join(DATA, "settlements.csv")))
+    blocked = sorted(edges.blocked_series(os.path.join(DATA, "settlements.csv"),
+                                          state.get("series_cat")))
     bot_tickers = set()
     if os.path.exists(LOG):
         import csv

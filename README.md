@@ -10,11 +10,11 @@ A small bot that bets against longshots on Kalshi. It buys **NO** on markets whe
 
 | Question | Rule |
 |---|---|
-| Which markets | YES mid price 4¢ to 15¢, spread 3¢ or less, at least 300 contracts traded in 24h, closes between 12 hours and 7 days from now, no parlay (combo) markets |
+| Which markets | YES mid price 6¢ to 20¢ (where the longshot bias is strongest; above ~20¢ it disappears), spread 3¢ or less, at least 300 contracts traded in 24h, closes between 12 hours and 7 days from now, no parlay (combo) markets |
 | What price | Posts a NO bid 1¢ better than the best current NO bid and never crosses the spread (maker only) |
 | Is it worth it | Needs at least 2% profit per win after an estimated fee |
 | How much | 6% of account equity per market, always keeps 10% cash |
-| Spreading risk | Max 1 position per event and per game (so no two bets on the same match across different markets), max 2 per series, max 5 new orders per run |
+| Spreading risk | Max 1 position per event and per game (so no two bets on the same match across different markets), max 2 per series, max 6 per Kalshi category, max 5 new orders per run |
 | Ranking | Prefers higher return per day until settlement, weighted by trading volume |
 | How often | Full scan every 10 minutes, stop loss check every 5 minutes (on Render, running all the time) |
 | Unfilled orders | Expire after 9 minutes, so every scan starts from fresh prices |
@@ -22,9 +22,9 @@ A small bot that bets against longshots on Kalshi. It buys **NO** on markets whe
 | Fresh news | Skips a market if YES jumped 50%+ since yesterday, anything that settles within 4 hours. Sports: never live; with an odds key, same day games are allowed until 2 hours before kickoff, without one same day games are skipped |
 | Insider risk | Skips mentions, political announcements and company news markets |
 | Sports | With an `ODDS_API_KEY`, only game winner markets where Kalshi prices the longshot at least 3c above the sportsbooks' fair odds (Pinnacle's line when available, the sharpest book, otherwise the average of DraftKings, FanDuel and BetMGM) (books updated within the last hour, refreshed hourly on game day) |
-| Weather | Daily high brackets only. Two models: the NWS forecast (corrected for known station bias: Miami -3F, Central Park -1F, wider error for Denver) and the 31 member GFS ensemble from Open-Meteo. Both must say YES is at least 5c overpriced; if only one model is available it needs 8c. Refreshed hourly |
+| Weather | Daily high brackets only. Three models: the NWS forecast (corrected for known station bias: Miami -3F, Central Park -1F, wider error for Denver), the GFS ensemble (31 members) and the ECMWF ensemble (51 members) from Open-Meteo. All available models must say YES is overpriced: by 5c with three models, 8c with two, never with only one. Refreshed hourly |
 | Polymarket | For other markets (economics, crypto, culture...), searches Polymarket for the same question. If a confident match (same numbers, similar wording) prices the longshot at least as high as Kalshi, the bet is skipped. No match or Polymarket down never blocks or adds a bet |
-| Auto tuning | A series with 8+ settled bets and a net loss is skipped, and so is a YES price range (4-7c, 8-11c, 12-15c) with 15+ settled bets and a net loss |
+| Auto tuning | A series or Kalshi category with 5+ settled bets and a net loss is skipped, and so is a YES price range (6-10c, 11-15c, 16-20c) with 15+ settled bets and a net loss |
 | Safety stop | If equity falls 30% below its peak, it stops and creates `PAUSED.flag`. Delete that file to resume |
 
 All of these numbers can be changed in `config.json`.
@@ -81,7 +81,7 @@ Notes:
 
 ## Weekly email
 
-Every Sunday evening (California time) `.github/workflows/weekly.yml` opens an issue in this repo titled like *Kalshi weekly: 12 bets, 11 wins, 1 losses*, with that week's settled bets, wins, losses, profit and current balance. GitHub emails new issues in your own repo to your GitHub email address. To get one now: **Actions > Weekly report > Run workflow**.
+Every Sunday evening (California time) `.github/workflows/weekly.yml` opens an issue in this repo titled like *Kalshi weekly: 12 bets, 11 wins, 1 losses*, with that week's settled bets, wins, losses, profit, current balance, and the honest edge score: the win rate compared with the win rate the prices implied (needs 10+ settled bets). Note the `net_return` column in the log is what a bet pays if it wins, not the expected profit; the realistic average edge on this strategy is around 1-2% per bet. GitHub emails new issues in your own repo to your GitHub email address. To get one now: **Actions > Weekly report > Run workflow**.
 
 Settled bets are saved in `data/settlements.csv`, and `data/results_by_series.csv` shows all time wins, losses and profit per market series, to see which kinds of markets make money.
 

@@ -21,6 +21,35 @@ def parse(ts):
     return dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
 
 
+def edge_vs_price(rows):
+    """Win rate vs the win rate the prices implied. For a NO bet bought at 90c the
+    price implies a 90% chance to win. Positive edge = the bot beats the market."""
+    n, wins, implied = 0, 0, 0.0
+    for r in rows:
+        try:
+            count = float(r.get("no_count") or 0) + float(r.get("yes_count") or 0)
+            if count <= 0:
+                continue
+            implied += int(r["cost_c"]) / count / 100
+            wins += 1 if r["outcome"] == "win" else 0
+            n += 1
+        except (ValueError, KeyError):
+            continue
+    if n == 0:
+        return n, None, None
+    return n, wins / n, implied / n
+
+
+def edge_line(label, rows):
+    n, won, imp = edge_vs_price(rows)
+    if n < 10:
+        return f"**{label}:** not enough settled bets yet to judge ({n} of 10 needed)"
+    edge = (won - imp) * 100
+    verdict = "beating the market" if edge > 0 else "not beating the market"
+    return (f"**{label}:** won {won:.0%} vs {imp:.0%} implied by price, "
+            f"edge {edge:+.1f} pts over {n} bets ({verdict})")
+
+
 def main():
     rows = []
     if os.path.exists(SETTLE):
@@ -61,6 +90,8 @@ def main():
     ]
     if balance is not None:
         body.append(f"**Balance now:** ${balance:.2f}")
+    body.append(edge_line("Edge this week", week))
+    body.append(edge_line("Edge all time", rows))
     owner = os.environ.get("REPORT_MENTION", "")
     if owner:
         body.append(f"\n@{owner}")

@@ -26,9 +26,9 @@ path = os.path.join(tmp, "s.csv")
 with open(path, "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["ticker", "profit_c"])
-    for i in range(8):
-        w.writerow([f"KXBAD-{i}", "-50" if i < 2 else "10"])     # 8 bets, -40 net
-    for i in range(3):
+    for i in range(5):
+        w.writerow([f"KXBAD-{i}", "-50" if i < 2 else "10"])     # 5 bets, -70 net
+    for i in range(4):
         w.writerow([f"KXFEW-{i}", "-300"])                       # too few to judge
 blocked = edges.blocked_series(path)
 assert blocked == {"KXBAD"}, blocked
@@ -41,20 +41,28 @@ state = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
          "ens_cache": {key: {"t": time.time(), "highs": ens}}}
 far = {"ticker": "KXHIGHNY-30DEC02-B60.5", "strike_type": "between", "floor_strike": 60, "cap_strike": 61}
 near = {"ticker": "KXHIGHNY-30DEC02-B50.5", "strike_type": "between", "floor_strike": 50, "cap_strike": 51}
-assert edges.check(far, 10, tomorrow, today, state, set()) == (True, "weather_ok")
+assert edges.check(far, 10, tomorrow, today, state, set()) == (True, "weather_ok_2_models")
+# three models (NWS + GFS + ECMWF): 5c edge is enough
+state3 = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
+          "ens_cache": {key: {"t": time.time(), "highs": {"gfs": ens, "ecmwf": ens + [50.0] * 5}}}}
+assert edges.check(far, 6, tomorrow, today, state3, set()) == (True, "weather_ok_3_models")
+# ECMWF disagrees (thinks 60F) -> skip
+state3d = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
+           "ens_cache": {key: {"t": time.time(), "highs": {"gfs": ens, "ecmwf": [60.0] * 20}}}}
+assert edges.check(far, 10, tomorrow, today, state3d, set()) == (False, "weather_fair_price")
 assert edges.check(near, 10, tomorrow, today, state, set()) == (False, "weather_fair_price")
 # models disagree: ensemble says 60-61 is likely -> skip even though NWS says no
 state_dis = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
              "ens_cache": {key: {"t": time.time(), "highs": [60.0] * 12}}}
 assert edges.check(far, 10, tomorrow, today, state_dis, set()) == (False, "weather_fair_price")
-# only NWS available -> stricter edge (8c): 10c passes for 60-61 (prob ~0), 6c does not
+# only one model available -> never bet
 state_nws = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
-             "ens_cache": {key: {"t": time.time(), "highs": []}}}
-assert edges.check(far, 10, tomorrow, today, state_nws, set()) == (True, "weather_ok_one_model")
-assert edges.check(far, 6, tomorrow, today, state_nws, set()) == (False, "weather_fair_price")
+             "ens_cache": {key: {"t": time.time(), "highs": {"gfs": [], "ecmwf": []}}}}
+assert edges.check(far, 15, tomorrow, today, state_nws, set()) == (False, "weather_one_model_only")
 # Miami bias: NWS says 80, corrected to 77 -> bracket 77-78 is likely, not a NO bet
 kmia = f"KXHIGHMIA:{tomorrow.isoformat()}"
-st_mia = {"nws_cache": {kmia: {"t": time.time(), "high": 80.0}}, "ens_cache": {kmia: {"t": time.time(), "highs": []}}}
+st_mia = {"nws_cache": {kmia: {"t": time.time(), "high": 80.0}},
+          "ens_cache": {kmia: {"t": time.time(), "highs": {"gfs": [77.0] * 12}}}}
 mia = {"ticker": "KXHIGHMIA-30DEC02-B77.5", "strike_type": "between", "floor_strike": 77, "cap_strike": 78}
 assert edges.check(mia, 15, tomorrow, today, st_mia, set()) == (False, "weather_fair_price")
 ok, why = edges.check({"ticker": "KXHIGHXYZ-30DEC02-B1", "strike_type": "between"}, 10, tomorrow, today, state, set())
@@ -139,9 +147,11 @@ with open(path2, "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["ticker", "profit_c", "cost_c", "no_count"])
     for i in range(15):                      # 15 bets bought at NO 95 (YES 5): net loss
-        w.writerow([f"KXS{i}-1", "-100" if i < 2 else "10", "285", "3"])
-b = edges.blocked_series(path2)
-assert "BAND:4-7" in b, b
-assert edges.check({"ticker": "KXZZ-1", "title": "x"}, 5, None, today, {}, b) == (False, "auto_blocked_price_band")
+        w.writerow([f"KXS{i}-1", "-100" if i < 2 else "10", "276", "3"])
+b = edges.blocked_series(path2, {f"KXS{i}": {"c": "Economics"} for i in range(15)})
+assert "BAND:6-10" in b and "CAT:Economics" in b, b
+assert edges.check({"ticker": "KXZZ-1", "title": "x"}, 8, None, today, {}, b) == (False, "auto_blocked_price_band")
+assert edges.check({"ticker": "KXZZ-1", "title": "x"}, 13, None, today, {}, b,
+                   fetch_category=lambda s: "Economics") == (False, "auto_blocked_category")
 
 print("All edge checks passed.")

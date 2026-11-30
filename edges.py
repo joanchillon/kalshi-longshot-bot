@@ -35,7 +35,7 @@ SPORTS_MIN_EDGE_C = 3           # Kalshi YES must be 3c above the books' fair pr
 PREGAME_CUTOFF_H = 2            # stop betting a game this long before kickoff (never live)
 WEATHER_MIN_EDGE_C = 5          # Kalshi YES must be 5c above the forecast probability
 WEATHER_MAX_DAYS_AHEAD = 2
-AUTO_BLOCK_MIN_BETS = 8         # need this many settled bets before judging a series
+AUTO_BLOCK_MIN_BETS = 5         # need this many settled bets before judging a series or category
 
 UA = {"User-Agent": "kalshi-longshot-bot (personal project)"}
 
@@ -61,7 +61,7 @@ def insider_risk(m):
 
 
 # ---------------------------------------------------------------- 4. auto tuning
-PRICE_BANDS = [(4, 7), (8, 11), (12, 15)]    # YES price ranges, cents
+PRICE_BANDS = [(6, 10), (11, 15), (16, 20)]  # YES price ranges, cents
 AUTO_BLOCK_MIN_BAND_BETS = 15
 
 
@@ -72,8 +72,10 @@ def band_of(yes_c):
     return None
 
 
-def blocked_series(settlements_path):
-    """Series (and YES price bands, as 'BAND:lo-hi') with enough settled bets and a net loss."""
+def blocked_series(settlements_path, series_cat=None):
+    """Series, Kalshi categories ('CAT:Economics') and YES price bands ('BAND:lo-hi')
+    with enough settled bets and a net loss."""
+    series_cat = series_cat or {}
     if not os.path.exists(settlements_path):
         return set()
     stats = {}
@@ -83,6 +85,10 @@ def blocked_series(settlements_path):
             s = r["ticker"].split("-")[0]
             n, p = stats.get(s, (0, 0))
             stats[s] = (n + 1, p + profit)
+            cat = (series_cat.get(s) or {}).get("c")
+            if cat:
+                n, p = stats.get("CAT:" + cat, (0, 0))
+                stats["CAT:" + cat] = (n + 1, p + profit)
             try:                               # entry YES price = 100 - NO price paid
                 no_count = float(r.get("no_count") or 0)
                 if no_count > 0:
@@ -246,7 +252,7 @@ HIGH_SERIES = {
 WEATHER_PREFIXES = ("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP", "KXWIND")
 WEATHER_NWS_ONLY_EDGE_C = 8     # stricter when the ensemble is unavailable
 ENSEMBLE_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
-ENSEMBLE_MODEL = "gfs_seamless"  # GFS ensemble, 31 members
+ENSEMBLE_MODELS = "gfs_seamless,ecmwf_ifs025"   # GFS (31 members) and ECMWF (51 members)
 _points = {}
 
 
@@ -282,27 +288,29 @@ def nws_high(series, day, state):
 
 
 def ensemble_highs(series, day, state):
-    """Daily high from every GFS ensemble member (Open-Meteo, free, no key)."""
+    """Daily high from every ensemble member, per model: {"gfs": [...], "ecmwf": [...]}
+    (Open-Meteo, free, no key)."""
     cache = state.setdefault("ens_cache", {})
     key = f"{series}:{day.isoformat()}"
     hit = cache.get(key)
     if hit and time.time() - hit["t"] < 3600:
-        return hit["highs"]
+        h = hit["highs"]
+        return h if isinstance(h, dict) else {"gfs": h}
     lat, lon, tz = HIGH_SERIES[series][:3]
     r = requests.get(ENSEMBLE_URL, timeout=20, headers=UA, params={
         "latitude": lat, "longitude": lon, "daily": "temperature_2m_max",
-        "models": ENSEMBLE_MODEL, "temperature_unit": "fahrenheit",
+        "models": ENSEMBLE_MODELS, "temperature_unit": "fahrenheit",
         "timezone": tz, "forecast_days": 4})
     r.raise_for_status()
     daily = r.json().get("daily", {})
     days = daily.get("time", [])
-    highs = []
+    highs = {"gfs": [], "ecmwf": []}
     if day.isoformat() in days:
         i = days.index(day.isoformat())
         for k2, vals in daily.items():
             if k2.startswith("temperature_2m_max") and isinstance(vals, list) and i < len(vals):
                 if vals[i] is not None:
-                    highs.append(float(vals[i]))
+                    highs["ecmwf" if "ecmwf" in k2 else "gfs"].append(float(vals[i]))
     cache[key] = {"t": time.time(), "highs": highs}
     for k2 in [k2 for k2, v in cache.items() if time.time() - v["t"] > 2 * 86400]:
         cache.pop(k2, None)
@@ -346,23 +354,24 @@ def weather_check(m, series, yes_mid, ticker_date, today):
     try:
         highs = ensemble_highs(series, ticker_date, state)
     except Exception:
-        highs = []
-    if high is None and not highs:
-        return False, "weather_forecast_error"
+        highs = {}
     bias, extra = HIGH_SERIES[series][3:]
     sigma = {0: 2.0, 1: 2.5, 2: 3.5}[ahead] + extra
-    p_nws = bracket_prob(m, high + bias, sigma) if high is not None else None
-    p_ens = ensemble_prob(m, highs) if len(highs) >= 10 else None
-    if p_nws is None and p_ens is None:
-        return False, "weather_unverifiable"
-    if p_nws is not None and p_ens is not None:
-        # both models must say the bracket is clearly overpriced
-        if yes_mid >= max(p_nws, p_ens) * 100 + WEATHER_MIN_EDGE_C:
-            return True, "weather_ok"
-        return False, "weather_fair_price"
-    p = p_nws if p_nws is not None else p_ens
-    if yes_mid >= p * 100 + WEATHER_NWS_ONLY_EDGE_C:
-        return True, "weather_ok_one_model"
+    probs = []
+    if high is not None:
+        probs.append(bracket_prob(m, high + bias, sigma))
+    for members in highs.values():
+        if len(members) >= 10:
+            probs.append(ensemble_prob(m, members))
+    probs = [p for p in probs if p is not None]
+    if not probs:
+        return False, "weather_forecast_error"
+    if len(probs) < 2:
+        return False, "weather_one_model_only"     # one model alone is not market grade
+    # every model must say the bracket is clearly overpriced
+    need = WEATHER_MIN_EDGE_C if len(probs) >= 3 else WEATHER_NWS_ONLY_EDGE_C
+    if yes_mid >= max(probs) * 100 + need:
+        return True, f"weather_ok_{len(probs)}_models"
     return False, "weather_fair_price"
 
 
@@ -474,6 +483,8 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None):
     category = series_category(series, state, fetch_category) if fetch_category else ""
     if category:
         m = dict(m, category=category)
+        if "CAT:" + category in blocked:
+            return False, "auto_blocked_category"
     if insider_risk(m):
         return False, "insider_risk"
     if category.lower() == "sports" and not is_weather(series):
