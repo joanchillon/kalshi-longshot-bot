@@ -254,10 +254,11 @@ def cancel_stale(k, resting):
         age_h = (now() - parse_ts(o["created_time"])).total_seconds() / 3600
         if age_h > STALE_ORDER_HOURS:
             if DRY_RUN:
-                log(["would_cancel", o["ticker"], o.get("no_price"), "", "", "", "stale"])
+                log(["would_cancel", o["ticker"], cents(o, "no_price"), "", "", "", "stale"])
             else:
-                k.req("DELETE", f"/portfolio/orders/{o['order_id']}")
-                log(["cancel", o["ticker"], o.get("no_price"), "", "", "", "stale"])
+                k.req("DELETE", f"/portfolio/events/orders/{o['order_id']}",
+                      params={"market_ticker": o["ticker"]})
+                log(["cancel", o["ticker"], cents(o, "no_price"), "", "", "", "stale"])
         else:
             keep.append(o)
     return keep
@@ -357,12 +358,13 @@ def run_once(k):
         held_events.add(t.rsplit("-", 1)[0])
         series_count[series_of(t)] = series_count.get(series_of(t), 0) + 1
 
-    resting_cost = sum(int(o.get("remaining_count", 0) or 0) * int(o.get("no_price", 0) or 0)
+    resting_cost = sum(int(num(o, "remaining_count") * (cents(o, "no_price") or 0))
                        for o in resting)
     spendable = cash - resting_cost - int(CASH_RESERVE * equity)
     bet_budget = int(RISK_PER_BET * equity)
 
     placed = 0
+    errors = 0
     for c in find_candidates(k):
         if placed >= MAX_NEW_ORDERS_PER_RUN:
             break
@@ -375,19 +377,28 @@ def run_once(k):
         if cost > bet_budget * 1.5 or cost > spendable:
             continue
 
-        body = {"ticker": c["ticker"], "action": "buy", "side": "no",
-                "count": count, "type": "limit", "no_price": c["price"],
+        # V2 orders are priced in YES terms: buying NO at 90c is an "ask" at 10c.
+        body = {"ticker": c["ticker"], "side": "ask",
+                "count": f"{count}.00", "price": f"{(100 - c['price']) / 100:.4f}",
+                "time_in_force": "good_till_canceled",
+                "expiration_time": int(time.time() + STALE_ORDER_HOURS * 3600),
+                "self_trade_prevention_type": "taker_at_cross",
                 "post_only": True, "client_order_id": str(uuid.uuid4())}
         if DRY_RUN:
             log(["would_buy_no", c["ticker"], c["price"], count, f"{cost / 100:.2f}",
                  f"{c['net']:.1%}", c["title"][:60]])
         else:
             try:
-                k.req("POST", "/portfolio/orders", body=body)
+                resp = k.req("POST", "/portfolio/events/orders", body=body)
+                errors = 0
                 log(["buy_no", c["ticker"], c["price"], count, f"{cost / 100:.2f}",
-                     f"{c['net']:.1%}", c["title"][:60]])
+                     f"{c['net']:.1%}",
+                     f"filled {resp.get('fill_count', '?')} | {c['title'][:50]}"])
             except RuntimeError as e:
-                log(["error", c["ticker"], c["price"], count, "", "", str(e)[:120]])
+                log(["error", c["ticker"], c["price"], count, "", "", str(e)[:200]])
+                errors += 1
+                if errors >= 2:            # same problem twice: stop, don't spam
+                    break
                 continue
         spendable -= cost
         held_events.add(c["event"])
