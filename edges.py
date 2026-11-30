@@ -24,6 +24,8 @@ import time
 
 import requests
 
+import rules
+
 # ---------------------------------------------------------------- settings
 ODDS_API_KEY = os.environ.get("ODDS_API_KEY", "").strip()
 # With a key, only sports markets that can be checked against the books are bet.
@@ -31,7 +33,7 @@ ODDS_REFRESH_HOURS = 6          # free plan: 500 requests a month, so refresh sl
 ODDS_REFRESH_HOURS_NEAR = 1     # ...but hourly when a game starts within 12 hours
 BOOK_MAX_AGE_MIN = 60           # ignore a sportsbook line not updated in the last hour
 SHARP_BOOK = "pinnacle"         # sharpest line; used alone when available
-SPORTS_MIN_EDGE_C = 3           # Kalshi YES must be 3c above the books' fair price
+SPORTS_MIN_EDGE_C = 5           # Kalshi YES must be 5c above the books' (worst case) fair price
 PREGAME_CUTOFF_H = 2            # stop betting a game this long before kickoff (never live)
 WEATHER_MAX_DAYS_AHEAD = 2
 AUTO_BLOCK_MIN_BETS = 5         # need this many settled bets before judging a series or category
@@ -88,6 +90,9 @@ def blocked_series(settlements_path, series_cat=None):
             if cat:
                 n, p = stats.get("CAT:" + cat, (0, 0))
                 stats["CAT:" + cat] = (n + 1, p + profit)
+            mtype = "TYPE:" + rules.classify(s, cat or "")
+            n, p = stats.get(mtype, (0, 0))
+            stats[mtype] = (n + 1, p + profit)
             try:                               # entry YES price = 100 - NO price paid
                 no_count = float(r.get("no_count") or 0)
                 if no_count > 0:
@@ -275,16 +280,41 @@ def sports_check(m, series, yes_mid, ticker_date, state):
             continue
         for name, p in g["probs"].items():
             if _same_team(team, name):
-                matches.append(p)
+                matches.append((p, g["start"], name))
     if len(matches) != 1:
         return False, "sports_no_match"
     age_h = (time.time() - state["odds_cache"][GAME_SERIES[series]]["t"]) / 3600
     if age_h > ODDS_REFRESH_HOURS + 0.5:
         return False, "sports_odds_stale"
-    fair_c = matches[0] * 100
+    fair_c = matches[0][0] * 100
     if yes_mid >= fair_c + SPORTS_MIN_EDGE_C:
+        # remembered so the bot can compare against the closing line later
+        state["last_sports_match"] = {"sport": GAME_SERIES[series], "team": matches[0][2],
+                                      "start": matches[0][1], "fair_c": round(fair_c, 2)}
         return True, "sports_ok"
     return False, "sports_fair_price"
+
+
+CLV_WINDOW_MIN = 45             # snapshot the "closing" line in the last 45 min before start
+CLV_MAX_ODDS_AGE_MIN = 15       # refresh the odds if the cached copy is older than this
+
+
+def closing_prob(sport, team, start_iso, state):
+    """Fair probability for `team` from the books right before the game starts
+    (worst case devig, same as at entry). None if not available."""
+    if not ODDS_API_KEY:
+        return None
+    hit = state.get("odds_cache", {}).get(sport)
+    if hit and time.time() - hit["t"] > CLV_MAX_ODDS_AGE_MIN * 60:
+        state["odds_cache"].pop(sport, None)          # force a fresh pull near the start
+    games = fetch_odds(sport, state)
+    for g in games:
+        if g["start"] != start_iso:
+            continue
+        for name, p in g["probs"].items():
+            if _same_team(team, name):
+                return p
+    return None
 
 
 # ---------------------------------------------------------------- 3. weather
@@ -567,8 +597,10 @@ def maker_fee_rate(series, state):
     return MAKER_RATE * float(hit.get("m", 1.0) or 1.0)
 
 
-def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None):
-    """Return (ok, reason) for one market that already passed the basic filters."""
+def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
+          hours_left=None, days_left=None):
+    """Return (ok, reason) for one market that already passed the basic filters.
+    hours_left: hours until the market (or its event) ends; days_left: until it closes."""
     series = m["ticker"].split("-")[0]
     if series in blocked:
         return False, "auto_blocked"
@@ -584,6 +616,12 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None):
         m = dict(m, category=category)
         if "CAT:" + category in blocked:
             return False, "auto_blocked_category"
+    mtype = rules.classify(series, category)
+    if "TYPE:" + mtype in blocked:
+        return False, f"auto_blocked_type_{mtype}"
+    ok, why = rules.allows(mtype, yes_mid, hours_left, days_left)
+    if not ok:
+        return False, why
     if insider_risk(m):
         return False, "insider_risk"
     if category.lower() == "sports" and not is_weather(series):

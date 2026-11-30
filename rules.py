@@ -1,0 +1,82 @@
+"""
+Rule sets per market type.
+
+Each market is sorted into a type, and each type has its own price range,
+how close to the end the bot may still bet, and how far ahead it may bet.
+The numbers come from what other Kalshi bots measured (see README):
+
+  weather       Base longshot rule; forecasts can only veto (edges.py).
+                Same day bets stop at 11am local (edges.py).
+  financial     Index/FX/yield ranges: priced near efficiently, stop 2h before.
+  published     Gas, diesel, TSA counts: slow moving published numbers.
+  econ_release  CPI, jobs, Fed, GDP: efficiently priced, lost money for others. Skip.
+  sports        Checked against the sportsbooks (edges.py), never live.
+  crypto        Crypto and commodity price levels (need money in Kalshi's crypto pot).
+  skip          Politics, mentions, company news, 15 minute crypto: insider risk or proven losers.
+  other         Everything else: the general rule.
+"""
+
+TYPES = {
+    #               YES range   stop new bets this many   longest
+    #               (cents)     hours before it ends      bet (days)
+    "weather":      {"yes": (5, 20), "cutoff_h": 1, "max_days": 2},
+    "financial":    {"yes": (6, 20), "cutoff_h": 2, "max_days": 3},
+    "published":    {"yes": (6, 20), "cutoff_h": 4, "max_days": 8},
+    "published_wk": {"yes": (6, 20), "cutoff_h": 12, "max_days": 8},
+    "sports":       {"yes": (6, 20), "cutoff_h": 4, "max_days": 7},
+    "crypto":       {"yes": (6, 20), "cutoff_h": 1, "max_days": 3},
+    "other":        {"yes": (6, 20), "cutoff_h": 4, "max_days": 7},
+    "econ_release": None,     # skip
+    "skip":         None,     # skip
+}
+
+FINANCIAL = ("KXINX", "KXNASDAQ100", "KXUSDJPY", "KXEURUSD", "KXGBPUSD", "KXUSDCAD",
+             "KXTNOTE", "KXTBOND", "KXDOW", "KXRUT")
+PUBLISHED_DAILY = ("KXAAAGASD", "KXDIESELD", "KXAAAGAS", "KXDIESEL", "KXGAS")
+PUBLISHED_WEEKLY = ("KXAAAGASW", "KXAAAGASM", "KXDIESELW", "KXTSAW", "KXTSA")
+ECON_RELEASES = ("KXCPI", "KXCORECPI", "KXFED", "KXFEDDECISION", "KXRATECUT", "KXPAYROLLS",
+                 "KXNONFARM", "KXUNRATE", "KXUNEMPLOY", "KXJOBLESS", "KXGDP", "KXPCE",
+                 "KXPPI", "KXJOLTS", "KXRETAIL", "KXISM", "KXADP")
+CRYPTO = ("KXBTC", "KXETH", "KXSOL", "KXXRP", "KXDOGE", "KXWTI", "KXBRENT", "KXGOLD",
+          "KXSILVER", "KXNATGAS", "KXCOPPER")
+SKIP_CATEGORIES = {"politics", "mentions", "elections", "companies"}
+
+
+def classify(series, category=""):
+    s, c = series.upper(), (category or "").lower()
+    if s.endswith("15M") or "15M" in s:
+        return "skip"                                     # every tested 15 min bot lost
+    if s.startswith(("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP")) or "weather" in c:
+        return "weather"
+    if s.startswith(ECON_RELEASES):
+        return "econ_release"
+    if s.startswith(PUBLISHED_WEEKLY):
+        return "published_wk"
+    if s.startswith(PUBLISHED_DAILY):
+        return "published"
+    if s.startswith(FINANCIAL) or c == "financials":
+        return "financial"
+    if s.startswith(CRYPTO) or c in ("crypto", "commodities"):
+        return "crypto"
+    if c == "sports":
+        return "sports"
+    if c in SKIP_CATEGORIES:
+        return "skip"
+    if c == "economics":
+        return "econ_release"                             # unlisted economics: treat as a release
+    return "other"
+
+
+def allows(mtype, yes_mid, hours_left=None, days_left=None):
+    """(ok, reason) for the type's own price range and timing."""
+    rule = TYPES.get(mtype)
+    if rule is None:
+        return False, f"type_{mtype}_skipped"
+    lo, hi = rule["yes"]
+    if not (lo <= yes_mid <= hi):
+        return False, f"type_{mtype}_price"
+    if hours_left is not None and hours_left < rule["cutoff_h"]:
+        return False, f"type_{mtype}_too_close_to_end"
+    if days_left is not None and days_left > rule["max_days"]:
+        return False, f"type_{mtype}_too_far_ahead"
+    return True, "ok"

@@ -31,7 +31,7 @@ with open(path, "w", newline="") as f:
     for i in range(4):
         w.writerow([f"KXFEW-{i}", "-300"])                       # too few to judge
 blocked = edges.blocked_series(path)
-assert blocked == {"KXBAD"}, blocked
+assert blocked == {"KXBAD", "TYPE:other"}, blocked        # all 9 bets are type "other", net loss
 assert edges.check({"ticker": "KXBAD-9", "title": ""}, 10, None, today, {}, blocked)[1] == "auto_blocked"
 
 # --- weather: base rule, forecasts can only veto
@@ -79,21 +79,23 @@ assert edges.check({"ticker": "KXRAINNYC-30DEC-5", "title": "x"}, 10, None, toda
 edges.ODDS_API_KEY = ""
 assert edges.check({"ticker": "KXNFLTD-30DEC03KCLAR-X", "title": "X: 2+ TDs"}, 10, None, today, {}, set()) == (True, "sports_unchecked")
 
-# --- sports with key: books say Rams 20%, Kalshi YES 10 -> fair, skip; Kalshi YES 30 -> overpriced, bet NO
+# --- sports with key: books say Rams 12%, Kalshi YES 10 -> fair, skip; YES 18 (6c above, needs 5) -> bet NO
 edges.ODDS_API_KEY = "test"
 st = {"odds_cache": {"americanfootball_nfl": {"t": time.time(), "games": [
-    {"start": iso2, "probs": {"Kansas City Chiefs": 0.8, "Los Angeles Rams": 0.2}}]}}}
+    {"start": iso2, "probs": {"Kansas City Chiefs": 0.88, "Los Angeles Rams": 0.12}}]}}}
 game_day = dt.datetime.fromtimestamp(in_two_days, dt.timezone.utc).date()
 m = {"ticker": "KXNFLGAME-30DEC03KCLAR-LAR", "title": "Kansas City vs Los Angeles R: Los Angeles R",
      "yes_sub_title": "Los Angeles Rams"}
 assert edges.check(m, 10, game_day, today, st, set()) == (False, "sports_fair_price")
-assert edges.check(m, 30, game_day, today, st, set()) == (True, "sports_ok")
+assert edges.check(m, 16, game_day, today, st, set()) == (False, "sports_fair_price")   # only 4c above
+assert edges.check(m, 18, game_day, today, st, set()) == (True, "sports_ok")
+assert st["last_sports_match"]["team"] == "Los Angeles Rams"
 # props can't be checked against moneylines -> skipped when a key is set
 assert edges.check({"ticker": "KXNFLTD-30DEC03KCLAR-X", "title": "X: 2+ TDs"}, 10, None, today, st, set())[1] == "sports_unverifiable"
 # stale odds -> skip
 st["odds_cache"]["americanfootball_nfl"]["t"] = time.time() - 8 * 3600
 edges.fetch_odds = lambda sport, state: state["odds_cache"][sport]["games"]   # no network
-assert edges.check(m, 30, game_day, today, st, set()) == (False, "sports_odds_stale")
+assert edges.check(m, 18, game_day, today, st, set()) == (False, "sports_odds_stale")
 
 # same day: without a key, skipped; with a key, allowed only 2h+ before kickoff
 edges.ODDS_API_KEY = ""
@@ -119,7 +121,7 @@ assert edges.check(cup, 15, today + dt.timedelta(days=3), today, {}, set(),
                    fetch_category=lambda s: "Sports")[1] == "sports_unverifiable"
 # Kalshi says Politics -> insider filter
 assert edges.check({"ticker": "KXFOO-1", "title": "x"}, 10, None, today, {}, set(),
-                   fetch_category=lambda s: "Politics") == (False, "insider_risk")
+                   fetch_category=lambda s: "Politics")[0] is False             # blocked (type or insider rule)
 # category is cached: second call doesn't fetch
 st = {}
 calls = []
@@ -131,7 +133,7 @@ assert calls == ["KXECON"], calls
 def fake_poly(price_yes, question):
     return lambda q: {"events": [{"markets": [{"question": question, "active": True, "closed": False,
                                                "bestBid": price_yes - 0.01, "bestAsk": price_yes + 0.01}]}]}
-km = {"ticker": "KXJOBLESSCLAIMS-30DEC03-195000",
+km = {"ticker": "KXCLAIMSX-30DEC03-195000",
       "title": "Will initial jobless claims be above 195,000 for the week ending Dec 3?"}
 same_q = "Will initial jobless claims be above 195k for the week ending December 3?"
 edges.check.poly_search = fake_poly(0.06, same_q)          # Polymarket 6c vs Kalshi 15c: agrees

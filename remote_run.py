@@ -23,6 +23,50 @@ PAUSE = os.path.join(DATA, "PAUSED.flag")
 LOG = os.path.join(DATA, "bot_log.csv")
 EQUITY = os.path.join(DATA, "equity.csv")
 HEADER = "time,action,ticker,no_price_c,count,cost_usd,net_return,note"
+ALERT_FILE = os.environ.get("ALERT_FILE", "")
+
+# log actions worth an email right away
+ALERT_ACTIONS = {
+    "DAY_STOP": "Daily loss limit hit: no new bets until tomorrow",
+    "PAUSE": "Drawdown limit hit: bot PAUSED until you delete data/PAUSED.flag",
+    "crash": "The bot crashed during a scan",
+    "self_start": "The server restarted and started without GitHub (normal after a deploy)",
+    "stop_loss": "Stop loss sold a bet",
+}
+
+
+def write_alerts(rows):
+    """Collect alert worthy log lines into ALERT_FILE for the workflow to email."""
+    if not ALERT_FILE:
+        return
+    found = {}
+    errors = []
+    for line in rows:
+        parts = line.split(",", 2)
+        if len(parts) < 2:
+            continue
+        action = parts[1]
+        if action in ALERT_ACTIONS:
+            found.setdefault(action, []).append(line)
+        elif action == "error":
+            errors.append(line)
+    if len(errors) >= 3:
+        found["errors"] = errors
+    # a self start alone is routine; only mention it together with something else
+    if set(found) == {"self_start"}:
+        return
+    if not found:
+        return
+    lines = []
+    for action, items in found.items():
+        title = ALERT_ACTIONS.get(action, f"{len(items)} order errors since the last sync")
+        lines.append(f"### {title}")
+        lines += [f"- `{i[:200]}`" for i in items[:10]]
+        lines.append("")
+    headline = next(ALERT_ACTIONS.get(a, "Repeated order errors") for a in found
+                    if a != "self_start")
+    with open(ALERT_FILE, "w") as f:
+        f.write(headline + "\n" + "\n".join(lines) + "\n")
 
 
 def wake():
@@ -64,6 +108,7 @@ def main():
     out = r.json()
 
     print("Dry run:" if out["dry_run"] else "LIVE:", "error:", out["error"])
+    write_alerts(out["log_rows"])
     for row in out["log_rows"]:
         print(row)
 
@@ -87,6 +132,9 @@ def main():
         import kalshi_bot as kb
         added = kb.merge_settlements(os.path.join(DATA, "settlements.csv"), out["settlements"])
         print(f"Saved {added} newly settled bets.")
+    import kalshi_bot as kb2
+    kb2.append_rows(os.path.join(DATA, "fill_quality.csv"), kb2.FILL_FIELDS, out.get("fill_rows") or [])
+    kb2.append_rows(os.path.join(DATA, "clv.csv"), kb2.CLV_FIELDS, out.get("clv_rows") or [])
     if out["scan"]:
         with open(os.path.join(DATA, "last_scan.json"), "w") as f:
             json.dump(out["scan"], f, indent=2)

@@ -44,12 +44,12 @@ BASE = "https://api.elections.kalshi.com"
 API = "/trade-api/v2"
 
 # What counts as a longshot (YES price, cents)
-YES_MIN = 6                        # below this the NO pays too little after fees
+YES_MIN = 5                        # widest range of any market type (rules.py narrows it)
 YES_MAX = 20                       # above ~20c the longshot bias disappears
 MAX_SPREAD = 3                     # skip markets with a wider bid/ask gap (cents)
 MIN_VOLUME_24H = 300               # contracts traded in the last day
-MIN_HOURS_TO_CLOSE = 12            # avoid live, nearly decided markets
-MAX_DAYS_TO_CLOSE = 7              # money comes back fast
+MIN_HOURS_TO_CLOSE = 1             # widest window of any market type (rules.py narrows it)
+MAX_DAYS_TO_CLOSE = 8
 MIN_NET_RETURN = 0.02              # at least 2% profit per win after fees
 
 # Money management
@@ -65,7 +65,6 @@ STALE_ORDER_HOURS = 10 / 60        # cancel anything older than one scan cycle
 ORDER_LIFETIME_MIN = 9             # unfilled orders vanish before the next scan (10 min)
 STOP_LOSS_YES_C = 50               # sell a NO bet once YES reaches this price
 MAX_RECENT_MOVE = 0.5              # skip if YES rose 50%+ since yesterday (news)
-MIN_HOURS_TO_SETTLE = 4            # skip games that start soon or are in progress
 MAKER_FEE_RATE = 0.0175            # assumed until the series' real fee type is known
 LOOP_MINUTES = 30
 
@@ -77,6 +76,8 @@ EQUITY_FILE = os.path.join(DATA_DIR, "equity.csv")
 STATE_FILE = os.path.join(DATA_DIR, "state.json")
 PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
 SETTLE_FILE = os.path.join(DATA_DIR, "settlements.csv")
+FILL_FILE = os.path.join(DATA_DIR, "fill_quality.csv")
+CLV_FILE = os.path.join(DATA_DIR, "clv.csv")
 CONFIG_FILE = os.path.join(HERE, "config.json")
 
 
@@ -413,18 +414,20 @@ def find_candidates(k, st=None, blocked=frozenset()):
         if prev and prev > 0 and yb >= prev * (1 + MAX_RECENT_MOVE):
             stats["recent_move"] = stats.get("recent_move", 0) + 1   # fresh news, stay out
             continue
-        exp = m.get("expected_expiration_time")
-        if exp:
+        # hours until it ends: the earlier of close and expected settlement
+        # (game markets often close days after the game itself)
+        ends = [parse_ts(m["close_time"])]
+        if m.get("expected_expiration_time"):
             try:
-                hrs = (parse_ts(exp) - t0).total_seconds() / 3600
+                ends.append(parse_ts(m["expected_expiration_time"]))
             except ValueError:
-                hrs = None
-            if hrs is not None and hrs < MIN_HOURS_TO_SETTLE:
-                stats["settles_soon"] = stats.get("settles_soon", 0) + 1  # live or nearly decided
-                continue
+                pass
+        hours_left = (min(ends) - t0).total_seconds() / 3600
+        days_left = (parse_ts(m["close_time"]) - t0).total_seconds() / 86400
         ok, reason = edges.check(m, yes_mid, ticker_date(t), today_et, st, blocked,
                                  fetch_category=lambda ser: k.req("GET", f"/series/{ser}")
-                                 .get("series", {}))
+                                 .get("series", {}),
+                                 hours_left=hours_left, days_left=days_left)
         if not ok:
             stats[reason] = stats.get(reason, 0) + 1
             continue
@@ -436,6 +439,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
             stats["low_return"] += 1
             continue
         stats["passed"] += 1
+        clv_info = st.pop("last_sports_match", None) if reason == "sports_ok" else None
         days = max((parse_ts(m["close_time"]) - t0).total_seconds() / 86400, 0.5)
         # prefer: decent return, money back soon, liquid market
         score = (net / days) * math.log10(vol + 10)
@@ -443,6 +447,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
                     "shard": int(m.get("exchange_index", 0) or 0),
                     "game": game_key(t, m.get("event_ticker")),
                     "series": series_of(t), "price": price, "net": net, "fee_rate": rate,
+                    "clv": clv_info,
                     "days": days, "score": score, "title": m.get("title", "")})
     out.sort(key=lambda c: c["score"], reverse=True)
     report = {"time": now().isoformat(timespec="seconds"), "filters": stats,
@@ -468,6 +473,114 @@ def shard_balances(k, total_cash):
     if not out:
         out = {0: total_cash}
     return out
+
+
+FILL_FIELDS = ["fill_time", "ticker", "no_paid_c", "mark_1h_c", "move_c"]
+CLV_FIELDS = ["game_start", "ticker", "team", "yes_sold_c", "fair_at_bet_c", "fair_close_c", "clv_c"]
+FILL_MARK_AFTER_H = 1
+
+
+def append_rows(path, fields, rows):
+    if not rows:
+        return
+    new = not os.path.exists(path)
+    with open(path, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        if new:
+            w.writeheader()
+        for r in rows:
+            w.writerow({k2: r.get(k2, "") for k2 in fields})
+
+
+def _is_no_buy(f):
+    """True for a fill that bought NO (what the bot does), in old or new field names."""
+    side = str(f.get("side") or f.get("outcome_side") or "").lower()
+    action = str(f.get("action") or "buy").lower()
+    book = str(f.get("book_side") or "").lower()
+    if side == "no" and action == "buy":
+        return True
+    if side in ("ask",) or book == "ask":
+        return True
+    return False
+
+
+def track_fills(k, st):
+    """Fill quality: record what each NO bet the bot bought is worth one hour
+    after it filled. If prices keep moving against us right after fills, the
+    orders are being picked off by better informed traders."""
+    mine = set(st.get("bot_tickers", []))
+    pend = st.setdefault("fills_pending", {})
+    since = int(st.get("fills_ts") or (time.time() - 86400))
+    newest = since
+    for f in k.paged("/portfolio/fills", "fills", {"limit": 200, "min_ts": since}):
+        t = f.get("ticker") or f.get("market_ticker") or ""
+        if t not in mine or not _is_no_buy(f):
+            continue
+        key = str(f.get("fill_id") or f.get("trade_id") or f"{t}:{f.get('created_time')}")
+        if key in pend or key in st.get("fills_done", []):
+            continue
+        paid = cents(f, "no_price")
+        if not paid:
+            yp = cents(f, "yes_price") or cents(f, "price")
+            paid = 100 - yp if yp else None
+        when = f.get("created_time")
+        if not paid or not when:
+            continue
+        pend[key] = {"t": t, "paid": paid, "when": when}
+        newest = max(newest, int(parse_ts(when).timestamp()))
+    st["fills_ts"] = newest
+    rows = []
+    for key, p in list(pend.items()):
+        age_h = (now() - parse_ts(p["when"])).total_seconds() / 3600
+        if age_h > 48:
+            pend.pop(key)
+            continue
+        if age_h < FILL_MARK_AFTER_H:
+            continue
+        m = k.req("GET", f"/markets/{p['t']}").get("market", {})
+        yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
+        if m.get("result") in ("yes", "no"):
+            mark = 100 if m["result"] == "no" else 0
+        elif yb is not None and ya:
+            mark = 100 - (yb + ya) / 2
+        else:
+            continue
+        rows.append({"fill_time": p["when"], "ticker": p["t"], "no_paid_c": p["paid"],
+                     "mark_1h_c": round(mark, 1), "move_c": round(mark - p["paid"], 1)})
+        pend.pop(key)
+        done = st.setdefault("fills_done", [])
+        done.append(key)
+        del done[:-500]
+    append_rows(FILL_FILE, FILL_FIELDS, rows)
+    return len(rows)
+
+
+def track_clv(st):
+    """Closing line value for sports bets: compare the YES price we sold (by
+    buying NO) with the books' fair price right before the game. Positive =
+    we sold above the closing fair price, the best early sign of a real edge."""
+    pend = st.get("clv_pending") or {}
+    rows = []
+    for t, p in list(pend.items()):
+        mins = (parse_ts(p["start"]) - now()).total_seconds() / 60
+        if mins < -15:
+            pend.pop(t)                       # missed the window
+            continue
+        if mins > edges.CLV_WINDOW_MIN:
+            continue
+        try:
+            close = edges.closing_prob(p["sport"], p["team"], p["start"], st)
+        except Exception:
+            close = None
+        if close is None:
+            continue
+        rows.append({"game_start": p["start"], "ticker": t, "team": p["team"],
+                     "yes_sold_c": p["yes_c"], "fair_at_bet_c": p["fair_c"],
+                     "fair_close_c": round(close * 100, 2),
+                     "clv_c": round(p["yes_c"] - close * 100, 2)})
+        pend.pop(t)
+    append_rows(CLV_FILE, CLV_FIELDS, rows)
+    return len(rows)
 
 
 def stop_loss(k):
@@ -543,6 +656,18 @@ def run_once(k):
     except Exception as e:
         log(["warn", "", "", "", "", "", f"settlements: {str(e)[:150]}"])
 
+    if not DRY_RUN:
+        try:
+            track_clv(st)
+            save_state(st)
+        except Exception as e:
+            log(["warn", "", "", "", "", "", f"closing line: {str(e)[:150]}"])
+        try:
+            track_fills(k, st)
+            save_state(st)
+        except Exception as e:
+            log(["warn", "", "", "", "", "", f"fill tracking: {str(e)[:150]}"])
+
     resting = cancel_stale(k, resting)
     if day_stop:
         print("Daily loss limit reached: no new bets today.")
@@ -611,6 +736,9 @@ def run_once(k):
             try:
                 resp = k.req("POST", "/portfolio/events/orders", body=body)
                 errors = 0
+                if c.get("clv"):
+                    st.setdefault("clv_pending", {})[c["ticker"]] = dict(
+                        c["clv"], yes_c=100 - c["price"])
                 bt = st.setdefault("bot_tickers", [])
                 if c["ticker"] not in bt:
                     bt.append(c["ticker"])

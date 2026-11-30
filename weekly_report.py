@@ -95,6 +95,50 @@ def bucket_table(rows):
     return out
 
 
+def read_csv(name):
+    path = os.path.join(DATA, name)
+    if not os.path.exists(path):
+        return []
+    with open(path) as f:
+        return list(csv.DictReader(f))
+
+
+def recent(rows, field, cutoff):
+    out = []
+    for r in rows:
+        try:
+            if parse(r[field]) >= cutoff:
+                out.append(r)
+        except (KeyError, ValueError):
+            continue
+    return out
+
+
+def fill_line(rows):
+    """Average move in our favour one hour after a fill. Negative = picked off."""
+    moves = [float(r["move_c"]) for r in rows if r.get("move_c") not in (None, "")]
+    if not moves:
+        return None
+    avg = sum(moves) / len(moves)
+    if len(moves) < 10:
+        return f"**After fills:** prices moved {avg:+.1f}c on average an hour later over {len(moves)} fills (too few to judge yet)"
+    verdict = ("prices tend to move against us right after fills, so better informed traders may be taking our orders"
+               if avg < -1 else "no sign of our orders being picked off")
+    return f"**After fills:** prices moved {avg:+.1f}c on average an hour later over {len(moves)} fills ({verdict})"
+
+
+def clv_line(rows):
+    """Closing line value for sports bets."""
+    vals = [float(r["clv_c"]) for r in rows if r.get("clv_c") not in (None, "")]
+    if not vals:
+        return None
+    avg = sum(vals) / len(vals)
+    if len(vals) < 10:
+        return f"**Sports vs closing line:** {avg:+.1f} pts on average over {len(vals)} bets (too few to judge yet)"
+    verdict = "beating the closing line" if avg > 0 else "not beating the closing line"
+    return f"**Sports vs closing line:** {avg:+.1f} pts on average over {len(vals)} bets ({verdict})"
+
+
 def main():
     rows = []
     if os.path.exists(SETTLE):
@@ -140,6 +184,10 @@ def main():
         body.append(f"**Balance now:** ${balance:.2f}")
     body.append(edge_line("Edge this week", week))
     body.append(edge_line("Edge all time", rows))
+    for line in (fill_line(recent(read_csv("fill_quality.csv"), "fill_time", cutoff)),
+                 clv_line(recent(read_csv("clv.csv"), "game_start", cutoff))):
+        if line:
+            body.append(line)
     owner = os.environ.get("REPORT_MENTION", "")
     if owner:
         body.append(f"\n@{owner}")

@@ -6,6 +6,28 @@ A small bot that bets against longshots on Kalshi. It buys **NO** on markets whe
 
 > Not financial advice. You can lose the money in your account. Run it in dry run mode first.
 
+## Rules per market type (rules.py)
+
+| Type | YES range | Stop new bets | Longest bet | Notes |
+|---|---|---|---|---|
+| Weather (daily highs/lows) | 5-20c | 1h before end, and 11am local on the day | 2 days | Forecasts can only veto |
+| Financial (S&P, Nasdaq, FX, yields) | 6-20c | 2h before end | 3 days | Polymarket can veto |
+| Published prices (gas, diesel) | 6-20c | 4h before end | 8 days | Weekly ones (TSA, weekly gas): 12h |
+| Big economic releases (CPI, jobs, Fed, GDP) | skip | | | Efficiently priced; lost money for other bots |
+| Sports | 6-20c | 4h before end; 2h before kickoff | 7 days | Books check needs 5c edge, worst of 4 devig methods; only fee free series |
+| Crypto and commodities | 6-20c | 1h before end | 3 days | Needs money in Kalshi's crypto pot |
+| Politics, mentions, company news, 15 min crypto | skip | | | Insider risk or proven losers |
+| Everything else | 6-20c | 4h before end | 7 days | Polymarket can veto |
+
+A market type with 5+ settled bets and a net loss is switched off automatically.
+
+## Alerts and tracking
+
+* **Alerts by email:** a daily loss stop, a drawdown pause, a crash, a stop loss sale, 3+ order errors in one sync, or the server not responding opens a GitHub issue, which GitHub emails to you.
+* **Fill quality** (`data/fill_quality.csv`): what each filled bet is worth one hour later. Consistently negative means better informed traders are picking off the orders.
+* **Closing line value** (`data/clv.csv`, sports with an odds key): the YES price we sold vs the books' fair price right before the game. Positive on average is the fastest sign of a real sports edge.
+* Both appear as one line each in the weekly email (with a verdict once there are 10+ data points).
+
 ## How it decides
 
 | Question | Rule |

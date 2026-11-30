@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write             # lets the job save data/ back to the repo
+  issues: write               # alerts arrive as issues, which GitHub emails to you
 
 concurrency:
   group: kalshi-bot
@@ -38,11 +39,35 @@ jobs:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
           BOT_DATA_DIR: data
+          ALERT_FILE: /tmp/bot_alert.md
         run: |
           if [ -n "$BOT_URL" ]; then
             python remote_run.py
           else
             python kalshi_bot.py
+          fi
+
+      - name: Email an alert if something happened
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f /tmp/bot_alert.md ]; then
+            title="Kalshi bot alert: $(head -n 1 /tmp/bot_alert.md)"
+            { tail -n +2 /tmp/bot_alert.md; echo; echo "@${{ github.repository_owner }}"; } > /tmp/body.md
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file /tmp/body.md
+          fi
+
+      - name: Email if the server is not responding
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="Kalshi bot alert: server not responding"
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title server not responding" --json number --jq length)
+          if [ "$open" = "0" ]; then
+            printf "The sync could not reach the Render server. Check Render's dashboard.\nClose this issue once it is fixed; a new one opens if it happens again.\n\n@%s\n" "${{ github.repository_owner }}" > /tmp/body.md
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file /tmp/body.md
           fi
 
       - name: Save log and balance history
