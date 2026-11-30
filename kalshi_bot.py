@@ -60,10 +60,12 @@ MAKER_FEE_RATE = 0.0175            # conservative maker fee assumption
 LOOP_MINUTES = 30
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LOG_FILE = os.path.join(HERE, "bot_log.csv")
-EQUITY_FILE = os.path.join(HERE, "equity.csv")
-STATE_FILE = os.path.join(HERE, "state.json")
-PAUSE_FLAG = os.path.join(HERE, "PAUSED.flag")
+DATA_DIR = os.path.join(HERE, os.environ.get("BOT_DATA_DIR", ""))
+os.makedirs(DATA_DIR, exist_ok=True)
+LOG_FILE = os.path.join(DATA_DIR, "bot_log.csv")
+EQUITY_FILE = os.path.join(DATA_DIR, "equity.csv")
+STATE_FILE = os.path.join(DATA_DIR, "state.json")
+PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
 CONFIG_FILE = os.path.join(HERE, "config.json")
 
 
@@ -82,12 +84,26 @@ def load_config():
             print(f"config.json: unknown setting {key!r} ignored")
 
 
+def load_env():
+    """GitHub Actions passes secrets as environment variables."""
+    global API_KEY_ID, DRY_RUN
+    if os.environ.get("KALSHI_API_KEY_ID"):
+        API_KEY_ID = os.environ["KALSHI_API_KEY_ID"].strip()
+    if os.environ.get("DRY_RUN"):
+        DRY_RUN = os.environ["DRY_RUN"].strip().lower() not in ("false", "0", "no")
+
+
 # ---------------------------------------------------------------- API client
 class Kalshi:
     def __init__(self, key_id, key_path):
         self.key_id = key_id
-        with open(key_path, "rb") as f:
-            self.key = serialization.load_pem_private_key(f.read(), password=None)
+        pem = os.environ.get("KALSHI_PRIVATE_KEY")
+        if pem:
+            data = pem.strip().encode() + b"\n"
+        else:
+            with open(key_path, "rb") as f:
+                data = f.read()
+        self.key = serialization.load_pem_private_key(data, password=None)
         self.s = requests.Session()
 
     def _headers(self, method, path):
@@ -329,8 +345,9 @@ def main():
     ap.add_argument("--loop", action="store_true", help="keep running every 30 min")
     args = ap.parse_args()
     load_config()
+    load_env()
     if API_KEY_ID.startswith("PASTE"):
-        sys.exit("Put your Kalshi key ID in config.json first (see README).")
+        sys.exit("No Kalshi key ID found. Add the KALSHI_API_KEY_ID secret (see README).")
     k = Kalshi(API_KEY_ID, os.path.join(HERE, PRIVATE_KEY_FILE))
     print("DRY RUN, no real orders." if DRY_RUN else "LIVE MODE.")
     while True:
