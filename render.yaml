@@ -19,3 +19,5 @@ services:
         sync: false
       - key: RUN_TOKEN
         generateValue: true
+      - key: DRY_RUN
+        sync: false

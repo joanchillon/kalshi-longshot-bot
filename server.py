@@ -48,7 +48,9 @@ SCAN_FILE = os.path.join(TMP, "last_scan.json")
 
 kb.load_config()
 kb.load_env()
-kb.DRY_RUN = True                      # until GitHub's first sync says otherwise
+RENDER_DRY_RUN = kb.DRY_RUN            # DRY_RUN set in Render's Environment (default true)
+kb.DRY_RUN = True                      # until a sync or the self start says otherwise
+SELF_START_MINUTES = 10                # trade without GitHub if no sync arrives by then
 CLIENT = None
 
 
@@ -71,6 +73,16 @@ def read(path):
 def loop():
     while True:
         try:
+            if (not STATUS["synced"]
+                    and time.time() - STATUS["started"] > SELF_START_MINUTES * 60):
+                # GitHub's scheduler is unreliable: don't sit idle waiting for it.
+                with LOCK:
+                    kb.DRY_RUN = RENDER_DRY_RUN
+                    kb.log(["self_start", "", "", "", "", "",
+                            f"no sync in {SELF_START_MINUTES} min, starting with Render's "
+                            f"DRY_RUN={'true' if RENDER_DRY_RUN else 'false'}"])
+                STATUS["synced"] = True
+                STATUS["self_started"] = True
             if STATUS["synced"]:
                 now = time.time()
                 if now - STATUS["last_stop_loss"] >= STOP_LOSS_MINUTES * 60:

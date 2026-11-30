@@ -50,6 +50,8 @@ deploy/kalshi-bot.service      optional: run on your own Linux server
 
 The bot runs all the time on a free Render server in Oregon (GitHub's own servers are in Washington state, where Kalshi blocks sports markets). Every 30 minutes GitHub syncs with it and saves everything it did in `data/`. Neither service needs a card.
 
+**Reliable schedule:** GitHub's own scheduler often doesn't fire on new private repos. So the Render server doesn't wait for it: if no sync arrives within 10 minutes of a restart, it starts by itself using the `DRY_RUN` variable set in Render's Environment (set it to `false` there too). To make the GitHub syncs and the weekly email reliable, trigger them from cron-job.org (below).
+
 **Keep it awake:** Render's free server sleeps after 15 minutes without visitors. Create a free account at cron-job.org and add a job that opens your Render URL every 10 minutes. After any restart the bot waits for GitHub's next hourly sync before trading, up to 30 minutes (or run the workflow by hand).
 
 **Optional: sportsbook check.** Get a free key at the-odds-api.com, then add it in Render (**kalshi-bot > Environment**, name `ODDS_API_KEY`). Without it, sports markets are bet without the check.
