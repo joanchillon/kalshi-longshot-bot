@@ -1,91 +1,93 @@
 {
-  "time": "2026-11-30T22:00:09+00:00",
+  "time": "2026-11-30T22:05:05+00:00",
   "filters": {
-    "scanned": 36987,
+    "scanned": 37019,
     "parlay": 0,
-    "no_quotes": 9207,
-    "wide_spread": 14698,
-    "not_longshot": 8202,
-    "low_volume": 1718,
+    "no_quotes": 9201,
+    "wide_spread": 14865,
+    "not_longshot": 8085,
+    "low_volume": 1699,
     "low_return": 0,
     "already_happened": 2794,
-    "passed": 102,
-    "recent_move": 30,
+    "passed": 40,
+    "sports_unverifiable": 276,
+    "sports_no_match": 4,
+    "sports_fair_price": 10,
+    "recent_move": 29,
     "insider_risk": 11,
-    "sports_game_day": 218,
-    "settles_soon": 4,
-    "weather_fair_price": 3
+    "settles_soon": 3,
+    "weather_fair_price": 2
   },
   "top_candidates": [
     {
-      "ticker": "KXMLBNEXTTEAM-26RAROZARENA56-TOR",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 2.290989366770833,
-      "title": "Randy Arozarena's next team before Dec 3, 2026: Toronto"
+      "ticker": "KXBTCD-26DEC0117-T60999.99",
+      "price": 89,
+      "net": 0.1111111111111111,
+      "days": 0.9965992991435184,
+      "title": "Bitcoin price on Dec 1, 2026?"
     },
     {
-      "ticker": "KXBTCD-26DEC0117-T60999.99",
-      "price": 90,
-      "net": 0.0989010989010989,
-      "days": 1.0000171445486112,
+      "ticker": "KXBTCD-26DEC0117-T60749.99",
+      "price": 87,
+      "net": 0.13636363636363635,
+      "days": 0.9965992991435184,
       "title": "Bitcoin price on Dec 1, 2026?"
     },
     {
       "ticker": "KXHIGHDEN-26DEC01-T61",
       "price": 88,
       "net": 0.12359550561797752,
-      "days": 1.4166838112152778,
+      "days": 1.4132659658101852,
       "title": "Will the maximum temperature be >61\u00b0 on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXLALIGAGAME-26DEC02BARATM-ATM",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 3.9375171445486115,
-      "title": "Atletico wins"
     },
     {
       "ticker": "KXDFBPOKALADVANCE-26DEC01BMUBSC-BSC",
       "price": 85,
       "net": 0.16279069767441862,
-      "days": 2.906267144548611,
+      "days": 2.9028492991435186,
       "title": "Hertha To Advance"
     },
     {
       "ticker": "KXJOBLESSCLAIMS-26DEC03-195000",
       "price": 85,
       "net": 0.16279069767441862,
-      "days": 2.6451560334375,
+      "days": 2.6417381880324076,
       "title": "How many initial jobless claims will there be the week ending Nov 28, 2026?"
     },
     {
       "ticker": "KXWTI-26DEC0114-T84.99",
       "price": 94,
       "net": 0.05263157894736842,
-      "days": 0.8958504778819445,
+      "days": 0.8924326324768518,
       "title": "Will the WTI crude oil settlement price be above 84.99 USD/Bbl on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXNCAAMBGAME-26DEC01RUTGIND-RUTG",
-      "price": 85,
-      "net": 0.16279069767441862,
-      "days": 3.1250171445486115,
-      "title": "Rutgers wins"
     },
     {
       "ticker": "KXDFBPOKALADVANCE-26DEC01VFBSGD-SGD",
       "price": 86,
       "net": 0.14942528735632185,
-      "days": 2.7916838112152775,
+      "days": 2.788265965810185,
       "title": "Dresden To Advance"
     },
     {
-      "ticker": "KXNCAAMBGAME-26DEC01OREUCLA-ORE",
-      "price": 88,
-      "net": 0.12359550561797752,
-      "days": 3.2083504778819445,
-      "title": "Oregon wins"
+      "ticker": "KXC4POS-26DEC03-T134.5",
+      "price": 91,
+      "net": 0.08695652173913043,
+      "days": 2.2875715213657406,
+      "title": "Will C4 Energy Point of Sale Growth for November 2026 be above 134.5 ?"
+    },
+    {
+      "ticker": "KXBTCD-26DEC0417-T62999.99",
+      "price": 87,
+      "net": 0.13636363636363635,
+      "days": 3.9965992991435186,
+      "title": "Bitcoin price on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXBUDLIGHTPOS-26DEC03-T85.5",
+      "price": 92,
+      "net": 0.07526881720430108,
+      "days": 2.2875715213657406,
+      "title": "Will Bud Light Point of Sale Growth for November 2026 be above 85.5 ?"
     }
   ],
   "sample_market_fields": {
