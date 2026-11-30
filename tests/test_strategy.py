@@ -25,11 +25,11 @@ def iso(hours):
 
 
 MARKETS = [
-    {"ticker": "KXA-26DEC01-X", "event_ticker": "KXA-26DEC01", "yes_bid": 8, "yes_ask": 10,
+    {"ticker": "KXA-30DEC01-X", "event_ticker": "KXA-30DEC01", "yes_bid": 8, "yes_ask": 10,
      "volume_24h": 5000, "close_time": iso(30), "title": "good longshot"},
-    {"ticker": "KXA-26DEC01-Y", "event_ticker": "KXA-26DEC01", "yes_bid": 6, "yes_ask": 8,
+    {"ticker": "KXA-30DEC01-Y", "event_ticker": "KXA-30DEC01", "yes_bid": 6, "yes_ask": 8,
      "volume_24h": 5000, "close_time": iso(30), "title": "same event, must skip"},
-    {"ticker": "KXB-26DEC02-Z", "event_ticker": "KXB-26DEC02", "yes_bid_dollars": "0.1200",
+    {"ticker": "KXB-30DEC02-Z", "event_ticker": "KXB-30DEC02", "yes_bid_dollars": "0.1200",
      "yes_ask_dollars": "0.1400", "volume_24h": 900, "close_time": iso(60),
      "title": "dollar price fields"},
     {"ticker": "KXC-1", "event_ticker": "KXC", "yes_bid": 5, "yes_ask": 12,
@@ -62,9 +62,9 @@ kb.run_once(FakeKalshi())
 
 with open(kb.LOG_FILE) as f:
     log = f.read()
-assert "would_buy_no,KXA-26DEC01-X" in log
-assert "KXA-26DEC01-Y" not in log
-assert "would_buy_no,KXB-26DEC02-Z" in log
+assert "would_buy_no,KXA-30DEC01-X" in log
+assert "KXA-30DEC01-Y" not in log
+assert "would_buy_no,KXB-30DEC02-Z" in log
 for skipped in ("KXC-1", "KXD-1", "KXMVE-1"):
     assert skipped not in log, skipped
 assert "would_cancel,KXOLD-1" in log

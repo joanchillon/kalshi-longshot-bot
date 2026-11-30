@@ -23,6 +23,7 @@ import csv
 import datetime as dt
 import json
 import math
+import re
 import os
 import sys
 import time
@@ -171,6 +172,26 @@ def num(m, field):
     return 0.0
 
 
+MONTHS = {m: i + 1 for i, m in enumerate(
+    ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"])}
+DATE_CODE = re.compile(r"-(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2})")
+
+
+def event_already_happened(ticker):
+    """True if the ticker's date code (e.g. -26NOV29) is before today (US Eastern).
+    Those markets wait for settlement and someone usually knows the answer."""
+    hit = DATE_CODE.search(ticker)
+    if not hit:
+        return False
+    yy, mon, dd = hit.groups()
+    try:
+        day = dt.date(2000 + int(yy), MONTHS[mon], int(dd))
+    except ValueError:
+        return False
+    today_et = (now() - dt.timedelta(hours=5)).date()
+    return day < today_et
+
+
 def fee_cents(count, price_c):
     p = price_c / 100
     return math.ceil(MAKER_FEE_RATE * count * p * (1 - p) * 100)
@@ -251,7 +272,8 @@ def find_candidates(k):
     }
     out = []
     stats = {"scanned": 0, "parlay": 0, "no_quotes": 0, "wide_spread": 0,
-             "not_longshot": 0, "low_volume": 0, "low_return": 0, "passed": 0}
+             "not_longshot": 0, "low_volume": 0, "low_return": 0, "already_happened": 0,
+             "passed": 0}
     sample = None
     for m in k.paged("/markets", "markets", params):
         stats["scanned"] += 1
@@ -261,6 +283,9 @@ def find_candidates(k):
         t = m["ticker"]
         if t.startswith("KXMVE"):          # parlay style combos, skip
             stats["parlay"] += 1
+            continue
+        if event_already_happened(t):      # waiting for settlement, skip
+            stats["already_happened"] += 1
             continue
         yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
         if not yb or not ya or ya <= yb:
