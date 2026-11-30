@@ -10,7 +10,7 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import edges  # noqa: E402
 
-today = dt.date(2030, 12, 1)
+today = dt.datetime.now(dt.timezone.utc).date()
 tomorrow = today + dt.timedelta(days=1)
 in_two_days = time.time() + 2 * 86400
 iso2 = dt.datetime.fromtimestamp(in_two_days, dt.timezone.utc).isoformat()
