@@ -1,0 +1,21 @@
+{
+  "api_key_id": "PASTE_YOUR_KEY_ID_HERE",
+  "private_key_file": "kalshi_private_key.pem",
+  "dry_run": true,
+
+  "yes_min": 4,
+  "yes_max": 15,
+  "max_spread": 3,
+  "min_volume_24h": 300,
+  "min_hours_to_close": 12,
+  "max_days_to_close": 7,
+  "min_net_return": 0.02,
+
+  "risk_per_bet": 0.06,
+  "cash_reserve": 0.10,
+  "max_new_orders_per_run": 5,
+  "max_per_series": 2,
+  "drawdown_pause": 0.30,
+  "stale_order_hours": 4,
+  "loop_minutes": 30
+}

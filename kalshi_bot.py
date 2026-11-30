@@ -1,0 +1,347 @@
+"""
+Kalshi longshot fade bot
+========================
+Strategy: buy NO on markets where YES is a cheap longshot (about 4c to 15c),
+using resting limit orders (maker side), small sizes, many unrelated markets.
+
+Runs on YOUR computer with YOUR Kalshi API key. Hold to settlement.
+
+Setup: see README.md. Your key ID and settings go in config.json
+(copied from config.example.json), which is never committed to git.
+
+Safety built in:
+  * Never risks more than RISK_PER_BET of equity on one market.
+  * Max one position per event, max two per series (no stacking one game).
+  * Keeps a cash reserve.
+  * Pauses itself if equity falls 30% from its peak (delete PAUSED.flag to resume).
+  * Cancels unfilled orders after a few hours and reprices next run.
+"""
+
+import argparse
+import base64
+import csv
+import datetime as dt
+import json
+import math
+import os
+import sys
+import time
+import uuid
+
+import requests
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+
+# ---------------------------------------------------------------- settings
+API_KEY_ID = "PASTE_YOUR_KEY_ID_HERE"
+PRIVATE_KEY_FILE = "kalshi_private_key.pem"
+DRY_RUN = True                     # flip to False when you are happy
+
+BASE = "https://api.elections.kalshi.com"
+API = "/trade-api/v2"
+
+# What counts as a longshot (YES price, cents)
+YES_MIN = 4                        # below this the NO pays too little after fees
+YES_MAX = 15
+MAX_SPREAD = 3                     # skip markets with a wider bid/ask gap (cents)
+MIN_VOLUME_24H = 300               # contracts traded in the last day
+MIN_HOURS_TO_CLOSE = 12            # avoid live, nearly decided markets
+MAX_DAYS_TO_CLOSE = 7              # money comes back fast
+MIN_NET_RETURN = 0.02              # at least 2% profit per win after fees
+
+# Money management
+RISK_PER_BET = 0.06                # 6% of equity per market (about $3 on $49)
+CASH_RESERVE = 0.10                # always keep 10% uninvested
+MAX_NEW_ORDERS_PER_RUN = 5
+MAX_PER_SERIES = 2
+DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
+STALE_ORDER_HOURS = 4              # cancel unfilled orders after this
+MAKER_FEE_RATE = 0.0175            # conservative maker fee assumption
+LOOP_MINUTES = 30
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LOG_FILE = os.path.join(HERE, "bot_log.csv")
+EQUITY_FILE = os.path.join(HERE, "equity.csv")
+STATE_FILE = os.path.join(HERE, "state.json")
+PAUSE_FLAG = os.path.join(HERE, "PAUSED.flag")
+CONFIG_FILE = os.path.join(HERE, "config.json")
+
+
+def load_config():
+    """Override the defaults above with values from config.json, if present."""
+    if not os.path.exists(CONFIG_FILE):
+        return
+    with open(CONFIG_FILE) as f:
+        cfg = json.load(f)
+    g = globals()
+    for key, val in cfg.items():
+        name = key.upper()
+        if name in g and not name.startswith("_"):
+            g[name] = val
+        else:
+            print(f"config.json: unknown setting {key!r} ignored")
+
+
+# ---------------------------------------------------------------- API client
+class Kalshi:
+    def __init__(self, key_id, key_path):
+        self.key_id = key_id
+        with open(key_path, "rb") as f:
+            self.key = serialization.load_pem_private_key(f.read(), password=None)
+        self.s = requests.Session()
+
+    def _headers(self, method, path):
+        ts = str(int(time.time() * 1000))
+        msg = (ts + method + path.split("?")[0]).encode()
+        sig = self.key.sign(
+            msg,
+            padding.PSS(mgf=padding.MGF1(hashes.SHA256()),
+                        salt_length=padding.PSS.DIGEST_LENGTH),
+            hashes.SHA256(),
+        )
+        return {
+            "KALSHI-ACCESS-KEY": self.key_id,
+            "KALSHI-ACCESS-TIMESTAMP": ts,
+            "KALSHI-ACCESS-SIGNATURE": base64.b64encode(sig).decode(),
+            "Content-Type": "application/json",
+        }
+
+    def req(self, method, path, params=None, body=None):
+        full = API + path
+        for attempt in range(4):
+            r = self.s.request(method, BASE + full, params=params,
+                               data=json.dumps(body) if body else None,
+                               headers=self._headers(method, full), timeout=20)
+            if r.status_code == 429 or r.status_code >= 500:
+                time.sleep(2 ** attempt)
+                continue
+            if r.status_code >= 400:
+                raise RuntimeError(f"{method} {path} -> {r.status_code}: {r.text[:300]}")
+            return r.json() if r.text else {}
+        raise RuntimeError(f"{method} {path} kept failing")
+
+    def paged(self, path, key, params):
+        params = dict(params)
+        while True:
+            data = self.req("GET", path, params=params)
+            for item in data.get(key, []):
+                yield item
+            cur = data.get("cursor")
+            if not cur:
+                break
+            params["cursor"] = cur
+
+
+# ---------------------------------------------------------------- helpers
+def cents(m, field):
+    """Read a price in cents whether the API gives cents or dollar strings."""
+    if m.get(field) is not None:
+        return int(m[field])
+    d = m.get(field + "_dollars")
+    if d is not None:
+        return int(round(float(d) * 100))
+    return None
+
+
+def fee_cents(count, price_c):
+    p = price_c / 100
+    return math.ceil(MAKER_FEE_RATE * count * p * (1 - p) * 100)
+
+
+def parse_ts(s):
+    return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def now():
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def series_of(ticker):
+    return ticker.split("-")[0]
+
+
+def log(row):
+    new = not os.path.exists(LOG_FILE)
+    with open(LOG_FILE, "a", newline="") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["time", "action", "ticker", "no_price_c", "count",
+                        "cost_usd", "net_return", "note"])
+        w.writerow([now().isoformat(timespec="seconds")] + row)
+    print(" | ".join(str(x) for x in row))
+
+
+def load_state():
+    try:
+        with open(STATE_FILE) as f:
+            return json.load(f)
+    except Exception:
+        return {"peak_equity_c": 0}
+
+
+def save_state(st):
+    with open(STATE_FILE, "w") as f:
+        json.dump(st, f)
+
+
+# ---------------------------------------------------------------- core logic
+def account_snapshot(k):
+    bal = k.req("GET", "/portfolio/balance")
+    cash = int(bal.get("balance", 0))
+    positions = [p for p in k.paged("/portfolio/positions", "market_positions",
+                                    {"limit": 200})
+                 if int(p.get("position", 0) or 0) != 0]
+    exposure = sum(int(p.get("market_exposure", 0) or 0) for p in positions)
+    equity = int(bal.get("portfolio_value", 0) or 0) + cash if "portfolio_value" in bal \
+        else cash + exposure
+    resting = list(k.paged("/portfolio/orders", "orders",
+                           {"status": "resting", "limit": 200}))
+    return cash, equity, positions, resting
+
+
+def cancel_stale(k, resting):
+    keep = []
+    for o in resting:
+        age_h = (now() - parse_ts(o["created_time"])).total_seconds() / 3600
+        if age_h > STALE_ORDER_HOURS:
+            if DRY_RUN:
+                log(["would_cancel", o["ticker"], o.get("no_price"), "", "", "", "stale"])
+            else:
+                k.req("DELETE", f"/portfolio/orders/{o['order_id']}")
+                log(["cancel", o["ticker"], o.get("no_price"), "", "", "", "stale"])
+        else:
+            keep.append(o)
+    return keep
+
+
+def find_candidates(k):
+    t0 = now()
+    params = {
+        "status": "open", "limit": 1000, "mve_filter": "exclude",
+        "min_close_ts": int((t0 + dt.timedelta(hours=MIN_HOURS_TO_CLOSE)).timestamp()),
+        "max_close_ts": int((t0 + dt.timedelta(days=MAX_DAYS_TO_CLOSE)).timestamp()),
+    }
+    out = []
+    for m in k.paged("/markets", "markets", params):
+        t = m["ticker"]
+        if t.startswith("KXMVE"):          # parlay style combos, skip
+            continue
+        yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
+        if not yb or not ya or ya <= yb:
+            continue
+        if ya - yb > MAX_SPREAD:
+            continue
+        yes_mid = (yb + ya) / 2
+        if not (YES_MIN <= yes_mid <= YES_MAX):
+            continue
+        if int(m.get("volume_24h", 0) or 0) < MIN_VOLUME_24H:
+            continue
+        no_bid, no_ask = 100 - ya, 100 - yb
+        price = no_bid + 1                 # improve best NO bid by 1c
+        if price >= no_ask:                # would cross, stay maker
+            price = no_bid
+        fee_per = fee_cents(1, price)
+        net = (100 - price - fee_per) / (price + fee_per)
+        if net < MIN_NET_RETURN:
+            continue
+        days = max((parse_ts(m["close_time"]) - t0).total_seconds() / 86400, 0.5)
+        # prefer: decent return, money back soon, liquid market
+        score = (net / days) * math.log10(int(m.get("volume_24h", 0)) + 10)
+        out.append({"ticker": t, "event": m.get("event_ticker", t),
+                    "series": series_of(t), "price": price, "net": net,
+                    "days": days, "score": score, "title": m.get("title", "")})
+    out.sort(key=lambda c: c["score"], reverse=True)
+    return out
+
+
+def run_once(k):
+    st = load_state()
+    if os.path.exists(PAUSE_FLAG):
+        print("Paused (drawdown limit hit). Delete PAUSED.flag to resume.")
+        return
+
+    cash, equity, positions, resting = account_snapshot(k)
+    st["peak_equity_c"] = max(st.get("peak_equity_c", 0), equity)
+    save_state(st)
+    with open(EQUITY_FILE, "a") as f:
+        f.write(f"{now().isoformat(timespec='seconds')},{equity / 100:.2f},{cash / 100:.2f}\n")
+    print(f"Equity ${equity / 100:.2f}  cash ${cash / 100:.2f}  "
+          f"positions {len(positions)}  resting {len(resting)}")
+
+    if equity < (1 - DRAWDOWN_PAUSE) * st["peak_equity_c"]:
+        open(PAUSE_FLAG, "w").write("paused " + now().isoformat())
+        log(["PAUSE", "", "", "", "", "", f"equity {equity} below limit"])
+        return
+
+    resting = cancel_stale(k, resting)
+
+    held_tickers = {p["ticker"] for p in positions} | {o["ticker"] for o in resting}
+    held_events = set()
+    series_count = {}
+    for t in held_tickers:
+        held_events.add(t.rsplit("-", 1)[0])
+        series_count[series_of(t)] = series_count.get(series_of(t), 0) + 1
+
+    resting_cost = sum(int(o.get("remaining_count", 0) or 0) * int(o.get("no_price", 0) or 0)
+                       for o in resting)
+    spendable = cash - resting_cost - int(CASH_RESERVE * equity)
+    bet_budget = int(RISK_PER_BET * equity)
+
+    placed = 0
+    for c in find_candidates(k):
+        if placed >= MAX_NEW_ORDERS_PER_RUN:
+            break
+        if c["ticker"] in held_tickers or c["event"] in held_events:
+            continue
+        if series_count.get(c["series"], 0) >= MAX_PER_SERIES:
+            continue
+        count = max(1, bet_budget // c["price"])
+        cost = count * c["price"] + fee_cents(count, c["price"])
+        if cost > bet_budget * 1.5 or cost > spendable:
+            continue
+
+        body = {"ticker": c["ticker"], "action": "buy", "side": "no",
+                "count": count, "type": "limit", "no_price": c["price"],
+                "post_only": True, "client_order_id": str(uuid.uuid4())}
+        if DRY_RUN:
+            log(["would_buy_no", c["ticker"], c["price"], count, f"{cost / 100:.2f}",
+                 f"{c['net']:.1%}", c["title"][:60]])
+        else:
+            try:
+                k.req("POST", "/portfolio/orders", body=body)
+                log(["buy_no", c["ticker"], c["price"], count, f"{cost / 100:.2f}",
+                     f"{c['net']:.1%}", c["title"][:60]])
+            except RuntimeError as e:
+                log(["error", c["ticker"], c["price"], count, "", "", str(e)[:120]])
+                continue
+        spendable -= cost
+        held_events.add(c["event"])
+        held_tickers.add(c["ticker"])
+        series_count[c["series"]] = series_count.get(c["series"], 0) + 1
+        placed += 1
+
+    if placed == 0:
+        print("Nothing worth placing this run.")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--loop", action="store_true", help="keep running every 30 min")
+    args = ap.parse_args()
+    load_config()
+    if API_KEY_ID.startswith("PASTE"):
+        sys.exit("Put your Kalshi key ID in config.json first (see README).")
+    k = Kalshi(API_KEY_ID, os.path.join(HERE, PRIVATE_KEY_FILE))
+    print("DRY RUN, no real orders." if DRY_RUN else "LIVE MODE.")
+    while True:
+        try:
+            run_once(k)
+        except Exception as e:
+            log(["crash", "", "", "", "", "", str(e)[:200]])
+        if not args.loop:
+            break
+        time.sleep(LOOP_MINUTES * 60)
+
+
+if __name__ == "__main__":
+    main()

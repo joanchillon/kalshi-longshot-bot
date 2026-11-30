@@ -1,0 +1,16 @@
+# secrets: never commit these
+*.pem
+config.json
+.env
+
+# runtime files the bot writes
+bot_log.csv
+equity.csv
+state.json
+PAUSED.flag
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
