@@ -10,7 +10,7 @@ Setup: see README.md. Your key ID and settings go in config.json
 (copied from config.example.json), which is never committed to git.
 
 Safety built in:
-  * Never risks more than RISK_PER_BET of equity on one market.
+  * Bets 2% to 8% of equity per market, more where results prove the edge.
   * Max one position per event, max two per series (no stacking one game).
   * Keeps a cash reserve.
   * Pauses itself if equity falls 30% from its peak (delete PAUSED.flag to resume).
@@ -34,6 +34,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
 import edges
+import rules
 
 # ---------------------------------------------------------------- settings
 API_KEY_ID = "PASTE_YOUR_KEY_ID_HERE"
@@ -200,6 +201,7 @@ def ticker_date(ticker):
 
 
 EXTRA_BLOCKED = set()     # series blocked by results, sent by GitHub in remote mode
+EXTRA_TYPE_STATS = {}     # results per market type, sent by GitHub in remote mode
 
 
 def event_already_happened(ticker):
@@ -362,6 +364,7 @@ def cancel_stale(k, resting):
 
 def find_candidates(k, st=None, blocked=frozenset()):
     st = st if st is not None else {}
+    edges.weather_check.kget = lambda path, params: k.req("GET", path, params=params)
     t0 = now()
     today_et = (t0 - dt.timedelta(hours=5)).date()
     params = {
@@ -694,7 +697,7 @@ def run_once(k):
     exposure = sum(abs(money_c(p, "market_exposure")) for p in positions)
     spendable = min(cash - resting_cost - int(CASH_RESERVE * equity),
                     int(MAX_AT_RISK * equity) - exposure - resting_cost)
-    bet_budget = int(RISK_PER_BET * equity)
+    type_stats = EXTRA_TYPE_STATS or edges.type_stats(SETTLE_FILE, st.get("series_cat"))
 
     shard_cash = shard_balances(k, cash)
     placed = 0
@@ -715,6 +718,9 @@ def run_once(k):
         cat = cat_of(c["ticker"])
         if cat_count.get(cat, 0) >= MAX_PER_CATEGORY:
             continue                     # too much riding on one category
+        raw_cat = (st.get("series_cat", {}).get(c["series"]) or {}).get("c", "")
+        frac = edges.bet_fraction(rules.classify(c["series"], raw_cat), c["price"], type_stats)
+        bet_budget = int(frac * equity)            # bigger where the edge is proven
         count = max(1, min(bet_budget, spendable) // c["price"])   # shrink to fit the room left
         cost = count * c["price"] + fee_cents(count, c["price"], c.get("fee_rate"))
         if cost > bet_budget * 1.5 or cost > spendable:

@@ -1,0 +1,83 @@
+"""Offline checks for the price models, weather calibration and bet sizing."""
+import csv, datetime as dt, os, sys, tempfile
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import edges, models
+
+ok = True
+def check(name, cond):
+    global ok
+    print(("PASS " if cond else "FAIL ") + name)
+    ok = ok and cond
+
+# ---- crypto
+def fake_deribit(url, params):
+    if "index_price" in url:
+        return {"result": {"index_price": 90000.0}}
+    return {"result": {"data": [[0, 50, 50, 50, 50.0]]}}       # DVOL 50%
+st = {}
+far = {"strike_type": "greater", "floor_strike": 100000}
+near = {"strike_type": "greater", "floor_strike": 90500}
+p_far = models.crypto_prob(far, "KXBTCD", 24, st, get=fake_deribit)
+p_near = models.crypto_prob(near, "KXBTCD", 24, st, get=fake_deribit)
+check("crypto far strike unlikely", p_far is not None and p_far < 0.10)
+check("crypto near strike near coin flip", p_near is not None and 0.3 < p_near < 0.5)
+check("crypto cache used", "BTC" in st.get("crypto_cache", {}))
+p_long = models.crypto_prob(far, "KXBTCD", 72, {}, get=fake_deribit)
+check("more time means more chance", p_long > p_far)
+check("non crypto series ignored", models.crypto_prob(far, "KXHIGHNY", 24, {}, get=fake_deribit) is None)
+
+# ---- gas
+html = ("<tr><td>Current Avg.</td><td>$3.145</td><td>$3.628</td><td>$3.984</td><td>$3.730</td><td>$2.545</td></tr>"
+        "<tr><td>Yesterday Avg.</td><td>$3.150</td><td>$3.630</td><td>$3.990</td><td>$3.735</td><td>$2.550</td></tr>"
+        "<tr><td>Week Ago Avg.</td><td>$3.180</td><td>$3.660</td><td>$4.010</td><td>$3.760</td><td>$2.560</td></tr>")
+v = models.parse_aaa(html)
+check("aaa parsed regular", v and abs(v["regular"][0] - 3.145) < 1e-9)
+check("aaa parsed diesel", v and abs(v["diesel"][0] - 3.730) < 1e-9)
+today = dt.date(2026, 12, 1)
+up = {"strike_type": "greater", "floor_strike": 3.30}
+p_gas = models.gas_prob(up, "KXAAAGAS", today + dt.timedelta(days=3), today, {}, fetch=lambda: html)
+check("gas big jump unlikely", p_gas is not None and p_gas < 0.05)
+check("gas same day skipped", models.gas_prob(up, "KXAAAGAS", today, today, {}, fetch=lambda: html) is None)
+
+# ---- weather calibration
+days = [dt.date(2026, 10, 1) + dt.timedelta(days=i) for i in range(20)]
+MON = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]
+events = [{"event_ticker": f"KXHIGHNY-{d.year % 100:02d}{MON[d.month-1]}{d.day:02d}",
+           "markets": [{"expiration_value": "70"}]} for d in days]
+kget = lambda path, params: {"events": events}
+times, gfs, ecm = [], [], []
+t = dt.datetime(2026, 10, 1)
+while t < dt.datetime(2026, 10, 23):
+    times.append(t.isoformat(timespec="minutes"))
+    gfs.append(67.0)          # GFS runs 3F cold
+    ecm.append(71.0)          # ECMWF runs 1F warm
+    t += dt.timedelta(hours=1)
+fake_prev = lambda url, params: {"hourly": {"time": times,
+    "temperature_2m_previous_day1_gfs_seamless": gfs,
+    "temperature_2m_previous_day1_ecmwf_ifs025": ecm}}
+check("event date parsed", edges._event_day("KXHIGHNY-26OCT05") == dt.date(2026, 10, 5))
+cal = edges.calibrate("KXHIGHNY", {}, kget, get=fake_prev)
+check("gfs bias +3", abs(cal.get("gfs", 0) - 3.0) < 1e-9)
+check("ecmwf bias -1", abs(cal.get("ecmwf", 0) + 1.0) < 1e-9)
+few = edges.calibrate("KXHIGHNY", {}, lambda p, q: {"events": events[:5]}, get=fake_prev)
+check("too few days means no bias", "gfs" not in few)
+
+# ---- sizing
+check("weather at 90c hits cap", abs(edges.bet_fraction("weather", 90) - edges.SIZE_MAX) < 1e-9)
+check("crypto prior is small", edges.bet_fraction("crypto", 90) < 0.03)
+bad = {"sports": [60, -6.0]}           # lost 10c per bet on 60 bets
+check("losing type drops to floor", abs(edges.bet_fraction("sports", 90, bad) - edges.SIZE_MIN) < 1e-9)
+good = {"other": [100, 5.0]}
+check("proven edge sizes up", edges.bet_fraction("other", 85, good) > edges.bet_fraction("other", 85))
+with tempfile.TemporaryDirectory() as d:
+    path = os.path.join(d, "s.csv")
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["settled_time","ticker","result","yes_count","no_count","cost_c","revenue_c","fee_c","profit_c","outcome"])
+        w.writerow(["x","KXHIGHNY-26OCT05-B70","no","0","3","270","300","0","30","win"])
+        w.writerow(["x","KXHIGHNY-26OCT06-B70","yes","0","3","270","0","0","-270","loss"])
+    s = edges.type_stats(path, {})
+    check("type stats counted", s.get("weather", [0])[0] == 2 and abs(s["weather"][1] - (-0.8)) < 1e-6)
+
+print("All model checks passed." if ok else "SOME CHECKS FAILED")
+sys.exit(0 if ok else 1)

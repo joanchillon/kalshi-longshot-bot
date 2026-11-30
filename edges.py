@@ -24,6 +24,7 @@ import time
 
 import requests
 
+import models
 import rules
 
 # ---------------------------------------------------------------- settings
@@ -108,6 +109,51 @@ def blocked_series(settlements_path, series_cat=None):
         if n >= need and p < 0:
             out.add(key)
     return out
+
+
+# ---- bet size by proven edge (option 5)
+# Starting guess of our edge per bet (win rate minus price paid) for each market
+# type, from the research. Real results pull the number toward what actually happens;
+# PRIOR_WEIGHT is how many bets the guess counts for.
+PRIOR_EDGE = {"weather": 0.02, "financial": 0.01, "published": 0.01, "published_wk": 0.01,
+              "sports": 0.01, "crypto": 0.005, "other": 0.015}
+PRIOR_WEIGHT = 60
+SIZE_MIN, SIZE_MAX = 0.02, 0.08          # share of equity per bet, floor and cap
+
+
+def type_stats(settlements_path, series_cat=None):
+    """{market type: [settled bets, sum of (win minus implied NO price)]}."""
+    series_cat = series_cat or {}
+    out = {}
+    if not os.path.exists(settlements_path):
+        return out
+    with open(settlements_path) as f:
+        for r in csv.DictReader(f):
+            try:
+                n_no = float(r.get("no_count") or 0)
+                if n_no <= 0:
+                    continue
+                implied = int(r["cost_c"]) / (n_no * 100)
+            except (ValueError, KeyError):
+                continue
+            s = r["ticker"].split("-")[0]
+            mtype = rules.classify(s, (series_cat.get(s) or {}).get("c") or "")
+            won = 1.0 if r.get("result") == "no" else 0.0
+            row = out.setdefault(mtype, [0, 0.0])
+            row[0] += 1
+            row[1] = round(row[1] + won - implied, 4)
+    return out
+
+
+def bet_fraction(mtype, no_price_c, stats=None):
+    """Half Kelly on the edge we believe after shrinking real results toward the prior."""
+    n, total = (stats or {}).get(mtype, [0, 0.0])
+    prior = PRIOR_EDGE.get(mtype, 0.01)
+    edge = (prior * PRIOR_WEIGHT + total) / (PRIOR_WEIGHT + n)
+    if edge <= 0:
+        return SIZE_MIN
+    lose = 1 - no_price_c / 100                  # what we lose per $1 of payout
+    return max(SIZE_MIN, min(SIZE_MAX, 0.5 * edge / max(lose, 0.01)))
 
 
 # ---------------------------------------------------------------- 2. sports
@@ -329,6 +375,23 @@ HIGH_SERIES = {
     "KXHIGHDEN": (39.8466, -104.6562, "America/Denver", 0.0, 1.5),      # Denver Intl
     "KXHIGHPHIL": (39.8733, -75.2268, "America/New_York", 0.0, 0.0),    # Philadelphia Intl
     "KXHIGHLAX": (33.9382, -118.3866, "America/Los_Angeles", 0.0, 0.0), # LAX
+    # more cities (station coordinates from the NWS climate report stations)
+    "KXHIGHTATL": (33.6301, -84.4418, "America/New_York", 0.0, 0.0),    # Atlanta
+    "KXHIGHTBOS": (42.3606, -71.0097, "America/New_York", 0.0, 0.0),    # Boston Logan
+    "KXHIGHTDAL": (32.8968, -97.0380, "America/Chicago", 0.0, 0.0),     # Dallas DFW
+    "KXHIGHTOKC": (35.3889, -97.6006, "America/Chicago", 0.0, 0.0),     # Oklahoma City
+    "KXHIGHTNOLA": (29.9934, -90.2580, "America/Chicago", 0.0, 0.0),    # New Orleans
+    "KXHIGHTLV": (36.0719, -115.1634, "America/Los_Angeles", 0.0, 0.0), # Las Vegas
+    "KXHIGHTPHX": (33.4277, -112.0038, "America/Phoenix", 0.0, 0.0),    # Phoenix
+    "KXHIGHTSFO": (37.6197, -122.3647, "America/Los_Angeles", 0.0, 0.0),# San Francisco
+    "KXHIGHTSATX": (29.5443, -98.4839, "America/Chicago", 0.0, 0.0),    # San Antonio
+    "KXHIGHTHOU": (29.6375, -95.2825, "America/Chicago", 0.0, 0.0),     # Houston Hobby
+    "KXHIGHTDC": (38.8483, -77.0341, "America/New_York", 0.0, 0.0),     # Washington National
+    "KXHIGHTSEA": (47.4447, -122.3144, "America/Los_Angeles", 0.0, 0.0),# Seattle
+    "KXHIGHTEWR": (40.6827, -74.1693, "America/New_York", 0.0, 0.0),    # Newark
+    "KXHIGHTMIN": (44.8831, -93.2289, "America/Chicago", 0.0, 0.0),     # Minneapolis
+    "KXHIGHTTTN": (40.2767, -74.8156, "America/New_York", 0.0, 0.0),    # Trenton
+    "KXHIGHTSAN": (32.7336, -117.1831, "America/Los_Angeles", 0.0, 0.0),# San Diego
 }
 WEATHER_PREFIXES = ("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP", "KXWIND")
 ENSEMBLE_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
@@ -401,6 +464,93 @@ def _cdf(x):
     return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 
+# ---- model bias learned from Kalshi's own settled results (leosb16's method)
+PREV_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
+CAL_MODELS = {"gfs": "gfs_seamless", "ecmwf": "ecmwf_ifs025"}
+CAL_DAYS = 45
+CAL_MIN_DAYS = 15
+_MON = {m: i + 1 for i, m in enumerate(
+    ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"])}
+
+
+def _event_day(event_ticker):
+    hit = re.search(r"-(\d{2})([A-Z]{3})(\d{2})$", event_ticker or "")
+    if not hit:
+        return None
+    try:
+        return dt.date(2000 + int(hit.group(1)), _MON[hit.group(2)], int(hit.group(3)))
+    except (KeyError, ValueError):
+        return None
+
+
+def _std_offset_hours(tz):
+    from zoneinfo import ZoneInfo
+    return dt.datetime(2026, 1, 15, 12, tzinfo=ZoneInfo(tz)).utcoffset().total_seconds() / 3600
+
+
+def settled_highs(series, kget):
+    """{date: official high} from Kalshi's settled events for this series."""
+    data = kget("/events", {"series_ticker": series, "status": "settled",
+                            "with_nested_markets": "true", "limit": 60})
+    out = {}
+    for e in data.get("events", []):
+        day = _event_day(e.get("event_ticker", ""))
+        for mk in e.get("markets", []):
+            try:
+                out[day] = float(mk.get("expiration_value"))
+                break
+            except (TypeError, ValueError):
+                continue
+    out.pop(None, None)
+    return out
+
+
+def calibrate(series, state, kget, get=None):
+    """Average error (actual minus forecast, F) of each model's day ahead forecast
+    at this station, over the last ~45 settled days. Cached for a day."""
+    cal = state.setdefault("wx_cal", {})
+    hit = cal.get(series)
+    if hit and time.time() - hit["t"] < 86400:
+        return hit
+    get = get or (lambda url, params: requests.get(url, params=params, headers=UA, timeout=30).json())
+    lat, lon, tz = HIGH_SERIES[series][:3]
+    actual = settled_highs(series, kget)
+    if len(actual) < CAL_MIN_DAYS:
+        cal[series] = {"t": time.time(), "n": len(actual)}
+        return cal[series]
+    start, end = min(actual), max(actual)
+    d = get(PREV_RUNS_URL, {"latitude": lat, "longitude": lon,
+                            "hourly": "temperature_2m_previous_day1",
+                            "models": ",".join(CAL_MODELS.values()),
+                            "temperature_unit": "fahrenheit", "timezone": "GMT",
+                            "start_date": start.isoformat(),
+                            "end_date": (end + dt.timedelta(days=1)).isoformat()})
+    h = d.get("hourly", {})
+    times = [dt.datetime.fromisoformat(t) for t in h.get("time", [])]
+    off = _std_offset_hours(tz)
+    result = {"t": time.time(), "n": 0}
+    for name, model in CAL_MODELS.items():
+        key = next((k for k in h if k.startswith("temperature_2m_previous_day1") and model in k), None)
+        if key is None and len(CAL_MODELS) == 1:
+            key = "temperature_2m_previous_day1"
+        vals = h.get(key) if key else None
+        if not vals:
+            continue
+        errs = []
+        for day, act in actual.items():
+            # the climate report day runs midnight to midnight local STANDARD time
+            w0 = dt.datetime(day.year, day.month, day.day) - dt.timedelta(hours=off)
+            w1 = w0 + dt.timedelta(hours=24)
+            hours = [v for t, v in zip(times, vals) if w0 <= t < w1 and v is not None]
+            if len(hours) >= 20:
+                errs.append(act - max(hours))
+        if len(errs) >= CAL_MIN_DAYS:
+            result[name] = round(sum(errs) / len(errs), 2)
+            result["n"] = max(result["n"], len(errs))
+    cal[series] = result
+    return result
+
+
 def bracket_prob(m, mean, sigma):
     st = m.get("strike_type")
     lo, hi = m.get("floor_strike"), m.get("cap_strike")
@@ -463,9 +613,16 @@ def weather_check(m, series, yes_mid, ticker_date, today):
     probs = []
     if high is not None:
         probs.append(bracket_prob(m, high + bias, sigma))
-    for members in highs.values():
+    cal = {}
+    if weather_check.kget:
+        try:
+            cal = calibrate(series, state, weather_check.kget)
+        except Exception:
+            cal = {}
+    for name, members in highs.items():
         if len(members) >= 10:
-            probs.append(ensemble_prob(m, members))
+            shift = cal.get(name, 0.0)               # learned station bias for this model
+            probs.append(ensemble_prob(m, [x + shift for x in members]))
     probs = [p for p in probs if p is not None]
     if not probs:
         return True, "weather_no_veto_data"
@@ -476,6 +633,7 @@ def weather_check(m, series, yes_mid, ticker_date, today):
 
 
 weather_check.state = {}
+weather_check.kget = None       # Kalshi GET (path, params) -> json, set by the bot
 
 
 # ---------------------------------------------------------------- 5. Polymarket
@@ -622,6 +780,20 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
     ok, why = rules.allows(mtype, yes_mid, hours_left, days_left)
     if not ok:
         return False, why
+    # price models: the bet goes ahead only if the model also says YES is overpriced
+    if mtype == "crypto" and models.crypto_currency(series):
+        p = models.crypto_prob(m, series, hours_left, state, get=check.http_get)
+        if p is None:
+            return False, "crypto_no_model"
+        if p * 100 <= yes_mid - CRYPTO_MARGIN_C:
+            return True, "crypto_model_ok"
+        return False, "crypto_model_veto"
+    if models.gas_kind(series):
+        p = models.gas_prob(m, series, ticker_date, today, state, fetch=check.aaa_fetch)
+        if p is not None:
+            if p * 100 <= yes_mid - GAS_MARGIN_C:
+                return True, "gas_model_ok"
+            return False, "gas_model_veto"
     if insider_risk(m):
         return False, "insider_risk"
     if category.lower() == "sports" and not is_weather(series):
@@ -644,3 +816,7 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
 
 
 check.poly_search = None        # tests can plug in a fake search
+check.http_get = None           # tests can plug in fake Deribit responses
+check.aaa_fetch = None          # tests can plug in a fake AAA page
+CRYPTO_MARGIN_C = 3             # crypto model must say YES is at least 3c overpriced
+GAS_MARGIN_C = 2                # gas model must say YES is at least 2c overpriced

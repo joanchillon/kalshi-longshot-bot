@@ -91,6 +91,7 @@ def main():
     import edges
     blocked = sorted(edges.blocked_series(os.path.join(DATA, "settlements.csv"),
                                           state.get("series_cat")))
+    type_stats = edges.type_stats(os.path.join(DATA, "settlements.csv"), state.get("series_cat"))
     bot_tickers = set()
     if os.path.exists(LOG):
         import csv
@@ -99,7 +100,7 @@ def main():
                 if row.get("action") == "buy_no":
                     bot_tickers.add(row["ticker"])
     payload = {"state": state, "paused": os.path.exists(PAUSE), "dry_run": dry,
-               "blocked": blocked, "bot_tickers": sorted(bot_tickers)}
+               "blocked": blocked, "type_stats": type_stats, "bot_tickers": sorted(bot_tickers)}
 
     r = requests.post(f"{URL}/sync", json=payload, timeout=120,
                       headers={"Authorization": f"Bearer {TOKEN}"})

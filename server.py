@@ -111,6 +111,7 @@ def sync(payload):
     with LOCK:
         kb.DRY_RUN = bool(payload.get("dry_run", True))
         kb.EXTRA_BLOCKED = set(payload.get("blocked") or [])
+        kb.EXTRA_TYPE_STATS = payload.get("type_stats") or {}
 
         st = kb.load_state() if STATUS["synced"] else (payload.get("state") or {})
         known = set(st.get("bot_tickers", [])) | set(payload.get("bot_tickers") or [])
