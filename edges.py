@@ -33,7 +33,6 @@ BOOK_MAX_AGE_MIN = 60           # ignore a sportsbook line not updated in the la
 SHARP_BOOK = "pinnacle"         # sharpest line; used alone when available
 SPORTS_MIN_EDGE_C = 3           # Kalshi YES must be 3c above the books' fair price
 PREGAME_CUTOFF_H = 2            # stop betting a game this long before kickoff (never live)
-WEATHER_MIN_EDGE_C = 5          # Kalshi YES must be 5c above the forecast probability
 WEATHER_MAX_DAYS_AHEAD = 2
 AUTO_BLOCK_MIN_BETS = 5         # need this many settled bets before judging a series or category
 
@@ -153,6 +152,60 @@ def _ts(iso):
     return dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
 
 
+# ---- removing the bookmaker's cut ("devig"), four standard ways.
+# They agree on even games but can differ by 2+ points on lopsided ones, enough
+# to fake an edge on longshots (josephsapinoso/kalshi-cockpit). We bet NO on the
+# longshot, so we keep the HIGHEST fair probability any method gives each side:
+# the least favourable view for us.
+
+def _devig_multiplicative(q):
+    s = sum(q)
+    return [x / s for x in q]
+
+
+def _devig_additive(q):
+    over = (sum(q) - 1) / len(q)
+    return [max(x - over, 1e-6) for x in q]
+
+
+def _devig_power(q):
+    lo, hi = 1.0, 10.0                       # find k with sum(q_i^k) = 1
+    for _ in range(60):
+        k = (lo + hi) / 2
+        if sum(x ** k for x in q) > 1:
+            lo = k
+        else:
+            hi = k
+    return [x ** ((lo + hi) / 2) for x in q]
+
+
+def _devig_shin(q):
+    s = sum(q)
+
+    def probs(z):
+        return [(math.sqrt(z * z + 4 * (1 - z) * x * x / s) - z) / (2 * (1 - z)) for x in q]
+    lo, hi = 0.0, 0.4                        # find insider share z with sum(p) = 1
+    for _ in range(60):
+        z = (lo + hi) / 2
+        if sum(probs(z)) > 1:
+            lo = z
+        else:
+            hi = z
+    return probs((lo + hi) / 2)
+
+
+def devig_worst_case(odds_by_name):
+    """{outcome: decimal odds} -> {outcome: highest fair probability across methods}."""
+    names = [n for n, o in odds_by_name.items() if o and o > 1]
+    if len(names) < 2:
+        return {}
+    q = [1 / odds_by_name[n] for n in names]
+    if sum(q) <= 1:                           # no margin to remove
+        return {n: x for n, x in zip(names, q)}
+    results = [_devig_multiplicative(q), _devig_additive(q), _devig_power(q), _devig_shin(q)]
+    return {n: max(r[i] for r in results) for i, n in enumerate(names)}
+
+
 def fetch_odds(sport, state):
     """Fair win probabilities per game from the books, cached in state."""
     cache = state.setdefault("odds_cache", {})
@@ -183,11 +236,9 @@ def fetch_odds(sport, state):
                 upd = mk.get("last_update") or bk.get("last_update")
                 if upd and time.time() - _ts(upd) > BOOK_MAX_AGE_MIN * 60:
                     continue                       # stale line, skip this book
-                inv = {o["name"]: 1 / o["price"] for o in mk["outcomes"] if o.get("price")}
-                s = sum(inv.values())
-                if s <= 0:
+                fair = devig_worst_case({o["name"]: o.get("price") for o in mk["outcomes"]})
+                if not fair:
                     continue
-                fair = {name: v / s for name, v in inv.items()}
                 if bk.get("key") == SHARP_BOOK:
                     sharp = fair
                 books += 1
@@ -250,7 +301,6 @@ HIGH_SERIES = {
     "KXHIGHLAX": (33.9382, -118.3866, "America/Los_Angeles", 0.0, 0.0), # LAX
 }
 WEATHER_PREFIXES = ("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP", "KXWIND")
-WEATHER_NWS_ONLY_EDGE_C = 8     # stricter when the ensemble is unavailable
 ENSEMBLE_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
 ENSEMBLE_MODELS = "gfs_seamless,ecmwf_ifs025"   # GFS (31 members) and ECMWF (51 members)
 _points = {}
@@ -340,12 +390,35 @@ def ensemble_prob(m, highs, sigma=1.5):
     return sum(ps) / len(ps) if ps else None
 
 
+WEATHER_SAME_DAY_CUTOFF_HOUR = 11   # no new same day bets after 11am local (prices know the morning)
+
+
+def _local_hour(tz):
+    try:
+        from zoneinfo import ZoneInfo
+        return dt.datetime.now(ZoneInfo(tz)).hour
+    except Exception:
+        return None
+
+
 def weather_check(m, series, yes_mid, ticker_date, today):
-    if series not in HIGH_SERIES or ticker_date is None:
-        return False, "weather_unverifiable"
+    """Weather follows the base longshot rule. Forecasts can only BLOCK a bet,
+    never trigger one: other bots' records show forecast models lose to the
+    market when used as a signal (leosb16's 373 graded picks, Neel-Sh's backtest)."""
+    if not series.startswith(("KXHIGH", "KXLOW")):
+        return True, "weather_other"
+    if ticker_date is None:
+        return False, "weather_no_date"
     ahead = (ticker_date - today).days
     if ahead < 0 or ahead > WEATHER_MAX_DAYS_AHEAD:
         return False, "weather_too_far"
+    station = HIGH_SERIES.get(series)
+    if ahead == 0:
+        hour = _local_hour(station[2]) if station else None
+        if hour is None or hour >= WEATHER_SAME_DAY_CUTOFF_HOUR:
+            return False, "weather_same_day_cutoff"
+    if not station:
+        return True, "weather_no_veto_data"    # base rule only
     state = weather_check.state
     try:
         high = nws_high(series, ticker_date, state)
@@ -355,7 +428,7 @@ def weather_check(m, series, yes_mid, ticker_date, today):
         highs = ensemble_highs(series, ticker_date, state)
     except Exception:
         highs = {}
-    bias, extra = HIGH_SERIES[series][3:]
+    bias, extra = station[3:]
     sigma = {0: 2.0, 1: 2.5, 2: 3.5}[ahead] + extra
     probs = []
     if high is not None:
@@ -365,14 +438,11 @@ def weather_check(m, series, yes_mid, ticker_date, today):
             probs.append(ensemble_prob(m, members))
     probs = [p for p in probs if p is not None]
     if not probs:
-        return False, "weather_forecast_error"
-    if len(probs) < 2:
-        return False, "weather_one_model_only"     # one model alone is not market grade
-    # every model must say the bracket is clearly overpriced
-    need = WEATHER_MIN_EDGE_C if len(probs) >= 3 else WEATHER_NWS_ONLY_EDGE_C
-    if yes_mid >= max(probs) * 100 + need:
-        return True, f"weather_ok_{len(probs)}_models"
-    return False, "weather_fair_price"
+        return True, "weather_no_veto_data"
+    # Veto: any forecast that says this range is at least as likely as Kalshi's price
+    if max(probs) * 100 >= yes_mid:
+        return False, "weather_forecast_veto"
+    return True, "weather_ok"
 
 
 weather_check.state = {}
@@ -460,17 +530,41 @@ def poly_check(m, yes_mid, state, search=None):
 
 # ---------------------------------------------------------------- entry point
 def series_category(series, state, fetch):
-    """Kalshi's own category for a series (e.g. Sports, Politics), cached for a week."""
+    """Kalshi's own category (e.g. Sports, Politics) and fee type for a series,
+    cached for a week. `fetch` returns the series object (or just a category)."""
     cache = state.setdefault("series_cat", {})
     hit = cache.get(series)
-    if hit and time.time() - hit["t"] < 7 * 86400:
+    if hit and time.time() - hit["t"] < 7 * 86400 and "f" in hit:
         return hit["c"]
     try:
-        cat = (fetch(series) or "").strip()
+        obj = fetch(series)
     except Exception:
-        return ""
-    cache[series] = {"t": time.time(), "c": cat}
+        return hit["c"] if hit else ""
+    if isinstance(obj, dict):
+        cat = str(obj.get("category") or "").strip()
+        fee_type = str(obj.get("fee_type") or "").strip()
+        try:
+            mult = float(obj.get("fee_multiplier") or 1.0)
+        except (TypeError, ValueError):
+            mult = 1.0
+    else:
+        cat, fee_type, mult = str(obj or "").strip(), "", 1.0
+    cache[series] = {"t": time.time(), "c": cat, "f": fee_type, "m": mult}
     return cat
+
+
+MAKER_RATE = 0.0175              # Kalshi charges makers a quarter of the 0.07 taker rate
+
+
+def maker_fee_rate(series, state):
+    """Fee rate a resting order pays on this series. Free on plain 'quadratic'
+    series; 0.0175 x multiplier on 'quadratic_with_maker_fees'; unknown ->
+    assume the fee (conservative)."""
+    hit = state.get("series_cat", {}).get(series) or {}
+    fee_type = hit.get("f", "")
+    if fee_type in ("quadratic", "flat"):
+        return 0.0
+    return MAKER_RATE * float(hit.get("m", 1.0) or 1.0)
 
 
 def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None):
@@ -481,6 +575,11 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None):
     if band_of(yes_mid) in blocked:
         return False, "auto_blocked_price_band"
     category = series_category(series, state, fetch_category) if fetch_category else ""
+    fee_type = (state.get("series_cat", {}).get(series) or {}).get("f", "")
+    if "maker" in fee_type:
+        # resting orders pay a fee here, and the edge is too thin to pay it
+        # (harry2012ka and Neel-Sh both skip these series for the same reason)
+        return False, "maker_fee_series"
     if category:
         m = dict(m, category=category)
         if "CAT:" + category in blocked:

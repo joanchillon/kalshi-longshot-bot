@@ -34,39 +34,46 @@ blocked = edges.blocked_series(path)
 assert blocked == {"KXBAD"}, blocked
 assert edges.check({"ticker": "KXBAD-9", "title": ""}, 10, None, today, {}, blocked)[1] == "auto_blocked"
 
-# --- weather: NWS 50F tomorrow + GFS ensemble around 50F
+# --- weather: base rule, forecasts can only veto
 key = f"KXHIGHNY:{tomorrow.isoformat()}"
 ens = [48.0, 49.0, 49.5, 50.0, 50.0, 50.5, 51.0, 51.5, 52.0, 49.0, 50.0, 51.0]
 state = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
-         "ens_cache": {key: {"t": time.time(), "highs": ens}}}
+         "ens_cache": {key: {"t": time.time(), "highs": {"gfs": ens, "ecmwf": ens + [50.0] * 5}}}}
 far = {"ticker": "KXHIGHNY-30DEC02-B60.5", "strike_type": "between", "floor_strike": 60, "cap_strike": 61}
 near = {"ticker": "KXHIGHNY-30DEC02-B50.5", "strike_type": "between", "floor_strike": 50, "cap_strike": 51}
-assert edges.check(far, 10, tomorrow, today, state, set()) == (True, "weather_ok_2_models")
-# three models (NWS + GFS + ECMWF): 5c edge is enough
-state3 = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
-          "ens_cache": {key: {"t": time.time(), "highs": {"gfs": ens, "ecmwf": ens + [50.0] * 5}}}}
-assert edges.check(far, 6, tomorrow, today, state3, set()) == (True, "weather_ok_3_models")
-# ECMWF disagrees (thinks 60F) -> skip
-state3d = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
+# forecasts agree 60-61F is unlikely -> no veto, bet allowed (even with a tiny gap)
+assert edges.check(far, 7, tomorrow, today, state, set()) == (True, "weather_ok")
+# forecasts say 50-51F is likely -> veto
+assert edges.check(near, 10, tomorrow, today, state, set()) == (False, "weather_forecast_veto")
+# one model (ECMWF) thinks 60F -> veto
+state_v = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
            "ens_cache": {key: {"t": time.time(), "highs": {"gfs": ens, "ecmwf": [60.0] * 20}}}}
-assert edges.check(far, 10, tomorrow, today, state3d, set()) == (False, "weather_fair_price")
-assert edges.check(near, 10, tomorrow, today, state, set()) == (False, "weather_fair_price")
-# models disagree: ensemble says 60-61 is likely -> skip even though NWS says no
-state_dis = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
-             "ens_cache": {key: {"t": time.time(), "highs": [60.0] * 12}}}
-assert edges.check(far, 10, tomorrow, today, state_dis, set()) == (False, "weather_fair_price")
-# only one model available -> never bet
-state_nws = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
-             "ens_cache": {key: {"t": time.time(), "highs": {"gfs": [], "ecmwf": []}}}}
-assert edges.check(far, 15, tomorrow, today, state_nws, set()) == (False, "weather_one_model_only")
-# Miami bias: NWS says 80, corrected to 77 -> bracket 77-78 is likely, not a NO bet
+assert edges.check(far, 10, tomorrow, today, state_v, set()) == (False, "weather_forecast_veto")
+# no forecast data at all -> base rule still applies (no veto possible)
+state_none = {"nws_cache": {key: {"t": time.time(), "high": None}},
+              "ens_cache": {key: {"t": time.time(), "highs": {}}}}
+assert edges.check(far, 10, tomorrow, today, state_none, set()) == (True, "weather_no_veto_data")
+# Miami bias: NWS says 80, corrected to 77 -> 77-78 is likely -> veto
 kmia = f"KXHIGHMIA:{tomorrow.isoformat()}"
 st_mia = {"nws_cache": {kmia: {"t": time.time(), "high": 80.0}},
-          "ens_cache": {kmia: {"t": time.time(), "highs": {"gfs": [77.0] * 12}}}}
+          "ens_cache": {kmia: {"t": time.time(), "highs": {}}}}
 mia = {"ticker": "KXHIGHMIA-30DEC02-B77.5", "strike_type": "between", "floor_strike": 77, "cap_strike": 78}
-assert edges.check(mia, 15, tomorrow, today, st_mia, set()) == (False, "weather_fair_price")
-ok, why = edges.check({"ticker": "KXHIGHXYZ-30DEC02-B1", "strike_type": "between"}, 10, tomorrow, today, state, set())
-assert why == "weather_unverifiable"
+assert edges.check(mia, 15, tomorrow, today, st_mia, set()) == (False, "weather_forecast_veto")
+# unknown city: next day allowed on base rule, same day blocked (no local clock)
+unk = {"ticker": "KXHIGHTXYZ-30DEC02-B1", "strike_type": "between", "floor_strike": 1, "cap_strike": 2}
+assert edges.check(unk, 10, tomorrow, today, {}, set()) == (True, "weather_no_veto_data")
+assert edges.check(unk, 10, today, today, {}, set()) == (False, "weather_same_day_cutoff")
+# same day cutoff at 11am local
+edges._local_hour = lambda tz: 12
+assert edges.check(far, 10, today, today, state, set()) == (False, "weather_same_day_cutoff")
+edges._local_hour = lambda tz: 9
+k0 = f"KXHIGHNY:{today.isoformat()}"
+st0 = {"nws_cache": {k0: {"t": time.time(), "high": 50.0}}, "ens_cache": {k0: {"t": time.time(), "highs": {}}}}
+assert edges.check(far, 10, today, today, st0, set()) == (True, "weather_ok")
+# too far ahead
+assert edges.check(far, 10, today + dt.timedelta(days=4), today, state, set()) == (False, "weather_too_far")
+# other weather (rain, snow): base rule
+assert edges.check({"ticker": "KXRAINNYC-30DEC-5", "title": "x"}, 10, None, today, {}, set()) == (True, "weather_other")
 
 # --- sports without key: old behaviour
 edges.ODDS_API_KEY = ""
@@ -153,5 +160,28 @@ assert "BAND:6-10" in b and "CAT:Economics" in b, b
 assert edges.check({"ticker": "KXZZ-1", "title": "x"}, 8, None, today, {}, b) == (False, "auto_blocked_price_band")
 assert edges.check({"ticker": "KXZZ-1", "title": "x"}, 13, None, today, {}, b,
                    fetch_category=lambda s: "Economics") == (False, "auto_blocked_category")
+
+# --- fee type: series where resting orders pay a fee are skipped
+fee_state = {}
+ok = edges.check({"ticker": "KXNBAGAME-30DEC09LALBOS-LAL", "title": "x"}, 15, today + dt.timedelta(days=9),
+                 today, fee_state, set(),
+                 fetch_category=lambda s: {"category": "Sports", "fee_type": "quadratic_with_maker_fees",
+                                           "fee_multiplier": 1})
+assert ok == (False, "maker_fee_series"), ok
+assert edges.maker_fee_rate("KXNBAGAME", fee_state) == 0.0175
+free_state = {}
+edges.check({"ticker": "KXGASX-1", "title": "x"}, 10, None, today, free_state, set(),
+            fetch_category=lambda s: {"category": "Economics", "fee_type": "quadratic"})
+assert edges.maker_fee_rate("KXGASX", free_state) == 0.0
+assert edges.maker_fee_rate("KXNEVERSEEN", {}) == 0.0175     # unknown -> assume the fee
+
+# --- devig: worst case for us = highest fair probability for the longshot
+w = edges.devig_worst_case({"Fav": 1.12, "Dog": 7.5})
+q = [1 / 1.12, 1 / 7.5]
+assert abs(w["Dog"] - max(f(q)[1] for f in (edges._devig_multiplicative, edges._devig_additive,
+                                            edges._devig_power, edges._devig_shin))) < 1e-9
+assert w["Dog"] >= edges._devig_multiplicative(q)[1]
+for f in (edges._devig_multiplicative, edges._devig_additive, edges._devig_power, edges._devig_shin):
+    assert abs(sum(f(q)) - 1) < 1e-6, f
 
 print("All edge checks passed.")

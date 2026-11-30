@@ -20,9 +20,12 @@ A small bot that bets against longshots on Kalshi. It buys **NO** on markets whe
 | Unfilled orders | Expire after 9 minutes, so every scan starts from fresh prices |
 | Stop loss | If YES on a bet the bot made reaches 50c (the longshot is now the favourite), it sells the NO. Bets you placed yourself are never touched |
 | Fresh news | Skips a market if YES jumped 50%+ since yesterday, anything that settles within 4 hours. Sports: never live; with an odds key, same day games are allowed until 2 hours before kickoff, without one same day games are skipped |
+| Fees | Each series' real fee type is read from Kalshi. Series where resting orders pay a fee are skipped (the edge is too thin); elsewhere the real fee is used |
+| Daily loss limit | No new bets for the rest of the day (US Eastern) after equity drops 15% from the day's first reading |
+| Money at risk | Open bets plus resting orders never exceed 60% of equity; bets shrink to fit |
 | Insider risk | Skips mentions, political announcements and company news markets |
-| Sports | With an `ODDS_API_KEY`, only game winner markets where Kalshi prices the longshot at least 3c above the sportsbooks' fair odds (Pinnacle's line when available, the sharpest book, otherwise the average of DraftKings, FanDuel and BetMGM) (books updated within the last hour, refreshed hourly on game day) |
-| Weather | Daily high brackets only. Three models: the NWS forecast (corrected for known station bias: Miami -3F, Central Park -1F, wider error for Denver), the GFS ensemble (31 members) and the ECMWF ensemble (51 members) from Open-Meteo. All available models must say YES is overpriced: by 5c with three models, 8c with two, never with only one. Refreshed hourly |
+| Sports | With an `ODDS_API_KEY`, only game winner markets where Kalshi prices the longshot at least 3c above the sportsbooks' fair odds, with the bookmaker's cut removed four ways (multiplicative, additive, power, Shin) and the least favourable result used (Pinnacle's line when available, the sharpest book, otherwise the average of DraftKings, FanDuel and BetMGM) (books updated within the last hour, refreshed hourly on game day) |
+| Weather | Daily high and low brackets follow the base longshot rule. Forecasts (NWS with station bias correction, GFS and ECMWF ensembles) can only veto: if any says the range is at least as likely as Kalshi's price, skip. No same day bets after 11am local. Max 2 days ahead. Why: other bots' records show forecast models lose to the market when used as a buy signal |
 | Polymarket | For other markets (economics, crypto, culture...), searches Polymarket for the same question. If a confident match (same numbers, similar wording) prices the longshot at least as high as Kalshi, the bet is skipped. No match or Polymarket down never blocks or adds a bet |
 | Auto tuning | A series or Kalshi category with 5+ settled bets and a net loss is skipped, and so is a YES price range (6-10c, 11-15c, 16-20c) with 15+ settled bets and a net loss |
 | Safety stop | If equity falls 30% below its peak, it stops and creates `PAUSED.flag`. Delete that file to resume |
@@ -81,7 +84,7 @@ Notes:
 
 ## Weekly email
 
-Every Sunday evening (California time) `.github/workflows/weekly.yml` opens an issue in this repo titled like *Kalshi weekly: 12 bets, 11 wins, 1 losses*, with that week's settled bets, wins, losses, profit, current balance, and the honest edge score: the win rate compared with the win rate the prices implied (needs 10+ settled bets). Note the `net_return` column in the log is what a bet pays if it wins, not the expected profit; the realistic average edge on this strategy is around 1-2% per bet. GitHub emails new issues in your own repo to your GitHub email address. To get one now: **Actions > Weekly report > Run workflow**.
+Every Sunday evening (California time) `.github/workflows/weekly.yml` opens an issue in this repo titled like *Kalshi weekly: 12 bets, 11 wins, 1 losses*, with that week's settled bets, wins, losses, profit, current balance, and the honest edge score: the win rate (with its likely 95% range) compared with the win rate the prices implied, and whether the difference could still be luck (needs 10+ settled bets). `data/results_by_bucket.csv` has the same by 5c price bucket. Note the `net_return` column in the log is what a bet pays if it wins, not the expected profit; the realistic average edge on this strategy is around 1-2% per bet. GitHub emails new issues in your own repo to your GitHub email address. To get one now: **Actions > Weekly report > Run workflow**.
 
 Settled bets are saved in `data/settlements.csv`, and `data/results_by_series.csv` shows all time wins, losses and profit per market series, to see which kinds of markets make money.
 

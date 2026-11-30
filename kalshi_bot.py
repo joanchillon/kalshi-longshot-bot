@@ -59,12 +59,14 @@ MAX_NEW_ORDERS_PER_RUN = 5
 MAX_PER_SERIES = 2
 MAX_PER_CATEGORY = 6               # about 40% of a full book of ~15 bets
 DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
+DAILY_LOSS_LIMIT = 0.15            # no new bets for the rest of the day after losing 15% today
+MAX_AT_RISK = 0.60                 # open bets plus resting orders: at most 60% of equity
 STALE_ORDER_HOURS = 10 / 60        # cancel anything older than one scan cycle
 ORDER_LIFETIME_MIN = 9             # unfilled orders vanish before the next scan (10 min)
 STOP_LOSS_YES_C = 50               # sell a NO bet once YES reaches this price
 MAX_RECENT_MOVE = 0.5              # skip if YES rose 50%+ since yesterday (news)
 MIN_HOURS_TO_SETTLE = 4            # skip games that start soon or are in progress
-MAKER_FEE_RATE = 0.0175            # conservative maker fee assumption
+MAKER_FEE_RATE = 0.0175            # assumed until the series' real fee type is known
 LOOP_MINUTES = 30
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -281,9 +283,13 @@ def merge_settlements(path, rows):
     return len(new)
 
 
-def fee_cents(count, price_c):
+def fee_cents(count, price_c, rate=None):
+    """Kalshi fee for one order, rounded up to the cent per order (as Kalshi does)."""
+    rate = MAKER_FEE_RATE if rate is None else rate
+    if rate <= 0:
+        return 0
     p = price_c / 100
-    return math.ceil(MAKER_FEE_RATE * count * p * (1 - p) * 100)
+    return math.ceil(rate * count * p * (1 - p) * 100 - 1e-9)
 
 
 def parse_ts(s):
@@ -418,9 +424,16 @@ def find_candidates(k, st=None, blocked=frozenset()):
                 continue
         ok, reason = edges.check(m, yes_mid, ticker_date(t), today_et, st, blocked,
                                  fetch_category=lambda ser: k.req("GET", f"/series/{ser}")
-                                 .get("series", {}).get("category", ""))
+                                 .get("series", {}))
         if not ok:
             stats[reason] = stats.get(reason, 0) + 1
+            continue
+        # now that the series' real fee type is known, redo the profit math with it
+        rate = edges.maker_fee_rate(series_of(t), st)
+        fee_per = fee_cents(1, price, rate)
+        net = (100 - price - fee_per) / (price + fee_per)
+        if net < MIN_NET_RETURN:
+            stats["low_return"] += 1
             continue
         stats["passed"] += 1
         days = max((parse_ts(m["close_time"]) - t0).total_seconds() / 86400, 0.5)
@@ -429,7 +442,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
         out.append({"ticker": t, "event": m.get("event_ticker", t),
                     "shard": int(m.get("exchange_index", 0) or 0),
                     "game": game_key(t, m.get("event_ticker")),
-                    "series": series_of(t), "price": price, "net": net,
+                    "series": series_of(t), "price": price, "net": net, "fee_rate": rate,
                     "days": days, "score": score, "title": m.get("title", "")})
     out.sort(key=lambda c: c["score"], reverse=True)
     report = {"time": now().isoformat(timespec="seconds"), "filters": stats,
@@ -512,6 +525,17 @@ def run_once(k):
         log(["PAUSE", "", "", "", "", "", f"equity {equity} below limit"])
         return
 
+    # daily loss limit, measured from the first reading of the day (US Eastern)
+    day = (now() - dt.timedelta(hours=5)).date().isoformat()
+    if st.get("day") != day:
+        st["day"], st["day_start_equity_c"], st["day_stopped"] = day, equity, False
+    day_stop = equity <= st["day_start_equity_c"] * (1 - DAILY_LOSS_LIMIT)
+    if day_stop and not st.get("day_stopped"):
+        log(["DAY_STOP", "", "", "", "", "",
+             f"down {1 - equity / st['day_start_equity_c']:.0%} today, no new bets until tomorrow"])
+        st["day_stopped"] = True
+    save_state(st)
+
     try:
         added = merge_settlements(SETTLE_FILE, fetch_settlements(k))
         if added:
@@ -520,6 +544,9 @@ def run_once(k):
         log(["warn", "", "", "", "", "", f"settlements: {str(e)[:150]}"])
 
     resting = cancel_stale(k, resting)
+    if day_stop:
+        print("Daily loss limit reached: no new bets today.")
+        return
 
     held_tickers = {p["ticker"] for p in positions} | {o["ticker"] for o in resting}
     held_events = set()
@@ -539,7 +566,9 @@ def run_once(k):
 
     resting_cost = sum(int(num(o, "remaining_count") * (cents(o, "no_price") or 0))
                        for o in resting)
-    spendable = cash - resting_cost - int(CASH_RESERVE * equity)
+    exposure = sum(abs(money_c(p, "market_exposure")) for p in positions)
+    spendable = min(cash - resting_cost - int(CASH_RESERVE * equity),
+                    int(MAX_AT_RISK * equity) - exposure - resting_cost)
     bet_budget = int(RISK_PER_BET * equity)
 
     shard_cash = shard_balances(k, cash)
@@ -561,8 +590,8 @@ def run_once(k):
         cat = cat_of(c["ticker"])
         if cat_count.get(cat, 0) >= MAX_PER_CATEGORY:
             continue                     # too much riding on one category
-        count = max(1, bet_budget // c["price"])
-        cost = count * c["price"] + fee_cents(count, c["price"])
+        count = max(1, min(bet_budget, spendable) // c["price"])   # shrink to fit the room left
+        cost = count * c["price"] + fee_cents(count, c["price"], c.get("fee_rate"))
         if cost > bet_budget * 1.5 or cost > spendable:
             continue
         if shard_cash.get(c["shard"], 0) < cost:

@@ -7,6 +7,7 @@ can see which kinds of markets actually make money.
 """
 
 import csv
+import math
 import datetime as dt
 import os
 import sys
@@ -40,14 +41,58 @@ def edge_vs_price(rows):
     return n, wins / n, implied / n
 
 
+def wilson(wins, n, z=1.96):
+    """95% range for the true win rate given wins out of n."""
+    if n == 0:
+        return 0.0, 1.0
+    p = wins / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return max(0.0, c - h), min(1.0, c + h)
+
+
 def edge_line(label, rows):
     n, won, imp = edge_vs_price(rows)
     if n < 10:
         return f"**{label}:** not enough settled bets yet to judge ({n} of 10 needed)"
     edge = (won - imp) * 100
-    verdict = "beating the market" if edge > 0 else "not beating the market"
-    return (f"**{label}:** won {won:.0%} vs {imp:.0%} implied by price, "
-            f"edge {edge:+.1f} pts over {n} bets ({verdict})")
+    lo, hi = wilson(round(won * n), n)
+    if lo > imp:
+        verdict = "beating the market, and not just luck"
+    elif hi < imp:
+        verdict = "losing to the market, and not just bad luck"
+    else:
+        verdict = "too early to tell apart from luck"
+    return (f"**{label}:** won {won:.0%} (likely range {lo:.0%} to {hi:.0%}) vs {imp:.0%} "
+            f"implied by price, edge {edge:+.1f} pts over {n} bets: {verdict}")
+
+
+def bucket_table(rows):
+    """All time results by the YES price we bet against, in 5c buckets."""
+    buckets = {}
+    for r in rows:
+        try:
+            count = float(r.get("no_count") or 0) + float(r.get("yes_count") or 0)
+            if count <= 0:
+                continue
+            paid = int(r["cost_c"]) / count               # NO price paid, cents
+            yes = 100 - paid
+            lo = int(yes // 5 * 5)
+            key = f"{lo}-{lo + 4}c"
+            b = buckets.setdefault(key, [0, 0, 0.0, 0])
+            b[0] += 1
+            b[1] += 1 if r["outcome"] == "win" else 0
+            b[2] += paid / 100
+            b[3] += int(r["profit_c"])
+        except (ValueError, KeyError):
+            continue
+    out = [["yes_price_bucket", "bets", "won", "implied", "low_95", "high_95", "profit_usd"]]
+    for key in sorted(buckets, key=lambda k: int(k.split("-")[0])):
+        n, w, imp, prof = buckets[key]
+        lo, hi = wilson(w, n)
+        out.append([key, n, f"{w / n:.3f}", f"{imp / n:.3f}", f"{lo:.3f}", f"{hi:.3f}", f"{prof / 100:.2f}"])
+    return out
 
 
 def main():
@@ -80,6 +125,9 @@ def main():
         w.writerow(["series", "wins", "losses", "profit_usd"])
         for s, (wn, ls, pc) in sorted(by_series.items(), key=lambda x: x[1][2]):
             w.writerow([s, wn, ls, f"{pc / 100:.2f}"])
+
+    with open(os.path.join(DATA, "results_by_bucket.csv"), "w", newline="") as f:
+        csv.writer(f).writerows(bucket_table(rows))
 
     title = f"Kalshi weekly: {len(week)} bets, {wins} wins, {losses} losses"
     body = [
