@@ -159,6 +159,18 @@ def cents(m, field):
     return None
 
 
+def num(m, field):
+    """Read a count that may come as an int or a fixed point string (_fp)."""
+    for k in (field, field + "_fp"):
+        v = m.get(k)
+        if v not in (None, ""):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                pass
+    return 0.0
+
+
 def fee_cents(count, price_c):
     p = price_c / 100
     return math.ceil(MAKER_FEE_RATE * count * p * (1 - p) * 100)
@@ -238,19 +250,32 @@ def find_candidates(k):
         "max_close_ts": int((t0 + dt.timedelta(days=MAX_DAYS_TO_CLOSE)).timestamp()),
     }
     out = []
+    stats = {"scanned": 0, "parlay": 0, "no_quotes": 0, "wide_spread": 0,
+             "not_longshot": 0, "low_volume": 0, "low_return": 0, "passed": 0}
+    sample = None
     for m in k.paged("/markets", "markets", params):
+        stats["scanned"] += 1
+        if sample is None:
+            sample = {key: m.get(key) for key in sorted(m) if "price" in key or "bid" in key
+                      or "ask" in key or "volume" in key or key in ("ticker", "close_time")}
         t = m["ticker"]
         if t.startswith("KXMVE"):          # parlay style combos, skip
+            stats["parlay"] += 1
             continue
         yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
         if not yb or not ya or ya <= yb:
+            stats["no_quotes"] += 1
             continue
         if ya - yb > MAX_SPREAD:
+            stats["wide_spread"] += 1
             continue
         yes_mid = (yb + ya) / 2
         if not (YES_MIN <= yes_mid <= YES_MAX):
+            stats["not_longshot"] += 1
             continue
-        if int(m.get("volume_24h", 0) or 0) < MIN_VOLUME_24H:
+        vol = num(m, "volume_24h")
+        if vol < MIN_VOLUME_24H:
+            stats["low_volume"] += 1
             continue
         no_bid, no_ask = 100 - ya, 100 - yb
         price = no_bid + 1                 # improve best NO bid by 1c
@@ -259,14 +284,23 @@ def find_candidates(k):
         fee_per = fee_cents(1, price)
         net = (100 - price - fee_per) / (price + fee_per)
         if net < MIN_NET_RETURN:
+            stats["low_return"] += 1
             continue
+        stats["passed"] += 1
         days = max((parse_ts(m["close_time"]) - t0).total_seconds() / 86400, 0.5)
         # prefer: decent return, money back soon, liquid market
-        score = (net / days) * math.log10(int(m.get("volume_24h", 0)) + 10)
+        score = (net / days) * math.log10(vol + 10)
         out.append({"ticker": t, "event": m.get("event_ticker", t),
                     "series": series_of(t), "price": price, "net": net,
                     "days": days, "score": score, "title": m.get("title", "")})
     out.sort(key=lambda c: c["score"], reverse=True)
+    report = {"time": now().isoformat(timespec="seconds"), "filters": stats,
+              "top_candidates": [{k2: c[k2] for k2 in ("ticker", "price", "net", "days", "title")}
+                                 for c in out[:10]],
+              "sample_market_fields": sample}
+    with open(os.path.join(DATA_DIR, "last_scan.json"), "w") as f:
+        json.dump(report, f, indent=2, default=str)
+    print("Scan:", stats)
     return out
 
 
