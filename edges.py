@@ -30,6 +30,7 @@ ODDS_REFRESH_HOURS = 6          # free plan: 500 requests a month, so refresh sl
 ODDS_REFRESH_HOURS_NEAR = 1     # ...but hourly when a game starts within 12 hours
 BOOK_MAX_AGE_MIN = 60           # ignore a sportsbook line not updated in the last hour
 SPORTS_MIN_EDGE_C = 3           # Kalshi YES must be 3c above the books' fair price
+PREGAME_CUTOFF_H = 2            # stop betting a game this long before kickoff (never live)
 WEATHER_MIN_EDGE_C = 5          # Kalshi YES must be 5c above the forecast probability
 WEATHER_MAX_DAYS_AHEAD = 2
 AUTO_BLOCK_MIN_BETS = 8         # need this many settled bets before judging a series
@@ -176,8 +177,8 @@ def sports_check(m, series, yes_mid, ticker_date, state):
     matches = []
     for g in games:
         start = dt.datetime.fromisoformat(g["start"].replace("Z", "+00:00"))
-        if start.timestamp() < time.time() + 3600:
-            continue                       # starts within the hour or already live
+        if start.timestamp() < time.time() + PREGAME_CUTOFF_H * 3600:
+            continue                       # kicks off soon or already live
         if ticker_date and abs((start.date() - ticker_date).days) > 1:
             continue
         for name, p in g["probs"].items():
@@ -293,9 +294,10 @@ def check(m, yes_mid, ticker_date, today, state, blocked):
         weather_check.state = state
         return weather_check(m, series, yes_mid, ticker_date, today)
     if is_sports(series):
-        # Never bet on games dated today or earlier: they may be live, and live
-        # prices know the score while the bot does not.
-        if ticker_date is not None and ticker_date <= today:
-            return False, "sports_game_day"
+        # Same day games are only allowed when the exact kickoff is known (odds
+        # key), and then only until PREGAME_CUTOFF_H before it. Never live:
+        # live prices know the score, the bot does not.
+        if ticker_date is not None and ticker_date <= today and not ODDS_API_KEY:
+            return False, "sports_game_day_no_kickoff_time"
         return sports_check(m, series, yes_mid, ticker_date, state)
     return True, "ok"

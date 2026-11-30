@@ -65,8 +65,22 @@ st["odds_cache"]["americanfootball_nfl"]["t"] = time.time() - 8 * 3600
 edges.fetch_odds = lambda sport, state: state["odds_cache"][sport]["games"]   # no network
 assert edges.check(m, 30, game_day, today, st, set()) == (False, "sports_odds_stale")
 
-# games dated today are never bet
-assert edges.check({"ticker": "KXLIGAPORTUGALSPREAD-30DEC01BENFAM-BEN4", "title": "Benfica wins by more than 3.5 goals?"},
-                   13, today, today, {}, set()) == (False, "sports_game_day")
+# same day: without a key, skipped; with a key, allowed only 2h+ before kickoff
+edges.ODDS_API_KEY = ""
+assert edges.check({"ticker": "KXLIGAPORTUGALGAME-30DEC01BENFAM-FAM", "title": "Famalicao"},
+                   13, today, today, {}, set()) == (False, "sports_game_day_no_kickoff_time")
+edges.ODDS_API_KEY = "test"
+def game_in(hours):
+    start = dt.datetime.fromtimestamp(time.time() + hours * 3600, dt.timezone.utc)
+    return {"odds_cache": {"soccer_portugal_primeira_liga": {"t": time.time(), "games": [
+        {"start": start.isoformat(), "probs": {"Benfica": 0.75, "Famalicao": 0.10, "Draw": 0.15}}]}}}, start.date()
+fam = {"ticker": "KXLIGAPORTUGALGAME-30DEC01BENFAM-FAM", "title": "Benfica vs Famalicao: Famalicao",
+       "yes_sub_title": "Famalicao"}
+st5, d5 = game_in(5)
+assert edges.check(fam, 15, d5, d5, st5, set()) == (True, "sports_ok")            # 5h before kickoff
+st1, d1 = game_in(1)
+assert edges.check(fam, 15, d1, d1, st1, set()) == (False, "sports_no_match")     # 1h before: too late
+stl, dl = game_in(-0.5)
+assert edges.check(fam, 15, dl, dl, stl, set()) == (False, "sports_no_match")     # live: never
 
 print("All edge checks passed.")

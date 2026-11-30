@@ -17,7 +17,7 @@ A small bot that bets against longshots on Kalshi. It buys **NO** on markets whe
 | Spreading risk | Max 1 position per event and per game (so no two bets on the same match across different markets), max 2 per series, max 5 new orders per run |
 | Ranking | Prefers higher return per day until settlement, weighted by trading volume |
 | Unfilled orders | Expire after 55 minutes, so every hour starts from fresh prices |
-| Fresh news | Skips a market if YES jumped 50%+ since yesterday, anything that settles within 4 hours, and any sports market dated today (it could be live) |
+| Fresh news | Skips a market if YES jumped 50%+ since yesterday, anything that settles within 4 hours. Sports: never live; with an odds key, same day games are allowed until 2 hours before kickoff, without one same day games are skipped |
 | Insider risk | Skips mentions, political announcements and company news markets |
 | Sports | With an `ODDS_API_KEY`, only game winner markets where Kalshi prices the longshot at least 3c above the sportsbooks' fair odds (books updated within the last hour, refreshed hourly on game day) |
 | Weather | Daily high brackets only, and only when Kalshi's YES is at least 5c above the National Weather Service forecast probability (forecast refreshed hourly) |
