@@ -1,109 +1,108 @@
 {
-  "time": "2026-12-01T12:53:02+00:00",
+  "time": "2026-12-01T13:23:27+00:00",
   "filters": {
-    "scanned": 44623,
+    "scanned": 44947,
     "parlay": 0,
-    "no_quotes": 12703,
-    "wide_spread": 18665,
-    "not_longshot": 8163,
-    "low_volume": 1522,
+    "no_quotes": 11490,
+    "wide_spread": 18180,
+    "not_longshot": 9796,
+    "low_volume": 1972,
     "low_return": 0,
-    "already_happened": 3280,
+    "already_happened": 3205,
     "passed": 10,
-    "maker_fee_series": 61,
-    "type_sports_skipped": 118,
-    "recent_move": 30,
-    "insider_risk": 1,
+    "maker_fee_series": 63,
+    "type_sports_skipped": 117,
+    "recent_move": 24,
+    "insider_risk": 2,
     "type_financial_too_far_ahead": 6,
     "type_financial_price": 2,
     "poly_disagrees": 3,
-    "dropped_after_backtest": 4,
-    "gas_midweek": 1,
-    "type_politics_price": 3,
-    "type_politics_too_close_to_end": 7,
-    "type_crypto_too_far_ahead": 5,
-    "type_crypto_price": 3,
+    "dropped_after_backtest": 6,
+    "type_published_wk_price": 1,
+    "gas_midweek": 2,
+    "type_politics_price": 4,
+    "type_politics_too_close_to_end": 6,
+    "type_crypto_too_far_ahead": 14,
+    "type_crypto_price": 5,
     "type_econ_release_skipped": 3,
     "type_tech_price": 1,
-    "type_skip_skipped": 1,
-    "type_weather_price": 9,
-    "weather_hot_tail": 6,
+    "type_weather_price": 12,
+    "type_skip_skipped": 2,
+    "weather_hot_tail": 5,
     "weather_forecast_veto": 1,
-    "weather_same_day_cutoff": 1,
-    "weather_reading_in_play": 1,
-    "volatile_too_cheap": 6,
-    "rose_since_open": 4,
+    "volatile_too_cheap": 7,
+    "rose_since_open": 5,
     "crypto_not_threshold": 3
   },
   "top_candidates": [
     {
-      "ticker": "KXBRENTD-26DEC0117-T94",
-      "price": 83,
-      "net": 0.20481927710843373,
+      "ticker": "KXGOLDD-26DEC0117-T3686",
+      "price": 80,
+      "net": 0.25,
       "days": 0.5,
-      "title": "Will the brent crude oil close price be above 94 USD/Bbl on December 01, 2026 at 5:00 PM EST?"
+      "title": "Will the gold close price be above 3686 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+    },
+    {
+      "ticker": "KXWTI-26DEC0114-T85.99",
+      "price": 86,
+      "net": 0.16279069767441862,
+      "days": 0.5,
+      "title": "Will the WTI crude oil settlement price be above 85.99 USD/Bbl on Dec 1, 2026?"
+    },
+    {
+      "ticker": "KXGOLDD-26DEC0117-T3696",
+      "price": 87,
+      "net": 0.14942528735632185,
+      "days": 0.5,
+      "title": "Will the gold close price be above 3696 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+    },
+    {
+      "ticker": "KXBRENTD-26DEC0117-T95",
+      "price": 89,
+      "net": 0.12359550561797752,
+      "days": 0.5,
+      "title": "Will the brent crude oil close price be above 95 USD/Bbl on December 01, 2026 at 5:00 PM EST?"
     },
     {
       "ticker": "KXGOLDD-26DEC0117-T3706",
-      "price": 86,
-      "net": 0.16279069767441862,
+      "price": 91,
+      "net": 0.0989010989010989,
       "days": 0.5,
       "title": "Will the gold close price be above 3706 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
     },
     {
-      "ticker": "KXWTI-26DEC0114-T85.49",
-      "price": 87,
-      "net": 0.14942528735632185,
-      "days": 0.5,
-      "title": "Will the WTI crude oil settlement price be above 85.49 USD/Bbl on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXXRPD-26DEC0117-T0.9799",
-      "price": 90,
-      "net": 0.1111111111111111,
-      "days": 0.5,
-      "title": "Ripple price at Dec 1, 2026 at 5pm EST?"
-    },
-    {
-      "ticker": "KXBRENTD-26DEC0117-T94.50",
-      "price": 90,
-      "net": 0.1111111111111111,
-      "days": 0.5,
-      "title": "Will the brent crude oil close price be above 94.50 USD/Bbl on December 01, 2026 at 5:00 PM EST?"
-    },
-    {
-      "ticker": "KXGOLDD-26DEC0117-T3716",
+      "ticker": "KXWTI-26DEC0114-T86.49",
       "price": 91,
       "net": 0.0989010989010989,
       "days": 0.5,
-      "title": "Will the gold close price be above 3716 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+      "title": "Will the WTI crude oil settlement price be above 86.49 USD/Bbl on Dec 1, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC02-AUS",
       "price": 92,
       "net": 0.08695652173913043,
-      "days": 1.713440323136574,
+      "days": 1.6925204991550928,
       "title": "Will it rain in Austin on Dec 2, 2026?"
     },
     {
       "ticker": "KXOPENSOURCESHARE-26DEC03-T63.4",
       "price": 91,
       "net": 0.0989010989010989,
-      "days": 2.0884403231365742,
+      "days": 2.067520499155093,
       "title": "Will Open vs. Closed Token Volume (open weights share) for Dec 2, 2026 be above 63.4%?"
     },
     {
       "ticker": "KXOPENSHARE-26DEC07-17.7",
       "price": 85,
       "net": 0.17647058823529413,
-      "days": 5.671079212025463,
+      "days": 5.650159388043981,
       "title": "OpenAI market share this week?"
     },
     {
       "ticker": "KXOPENSHARE-26DEC07-17.5",
       "price": 86,
       "net": 0.16279069767441862,
-      "days": 5.671079212025463,
+      "days": 5.650159388043981,
       "title": "OpenAI market share this week?"
     }
   ],
