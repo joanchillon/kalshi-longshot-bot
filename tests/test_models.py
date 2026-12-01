@@ -26,6 +26,16 @@ p_long = models.crypto_prob(far, "KXBTCD", 72, {}, get=fake_deribit)
 check("more time means more chance", p_long > p_far)
 check("non crypto series ignored", models.crypto_prob(far, "KXHIGHNY", 24, {}, get=fake_deribit) is None)
 
+# ---- stocks
+def fake_yahoo(url, params):
+    close = 6000.0 if "GSPC" in url else 16.0
+    return {"chart": {"result": [{"timestamp": [1, 2], "indicators": {"quote": [{"close": [None, close]}]}}]}}
+sp_far = models.stock_prob({"strike_type": "greater", "floor_strike": 6200}, "KXINX", 24, {}, get=fake_yahoo)
+sp_near = models.stock_prob({"strike_type": "between", "floor_strike": 5975, "cap_strike": 6025}, "KXINXU", 6, {}, get=fake_yahoo)
+check("stock far strike very unlikely", sp_far is not None and sp_far < 0.01)
+check("stock range near spot is likely", sp_near is not None and sp_near > 0.4)
+check("forex has no stock model", models.stock_prob({}, "KXUSDJPY", 24, {}, get=fake_yahoo) is None)
+
 # ---- gas
 html = ("<tr><td>Current Avg.</td><td>$3.145</td><td>$3.628</td><td>$3.984</td><td>$3.730</td><td>$2.545</td></tr>"
         "<tr><td>Yesterday Avg.</td><td>$3.150</td><td>$3.630</td><td>$3.990</td><td>$3.735</td><td>$2.550</td></tr>"

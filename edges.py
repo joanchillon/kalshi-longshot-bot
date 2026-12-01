@@ -795,6 +795,12 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
         if p * 100 <= yes_mid - CRYPTO_MARGIN_C:
             return True, "crypto_model_ok"
         return False, "crypto_model_veto"
+    if models.stock_symbols(series):
+        p = models.stock_prob(m, series, hours_left, state, get=check.http_get)
+        if p is not None:
+            if p * 100 <= yes_mid - STOCK_MARGIN_C:
+                return True, "stock_model_ok"
+            return False, "stock_model_veto"
     if models.gas_kind(series):
         p = models.gas_prob(m, series, ticker_date, today, state, fetch=check.aaa_fetch)
         if p is not None:
@@ -826,4 +832,5 @@ check.poly_search = None        # tests can plug in a fake search
 check.http_get = None           # tests can plug in fake Deribit responses
 check.aaa_fetch = None          # tests can plug in a fake AAA page
 CRYPTO_MARGIN_C = 3             # crypto model must say YES is at least 3c overpriced
-GAS_MARGIN_C = 2                # gas model must say YES is at least 2c overpriced
+GAS_MARGIN_C = 2
+STOCK_MARGIN_C = 3               # stock model must say YES is at least 3c overpriced

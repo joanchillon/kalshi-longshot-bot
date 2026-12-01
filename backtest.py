@@ -10,7 +10,8 @@ What it can and can't replay:
   * weather forecast veto, sports sharp odds check, Polymarket veto, gas model: no
     (no free history), so those types show the plain longshot rule only.
 """
-import csv, datetime as dt, json, math, os, sys, time
+import csv, datetime as dt, json, math, os, random, sys, threading, time
+from concurrent.futures import ThreadPoolExecutor
 import requests
 
 import kalshi_bot as kb
@@ -18,22 +19,30 @@ import models, rules
 
 BASE = "https://api.elections.kalshi.com/trade-api/v2"
 DAYS = int(os.environ.get("BT_DAYS", "30"))
-MAX_MARKETS = int(os.environ.get("BT_MAX_MARKETS", "6000"))
+MAX_MARKETS = int(os.environ.get("BT_MAX_MARKETS", "30000"))
+MAX_SPORTS = int(os.environ.get("BT_MAX_SPORTS", "6000"))
+THREADS = 8
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
-S = requests.Session()
+_local = threading.local()
 CALLS = {"n": 0}
+LOCK = threading.Lock()
+
+
+def _session():
+    if not hasattr(_local, "s"):
+        _local.s = requests.Session()
+    return _local.s
 
 
 def get(path, params=None, base=BASE):
     for attempt in range(5):
         CALLS["n"] += 1
-        r = S.get(base + path, params=params, timeout=30)
+        r = _session().get(base + path, params=params, timeout=30)
         if r.status_code == 429 or r.status_code >= 500:
             time.sleep(1.5 * 2 ** attempt)
             continue
         if r.status_code >= 400:
             raise RuntimeError(f"{path} -> {r.status_code} {r.text[:200]}")
-        time.sleep(0.06)
         return r.json()
     raise RuntimeError(f"{path} kept failing")
 
@@ -72,6 +81,11 @@ def series_info(s):
 DERIBIT = "https://www.deribit.com/api/v2/public"
 CRYPTO_HIST = {}
 def crypto_hist(cur, t0, t1):
+    with LOCK:
+        return _crypto_hist(cur, t0, t1)
+
+
+def _crypto_hist(cur, t0, t1):
     if cur in CRYPTO_HIST:
         return CRYPTO_HIST[cur]
     spot, vol = {}, {}
@@ -106,6 +120,30 @@ def crypto_model_prob(m, series, when, hours_left):
     fake = lambda url, params: ({"result": {"index_price": sp}} if "index_price" in url
                                 else {"result": {"data": [[0, 0, 0, 0, vv]]}})
     return models.crypto_prob(m, series, hours_left, {}, get=fake)
+
+
+STOCK_HIST = {}
+def stock_hist(sym):
+    with LOCK:
+        if sym not in STOCK_HIST:
+            try:
+                rows = models.yahoo_series(sym, rng="3mo")
+            except Exception as e:
+                print("yahoo failed", sym, e)
+                rows = []
+            STOCK_HIST[sym] = {t // 3600: c for t, c in rows}
+        return STOCK_HIST[sym]
+
+
+def stock_model_prob(m, series, when, hours_left):
+    idx, vix = models.stock_symbols(series)
+    a, b = stock_hist(idx), stock_hist(vix)
+    h = int(when.timestamp()) // 3600
+    sp = next((a[h - i] for i in range(72) if h - i in a), None)     # last close (weekends too)
+    vv = next((b[h - i] for i in range(72) if h - i in b), None)
+    if sp is None or vv is None:
+        return None
+    return models.lognormal_prob(m, sp, vv / 100, hours_left, models.STOCK_FAT_TAIL)
 
 
 # ---- replay one market
@@ -157,6 +195,9 @@ def replay(m, mtype, series, fee_rate):
         if mtype == "crypto" and models.crypto_currency(series):
             p = crypto_model_prob(m, series, when, hours_left)
             model = "none" if p is None else ("ok" if p * 100 <= mid - 3 else "veto")
+        elif models.stock_symbols(series):
+            p = stock_model_prob(m, series, when, hours_left)
+            model = "none" if p is None else ("ok" if p * 100 <= mid - 3 else "veto")
         return {"ticker": m["ticker"], "event": m.get("event_ticker", ""), "series": series,
                 "type": mtype, "entry": when.isoformat(timespec="minutes"), "yes_mid": mid,
                 "no_price": price, "no_ask": no_ask, "fee": fee,
@@ -203,29 +244,47 @@ def main():
             continue
         markets.append(m)
     stats["settled_markets"] = len(markets)
-    print("markets to replay:", len(markets), flush=True)
-    markets.sort(key=lambda m: m["close_time"])
-    done = 0
+    # classify first (cheap), drop markets that could never qualify, then sample sports
+    todo = []
     for m in markets:
-        if done >= MAX_MARKETS:
-            stats["capped"] = stats.get("capped", 0) + 1
-            continue
         series = kb.series_of(m["ticker"])
         cat, fee_type = series_info(series)
         mtype = rules.classify(series, cat)
-        if rules.TYPES.get(mtype) is None:
+        rule = rules.TYPES.get(mtype)
+        if rule is None:
             stats["type_" + mtype] = stats.get("type_" + mtype, 0) + 1
             continue
         if "maker" in fee_type:
             stats["maker_fee_series"] = stats.get("maker_fee_series", 0) + 1
             continue
-        done += 1
-        bet, why = replay(m, mtype, series, 0.0)
-        stats[why] = stats.get(why, 0) + 1
-        if bet:
-            bets.append(bet)
-        if done % 250 == 0:
-            print(done, "replayed,", len(bets), "bets,", CALLS["n"], "calls", flush=True)
+        try:
+            life_h = (kb.parse_ts(m["close_time"]) - kb.parse_ts(m["open_time"])).total_seconds() / 3600
+        except (KeyError, ValueError):
+            life_h = 999
+        if life_h <= rule["cutoff_h"]:
+            stats["too_short_lived"] = stats.get("too_short_lived", 0) + 1   # e.g. hourly crypto
+            continue
+        todo.append((m, mtype, series))
+    random.seed(7)
+    sports = [x for x in todo if x[1] == "sports"]
+    rest = [x for x in todo if x[1] != "sports"]
+    if len(sports) > MAX_SPORTS:
+        stats["sports_sampled_out"] = len(sports) - MAX_SPORTS
+        sports = random.sample(sports, MAX_SPORTS)
+    todo = (rest + sports)[:MAX_MARKETS]
+    stats["replayed"] = len(todo)
+    print("replaying", len(todo), "markets", flush=True)
+
+    def work(x):
+        return replay(x[0], x[1], x[2], 0.0)
+
+    with ThreadPoolExecutor(THREADS) as pool:
+        for i, (bet, why) in enumerate(pool.map(work, todo), 1):
+            stats[why] = stats.get(why, 0) + 1
+            if bet:
+                bets.append(bet)
+            if i % 1000 == 0:
+                print(i, "replayed,", len(bets), "bets,", CALLS["n"], "calls", flush=True)
 
     # one bet per event, earliest entry (the bot never doubles up on an event)
     bets.sort(key=lambda b: b["entry"])
@@ -250,6 +309,8 @@ def main():
           summarize(kept, "Every bet the rules would have placed"),
           summarize([b for b in crypto if b["model"] == "ok"], "Crypto with the Deribit model (what the bot does now)"),
           summarize([b for b in crypto if b["model"] == "veto"], "Crypto bets the model would have blocked"),
+          summarize([b for b in kept if b["type"] == "financial" and b["model"] == "ok"], "Stock indexes with the VIX model (what the bot does now)"),
+          summarize([b for b in kept if b["type"] == "financial" and b["model"] == "veto"], "Stock index bets the model would have blocked"),
           "\n### Filter counts\n", "```", json.dumps(stats, indent=1), "```"]
     with open(os.path.join(OUT, "backtest.md"), "w") as f:
         f.write("\n".join(md) + "\n")

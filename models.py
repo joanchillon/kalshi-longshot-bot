@@ -100,6 +100,70 @@ def crypto_prob(m, series, hours_left, state, get=None):
     return strike_prob(m, cdf)
 
 
+# ---------------------------------------------------------------- stock indexes
+# Same lognormal math as crypto: index level from Yahoo, expected movement from the
+# matching volatility index (VIX is the S&P 500's "DVOL"). VIX is quoted over calendar
+# time, so calendar hours are the right clock even over weekends (it stays cautious).
+YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/"
+STOCK_INDEX = {"KXINX": ("^GSPC", "^VIX"), "KXNASDAQ100": ("^NDX", "^VXN"),
+               "KXDOW": ("^DJI", "^VXD"), "KXRUT": ("^RUT", "^RVX")}
+STOCK_FAT_TAIL = 1.15
+STOCK_CACHE_S = 300
+BROWSER = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36"}
+
+
+def stock_symbols(series):
+    for prefix, syms in STOCK_INDEX.items():
+        if series.startswith(prefix):
+            return syms
+    return None
+
+
+def yahoo_series(symbol, get=None, rng="5d"):
+    """[(unix ts, close)] hourly from Yahoo, oldest first."""
+    get = get or (lambda url, params: requests.get(url, params=params, headers=BROWSER, timeout=15).json())
+    d = get(YAHOO + requests.utils.quote(symbol), {"interval": "1h", "range": rng})
+    r = d["chart"]["result"][0]
+    closes = r["indicators"]["quote"][0]["close"]
+    return [(t, c) for t, c in zip(r.get("timestamp", []), closes) if c is not None]
+
+
+def stock_inputs(series, state, get=None):
+    syms = stock_symbols(series)
+    cache = state.setdefault("stock_cache", {})
+    hit = cache.get(syms[0])
+    if hit and time.time() - hit["t"] < STOCK_CACHE_S:
+        return hit["spot"], hit["vol"]
+    spot = yahoo_series(syms[0], get)[-1][1]
+    vol = yahoo_series(syms[1], get)[-1][1] / 100
+    cache[syms[0]] = {"t": time.time(), "spot": spot, "vol": vol}
+    return spot, vol
+
+
+def lognormal_prob(m, spot, vol, hours_left, widen):
+    t = hours_left / (24 * 365)
+    sig = vol * widen * math.sqrt(t)
+    if sig <= 0 or spot <= 0:
+        return None
+
+    def cdf(k):
+        if k <= 0:
+            return 0.0
+        return _ncdf((math.log(k / spot) + 0.5 * sig * sig) / sig)
+    return strike_prob(m, cdf)
+
+
+def stock_prob(m, series, hours_left, state, get=None):
+    """P(YES) for an S&P, Nasdaq, Dow or Russell level/range market."""
+    if not stock_symbols(series) or hours_left is None or hours_left <= 0:
+        return None
+    try:
+        spot, vol = stock_inputs(series, state, get)
+    except Exception:
+        return None
+    return lognormal_prob(m, spot, vol, hours_left, STOCK_FAT_TAIL)
+
+
 # ---------------------------------------------------------------- gas and diesel
 AAA_URL = "https://gasprices.aaa.com/"
 GAS_SERIES = {"KXAAAGAS": "regular", "KXGAS": "regular", "KXDIESEL": "diesel"}
