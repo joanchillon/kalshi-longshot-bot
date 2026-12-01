@@ -38,7 +38,7 @@ A market type with 5+ settled bets and a net loss is switched off automatically.
 | How much | 6% of account equity per market, always keeps 10% cash |
 | Spreading risk | Max 1 position per event and per game (so no two bets on the same match across different markets), max 2 per series, max 6 per K category, max 5 new orders per run |
 | Ranking | Prefers higher return per day until settlement, weighted by trading volume |
-| How often | Full scan every 10 minutes (on Render, running all the time) |
+| How often | Full scan every 10 minutes, plus an order guard every minute that pulls resting orders when YES starts climbing (on Render, running all the time) |
 | Unfilled orders | Expire after 9 minutes, so every scan starts from fresh prices |
 | Stop loss | Off: every bet is held to the end. In a 1 year backtest, any stop level (15c to 60c) made less than holding |
 | Fresh news | Skips a market if YES jumped 50%+ since yesterday, anything that settles within 4 hours. Sports: never live; with an odds key, same day games are allowed until 2 hours before kickoff, without one same day games are skipped |

@@ -2,7 +2,7 @@
 The bot's home on Render (free, Oregon). Runs on its own:
 
   * full market scan and new orders every SCAN_MINUTES (10)
-  * stop loss check on open bets every STOP_LOSS_MINUTES (5)
+  * order guard every GUARD_MINUTES (1): pull resting orders where YES is climbing
 
 Render's free disk is wiped on restarts, so the permanent record lives in the
 GitHub repo. Every 30 minutes GitHub calls POST /sync: it sends the saved state
@@ -32,10 +32,11 @@ import kalshi_bot as kb
 RUN_TOKEN = os.environ.get("RUN_TOKEN", "")
 SCAN_MINUTES = int(os.environ.get("SCAN_MINUTES", "10"))
 STOP_LOSS_MINUTES = int(os.environ.get("STOP_LOSS_MINUTES", "5"))
+GUARD_MINUTES = int(os.environ.get("GUARD_MINUTES", "1"))
 
 LOCK = threading.Lock()
 STATUS = {"synced": False, "pause_reported": False, "last_scan": 0.0,
-          "last_stop_loss": 0.0, "last_error": None, "started": time.time()}
+          "last_stop_loss": 0.0, "last_guard": 0.0, "last_error": None, "started": time.time()}
 
 TMP = tempfile.mkdtemp()
 kb.DATA_DIR = TMP
@@ -91,6 +92,10 @@ def loop():
                     with LOCK:
                         kb.stop_loss(client())
                     STATUS["last_stop_loss"] = time.time()
+                if now - STATUS["last_guard"] >= GUARD_MINUTES * 60:
+                    with LOCK:
+                        kb.guard(client())
+                    STATUS["last_guard"] = time.time()
                 if now - STATUS["last_scan"] >= SCAN_MINUTES * 60:
                     with LOCK:
                         kb.run_once(client())

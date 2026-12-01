@@ -369,6 +369,46 @@ def cancel_stale(k, resting):
     return keep
 
 
+GUARD_MOVE_C = 2        # pull a resting order once YES has risen this much since we posted it
+
+
+def guard(k):
+    """Every minute: pull our resting orders in markets where YES is climbing.
+    Someone buying YES hard usually knows something (a forecast update, a reading, news),
+    and a resting NO order is exactly what they fill against. Quote pulling is what real
+    market makers do to avoid being picked off."""
+    st = load_state()
+    placed = st.get("placed_mid", {})
+    mine = set(st.get("bot_tickers", []))
+    try:
+        resting = list(k.paged("/portfolio/orders", "orders", {"status": "resting", "limit": 200}))
+    except Exception:
+        return 0
+    pulled = 0
+    for o in resting:
+        t = o.get("ticker")
+        if t not in mine or placed.get(t) is None:
+            continue
+        try:
+            m = k.req("GET", f"/markets/{t}").get("market", {})
+        except Exception:
+            continue
+        yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
+        if not yb or not ya:
+            continue
+        if (yb + ya) / 2 - float(placed[t]) >= GUARD_MOVE_C:
+            if DRY_RUN:
+                log(["would_cancel", t, cents(o, "no_price"), "", "", "", "guard: YES rising"])
+            else:
+                try:
+                    k.req("DELETE", f"/portfolio/events/orders/{o['order_id']}", params={"market_ticker": t})
+                    log(["cancel", t, cents(o, "no_price"), "", "", "", "guard: YES rising"])
+                    pulled += 1
+                except Exception:
+                    pass
+    return pulled
+
+
 def find_candidates(k, st=None, blocked=frozenset()):
     st = st if st is not None else {}
     edges.weather_check.kget = lambda path, params: k.req("GET", path, params=params)
@@ -797,6 +837,11 @@ def run_once(k):
                 if c.get("clv"):
                     st.setdefault("clv_pending", {})[c["ticker"]] = dict(
                         c["clv"], yes_c=100 - c["price"])
+                pm = st.setdefault("placed_mid", {})
+                pm[c["ticker"]] = c.get("yes_mid")     # what YES cost when we posted, for the guard
+                if len(pm) > 300:
+                    for old in list(pm)[:-300]:
+                        pm.pop(old, None)
                 bt = st.setdefault("bot_tickers", [])
                 if c["ticker"] not in bt:
                     bt.append(c["ticker"])
