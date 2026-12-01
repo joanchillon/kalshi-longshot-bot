@@ -48,7 +48,8 @@ ECON_RELEASES = ("KXCPI", "KXCORECPI", "KXFED", "KXFEDDECISION", "KXRATECUT", "K
 # Dropped after the 1 year backtest (Joan's call): company events lost 33%,
 # HYPE daily, diesel and TSA were negative.
 DROPPED = ("KXIPO", "KXACQ", "KXCEO", "KXNVDACEO", "KXCOMPANYACTION", "KXJOIN", "KXPUBLIC",
-           "KXHYPE", "KXDIESEL", "KXTSA")
+           "KXHYPE", "KXDIESEL", "KXTSA",
+           "KXUST", "KXTNOTE", "KX10YR", "KX30YR", "KXALBUMEQUIV")   # yields and album sales: no edge
 
 # "Touch" markets: YES if the price hits a level at ANY point in a period (monthly/yearly
 # max or min). Touching is roughly twice as likely as ending past the level, and the crowd
