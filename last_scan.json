@@ -1,0 +1,23 @@
+{
+  "time": "2026-12-01T00:17:32+00:00",
+  "filters": {
+    "scanned": 2,
+    "parlay": 0,
+    "no_quotes": 0,
+    "wide_spread": 0,
+    "not_longshot": 1,
+    "low_volume": 0,
+    "low_return": 0,
+    "already_happened": 0,
+    "passed": 0,
+    "news_release_ahead": 1
+  },
+  "top_candidates": [],
+  "sample_market_fields": {
+    "close_time": "2026-12-02T06:17:32.807699+00:00",
+    "ticker": "KXINX-26DEC04H1600-B6000",
+    "volume_24h": 5000,
+    "yes_ask": 11,
+    "yes_bid": 9
+  }
+}

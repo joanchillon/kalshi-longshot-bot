@@ -377,8 +377,17 @@ def find_candidates(k, st=None, blocked=frozenset()):
              "not_longshot": 0, "low_volume": 0, "low_return": 0, "already_happened": 0,
              "passed": 0}
     sample = None
+    news_times = []                        # when CPI, Fed, jobs numbers come out
     for m in k.paged("/markets", "markets", params):
         stats["scanned"] += 1
+        if m["ticker"].startswith(rules.BIG_NEWS):
+            for key in ("expected_expiration_time", "close_time"):
+                if m.get(key):
+                    try:
+                        news_times.append(parse_ts(m[key]))
+                        break
+                    except ValueError:
+                        pass
         if sample is None:
             sample = {key: m.get(key) for key in sorted(m) if "price" in key or "bid" in key
                       or "ask" in key or "volume" in key or key in ("ticker", "close_time")}
@@ -451,7 +460,18 @@ def find_candidates(k, st=None, blocked=frozenset()):
                     "game": game_key(t, m.get("event_ticker")),
                     "series": series_of(t), "price": price, "net": net, "fee_rate": rate,
                     "clv": clv_info,
-                    "days": days, "score": score, "title": m.get("title", "")})
+                    "days": days, "score": score, "title": m.get("title", ""),
+                    "mtype": edges.last_mtype(t, st), "ends": min(ends)})
+    # stock and crypto bets that would still be open when big news drops: skip
+    kept = []
+    for c in out:
+        if c["mtype"] in rules.NEWS_SENSITIVE and any(
+                t0 < n <= c["ends"] + dt.timedelta(hours=1) for n in news_times):
+            stats["news_release_ahead"] = stats.get("news_release_ahead", 0) + 1
+            stats["passed"] -= 1
+            continue
+        kept.append(c)
+    out = kept
     out.sort(key=lambda c: c["score"], reverse=True)
     report = {"time": now().isoformat(timespec="seconds"), "filters": stats,
               "top_candidates": [{k2: c[k2] for k2 in ("ticker", "price", "net", "days", "title")}

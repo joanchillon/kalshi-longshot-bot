@@ -37,6 +37,9 @@ PUBLISHED_WEEKLY = ("KXAAAGASW", "KXAAAGASM", "KXDIESELW", "KXTSAW", "KXTSA")
 ECON_RELEASES = ("KXCPI", "KXCORECPI", "KXFED", "KXFEDDECISION", "KXRATECUT", "KXPAYROLLS",
                  "KXNONFARM", "KXUNRATE", "KXUNEMPLOY", "KXJOBLESS", "KXGDP", "KXPCE",
                  "KXPPI", "KXJOLTS", "KXRETAIL", "KXISM", "KXADP")
+# the releases that move stocks and crypto hard; day traders sit these out
+BIG_NEWS = ("KXCPI", "KXCORECPI", "KXFED", "KXFEDDECISION", "KXPAYROLLS", "KXNONFARM", "KXPCE")
+NEWS_SENSITIVE = ("financial", "crypto")
 CRYPTO = ("KXBTC", "KXETH", "KXSOL", "KXXRP", "KXDOGE", "KXWTI", "KXBRENT", "KXGOLD",
           "KXSILVER", "KXNATGAS", "KXCOPPER")
 SKIP_CATEGORIES = {"politics", "mentions", "elections", "companies"}

@@ -717,6 +717,13 @@ def poly_check(m, yes_mid, state, search=None):
 
 
 # ---------------------------------------------------------------- entry point
+def last_mtype(ticker, state):
+    """Market type of a ticker using the cached Kalshi category."""
+    series = ticker.split("-")[0]
+    cat = (state.get("series_cat", {}).get(series) or {}).get("c", "")
+    return rules.classify(series, cat)
+
+
 def series_category(series, state, fetch):
     """Kalshi's own category (e.g. Sports, Politics) and fee type for a series,
     cached for a week. `fetch` returns the series object (or just a category)."""
