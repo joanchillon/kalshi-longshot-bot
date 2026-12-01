@@ -888,6 +888,11 @@ def poly_check(m, yes_mid, state, search=None):
 
 
 # ---------------------------------------------------------------- entry point
+def subcats_group(series):
+    import subcats
+    return subcats.label(series, "financial")[0]
+
+
 def last_mtype(ticker, state):
     """Market type of a ticker using the cached Kalshi category."""
     series = ticker.split("-")[0]
@@ -972,6 +977,18 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
     # (the Deribit crypto model was dropped: over a year the 251 bets it blocked won +3.4%)
     if series.startswith(rules.DROPPED):
         return False, "dropped_after_backtest"
+    # patterns from the 1 year backtest, each with a reason it should last:
+    if mtype == "crypto" and yes_mid < 8:
+        # crypto and commodities swing hard, so their cheapest tails do hit (5-7c: -2.0% / -0.7%,
+        # while 8-10c made +6.2% / +4.3%)
+        return False, "volatile_too_cheap"
+    if series.startswith(("KXAAAGAS", "KXGAS")) and today is not None and today.weekday() in (1, 2, 3):
+        # pump prices move midweek and sit still on weekends: Tue-Thu -0.4%, Fri +8.2%, weekend +7.4%
+        return False, "gas_midweek"
+    if mtype == "financial" and subcats_group(series) == "Stocks" and ticker_date and today \
+            and (ticker_date - today).days >= 1:
+        # stocks overnight can gap on news: 1 day ahead -5.2% (both halves), same day +2.6%
+        return False, "stocks_not_same_day"
     if rules.is_touch(series, mtype):
         return False, "touch_market"
     if mtype == "crypto" and not m.get("ticker", "").rsplit("-", 1)[-1].startswith("T"):
