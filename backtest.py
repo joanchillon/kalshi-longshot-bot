@@ -25,6 +25,10 @@ TO_DAYS = int(os.environ.get("BT_TO", "0"))
 PART = os.environ.get("BT_PART", "")
 MAX_MINUTES = float(os.environ.get("BT_MAX_MINUTES", "0"))   # stop and save before GitHub's time limit
 STARTED = time.time()
+# BT_ALL=1: test every category, even ones the live bot skips (politics, entertainment, ...)
+ALL = os.environ.get("BT_ALL") == "1"
+PER_CAT = int(os.environ.get("BT_PER_CAT", "2500"))
+DEFAULT_RULE = {"yes": (6, 20), "cutoff_h": 4, "max_days": 7}
 MAX_MARKETS = int(os.environ.get("BT_MAX_MARKETS", "200000"))
 MAX_SPORTS = int(os.environ.get("BT_MAX_SPORTS", "100000"))
 THREADS = int(os.environ.get("BT_THREADS", "12"))
@@ -443,7 +447,21 @@ def main():
         print(len(keep), "series in this job", flush=True)
         return keep
 
+    def listing_all():
+        allseries = get("/series", {}).get("series", [])
+        for o in allseries:
+            SERIES[o.get("ticker", "")] = (str(o.get("category") or ""), str(o.get("fee_type") or ""))
+        n = int(os.environ.get("BT_PARTS", "8"))
+        for m in paged("/markets", "markets", params, 3000000):
+            ser = kb.series_of(m["ticker"])
+            if PART != "" and int(hashlib.md5(ser.encode()).hexdigest(), 16) % n != int(PART):
+                continue
+            yield m
+
     def listing():
+        if ALL:
+            yield from listing_all()
+            return
         # recent markets live under /markets, older ones were moved to /historical/markets
         for ser in our_series():
             for path, prm in (("/markets", {"series_ticker": ser, "status": "settled", "limit": 1000,
@@ -500,6 +518,8 @@ def main():
         series = kb.series_of(m["ticker"])
         cat, fee_type = series_info(series)
         mtype = rules.classify(series, cat)
+        if ALL and rules.TYPES.get(mtype) is None:
+            rules.TYPES[mtype] = DEFAULT_RULE      # test what the live bot skips
         rule = rules.TYPES.get(mtype)
         if rule is None:
             stats["type_" + mtype] = stats.get("type_" + mtype, 0) + 1
@@ -514,11 +534,18 @@ def main():
         if life_h <= rule["cutoff_h"]:
             stats["too_short_lived"] = stats.get("too_short_lived", 0) + 1   # e.g. hourly crypto
             continue
-        if mtype == "sports" and series not in edges.GAME_SERIES:
+        if mtype == "sports" and series not in edges.GAME_SERIES and not ALL:
             stats["sports_no_odds_check"] = stats.get("sports_no_odds_check", 0) + 1  # live bot skips these
             continue
         todo.append((m, mtype, series))
     random.seed(7)
+    if ALL:                                       # even coverage: cap each Kalshi category
+        bycat = {}
+        for x in todo:
+            bycat.setdefault(SERIES.get(x[2], ("",))[0] or "?", []).append(x)
+        todo = []
+        for c, xs in bycat.items():
+            todo += random.sample(xs, min(len(xs), PER_CAT // max(1, int(os.environ.get("BT_PARTS", "8")))))
     sports = [x for x in todo if x[1] == "sports"]
     rest = [x for x in todo if x[1] != "sports"]
     if len(sports) > MAX_SPORTS:
@@ -549,6 +576,7 @@ def main():
         for i, (bet, why) in enumerate(pool.map(work, todo), 1):
             stats[why] = stats.get(why, 0) + 1
             if bet:
+                bet["cat"] = SERIES.get(bet["series"], ("",))[0]
                 bets.append(bet)
             if i % 2000 == 0:
                 save_cache()                     # keep progress even if the job is cut off
@@ -571,7 +599,7 @@ def main():
 
 
 FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "no_ask", "fee",
-          "taker_fee", "model", "result"]
+          "taker_fee", "model", "result", "cat"]
 
 
 def live_rule(b):
@@ -602,7 +630,8 @@ def combine(paths, title=None):
         seen_events.update({b["event"], key})
         kept.append(b)
     live = [b for b in kept if live_rule(b)]
-    with open(os.path.join(OUT, "backtest_bets.csv"), "w", newline="") as f:
+    suffix = "_all" if ALL else ""
+    with open(os.path.join(OUT, f"backtest_bets{suffix}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS + ["live"])
         w.writeheader()
         for b in kept:
@@ -629,7 +658,7 @@ def combine(paths, title=None):
           summarize([b for b in crypto if b["model"] == "veto"], "Crypto bets the model blocked"),
           summarize([b for b in kept if b["type"] == "financial" and b["model"] == "veto"], "Stock bets the model blocked"),
           "\n### Filter counts\n", "```", json.dumps(stats, indent=1), "```"]
-    with open(os.path.join(OUT, "backtest.md"), "w") as f:
+    with open(os.path.join(OUT, f"backtest{suffix}.md"), "w") as f:
         f.write("\n".join(md) + "\n")
     print("\n".join(md))
 
