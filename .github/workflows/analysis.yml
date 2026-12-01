@@ -1,0 +1,32 @@
+name: World analysis
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests cryptography
+      - name: Join bets with real-world data
+        env:
+          BOT_DATA_DIR: /tmp/btdata
+        run: mkdir -p /tmp/btdata && python analyze_world.py
+      - name: Save
+        run: |
+          cp data/world_analysis.md /tmp/wa.md
+          git config user.name "kalshi-bot"
+          git config user.email "kalshi-bot@users.noreply.github.com"
+          git fetch -q origin main && git reset -q --hard origin/main
+          cp /tmp/wa.md data/world_analysis.md
+          git add data/world_analysis.md
+          git commit -m "World analysis" || exit 0
+          git push -q
