@@ -139,7 +139,7 @@ check("sports starts at the floor", abs(edges.bet_fraction("sports", 90) - edges
 bad = {"sports": [60, -6.0]}           # lost 10c per bet on 60 bets
 check("losing type drops to floor", abs(edges.bet_fraction("sports", 90, bad) - edges.SIZE_MIN) < 1e-9)
 good = {"other": [100, 5.0]}
-check("proven edge sizes up", edges.bet_fraction("other", 85, good) > edges.bet_fraction("other", 85))
+check("flat sizing ignores track record", edges.bet_fraction("other", 85, good) == edges.bet_fraction("other", 85))
 with tempfile.TemporaryDirectory() as d:
     path = os.path.join(d, "s.csv")
     with open(path, "w", newline="") as f:
