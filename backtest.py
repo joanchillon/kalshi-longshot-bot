@@ -453,6 +453,20 @@ def replay(m, mtype, series, fee_rate):
                 **{f"stop{lvl}": stops.get(lvl, "") for lvl in STOP_LEVELS},
                 **{f"tp{lvl}_h": tps.get(lvl, "") for lvl in TP_LEVELS}, "band": band or "",
                 "fill_h": fill_h, "spread": ya - yb}
+        # timeline around the entry: YES before (hours ago) and after (hours later), volume
+        def back(h):
+            j = len(mids) - 1 - h
+            return mids[j] if 0 <= j < len(mids) and mids[j] is not None else ""
+        later = []
+        for c2 in candles[i + 1:i + 13]:
+            b2, a2 = ohlc(c2, "yes_bid"), ohlc(c2, "yes_ask")
+            later.append((b2 + a2) / 2 if b2 and a2 else None)
+        def fwd(h):
+            return later[h - 1] if len(later) >= h and later[h - 1] is not None else ""
+        rec.update({f"mid_m{h}h": back(h) for h in (1, 3, 6, 12)})
+        rec.update({f"mid_p{h}h": fwd(h) for h in (1, 3, 6, 12)})
+        rec.update({"vol_1h": int(vols[-1] if vols else 0), "vol_6h": int(sum(vols[-6:])),
+                    "vol_prev_6h": int(sum(vols[-12:-6]))})
         if TRADES:
             t0 = when.timestamp()
             rec.update(trade_fills(m["ticker"], t0, min(t0 + 24 * 3600, end.timestamp()), price))
@@ -676,7 +690,9 @@ FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "
           "taker_fee", "model", "result", "cat", "vol24", "vol_total", "mid_24h_ago", "mid_first",
           "hours_left", "life_frac", "event_markets", "peak_yes"] + [f"stop{l}" for l in (15, 20, 25, 30, 40, 50, 60)] \
          + [f"tp{l}_h" for l in (97, 98, 99)] + ["band", "fill_h", "spread", "n_trades"] + [f"f{d}_{k}" for d in (0, 1, 2) for k in ("touch", "through")] \
-         + [f"pre_{a}_{h}h" for h in (1, 6) for a in ("yes", "no", "yes_trades", "big_yes")]
+         + [f"pre_{a}_{h}h" for h in (1, 6) for a in ("yes", "no", "yes_trades", "big_yes")] \
+         + [f"mid_m{h}h" for h in (1, 3, 6, 12)] + [f"mid_p{h}h" for h in (1, 3, 6, 12)] \
+         + ["vol_1h", "vol_6h", "vol_prev_6h"]
 STOP_LEVELS = (15, 20, 25, 30, 40, 50, 60)
 
 
