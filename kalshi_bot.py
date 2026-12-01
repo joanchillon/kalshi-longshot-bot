@@ -58,6 +58,7 @@ RISK_PER_BET = 0.06                # 6% of equity per market (about $3 on $49)
 CASH_RESERVE = 0.10                # always keep 10% uninvested
 MAX_NEW_ORDERS_PER_RUN = 5
 MAX_PER_SERIES = 2
+MAX_PER_CITY = 2          # weather misses cluster by city and day: highs and lows share a station
 MAX_PER_CATEGORY = 6               # about 40% of a full book of ~15 bets
 DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
 DAILY_LOSS_LIMIT = 0.15            # no new bets for the rest of the day after losing 15% today
@@ -703,10 +704,14 @@ def run_once(k):
     held_tickers = {p["ticker"] for p in positions} | {o["ticker"] for o in resting}
     held_events = set()
     series_count = {}
+    city_count = {}
     for t in held_tickers:
         held_events.add(t.rsplit("-", 1)[0])
         held_events.add(game_key(t))
         series_count[series_of(t)] = series_count.get(series_of(t), 0) + 1
+        city = edges.city_of(series_of(t))
+        if city:
+            city_count[city] = city_count.get(city, 0) + 1
 
     def cat_of(ticker):
         hit = st.get("series_cat", {}).get(series_of(ticker))
@@ -739,6 +744,9 @@ def run_once(k):
             continue
         if series_count.get(c["series"], 0) >= MAX_PER_SERIES:
             continue
+        city = edges.city_of(c["series"])
+        if city and city_count.get(city, 0) >= MAX_PER_CITY:
+            continue                             # same weather station already carries 2 bets
         cat = cat_of(c["ticker"])
         if cat_count.get(cat, 0) >= MAX_PER_CATEGORY:
             continue                     # too much riding on one category
@@ -793,6 +801,8 @@ def run_once(k):
         held_events.add(c["game"])
         held_tickers.add(c["ticker"])
         series_count[c["series"]] = series_count.get(c["series"], 0) + 1
+        if city:
+            city_count[city] = city_count.get(city, 0) + 1
         cat_count[cat] = cat_count.get(cat, 0) + 1
         placed += 1
 

@@ -548,7 +548,10 @@ def calibrate(series, state, kget, get=None):
             if len(hours) >= 20:
                 errs.append(act - max(hours))
         if len(errs) >= CAL_MIN_DAYS:
-            result[name] = round(sum(errs) / len(errs), 2)
+            mean_err = sum(errs) / len(errs)
+            result[name] = round(mean_err, 2)
+            # the station's own forecast miss size, measured (not assumed)
+            result[name + "_sd"] = round((sum((e - mean_err) ** 2 for e in errs) / (len(errs) - 1)) ** 0.5, 2)
             result["n"] = max(result["n"], len(errs))
     cal[series] = result
     return result
@@ -792,7 +795,10 @@ def weather_check(m, series, yes_mid, ticker_date, today):
     for name, members in highs.items():
         if len(members) >= 10:
             shift = cal.get(name, 0.0)               # learned station bias for this model
-            probs.append(ensemble_prob(m, [x + shift for x in members], whole_c=whole_c))
+            sd = cal.get(name + "_sd")
+            # measured miss size for this station, wider further out; never tighter than 1.5F
+            sig = max(1.5, sd * {0: 0.8, 1: 1.0, 2: 1.3}[ahead]) if sd else 1.5
+            probs.append(ensemble_prob(m, [x + shift for x in members], sigma=sig, whole_c=whole_c))
     probs = [p for p in probs if p is not None]
     if not probs:
         return True, "weather_no_veto_data"
