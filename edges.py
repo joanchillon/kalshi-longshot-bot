@@ -117,7 +117,9 @@ def blocked_series(settlements_path, series_cat=None):
 # PRIOR_WEIGHT is how many bets the guess counts for.
 # starting guesses from the 1 year backtest (profit per $1 at our own price)
 PRIOR_EDGE = {"weather": 0.011, "financial": 0.005, "published": 0.025, "published_wk": 0.0,
-              "sports": 0.0, "crypto": 0.025, "other": 0.0}
+              "sports": 0.0, "crypto": 0.025, "other": 0.0,
+              # new categories start cautious: their samples are small and from one season
+              "elections": 0.015, "culture": 0.01, "tech": 0.01}
 PRIOR_WEIGHT = 60
 SIZE_MIN, SIZE_MAX = 0.02, 0.08          # share of equity per bet, floor and cap
 

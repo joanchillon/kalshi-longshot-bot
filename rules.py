@@ -26,6 +26,12 @@ TYPES = {
     "sports":       None,     # dropped: no edge in backtest or research (sportsbooks price games well)
     "crypto":       {"yes": (6, 20), "cutoff_h": 1, "max_days": 3},
     "other":        None,
+    # added from the 120 day all-category backtest (Nov 2026):
+    "elections":    {"yes": (6, 20), "cutoff_h": 6, "max_days": 7},    # 161 bets, NO won 98%, +11.5%
+    "culture":      {"yes": (6, 20), "cutoff_h": 6, "max_days": 7},    # entertainment: 107 bets, +3.6%
+    "tech":         {"yes": (6, 20), "cutoff_h": 6, "max_days": 7},    # science & tech: 44 bets, +6.5%
+    "politics":     None,     # non-election politics: -3.0% (6-10c -0.6%, 11-20c -5.7%)
+    "mentions":     None,     # -0.6%, and resolution disputes are common
     "econ_release": None,     # skip
     "skip":         None,     # skip
 }
@@ -59,7 +65,7 @@ BIG_NEWS = ("KXCPI", "KXCORECPI", "KXFED", "KXFEDDECISION", "KXPAYROLLS", "KXNON
 NEWS_SENSITIVE = ("financial", "crypto")
 CRYPTO = ("KXBTC", "KXETH", "KXSOL", "KXXRP", "KXDOGE", "KXWTI", "KXBRENT", "KXGOLD",
           "KXSILVER", "KXNATGAS", "KXCOPPER")
-SKIP_CATEGORIES = {"politics", "mentions", "elections", "companies"}
+SKIP_CATEGORIES = {"companies"}
 # single company numbers (point of sale growth, sales, deliveries): insiders can know early
 COMPANY_SERIES_HINTS = ("POS", "SALES", "DELIVERIES", "EARNINGS", "REVENUE")
 
@@ -86,6 +92,16 @@ def classify(series, category=""):
         return "sports"
     if c in SKIP_CATEGORIES:
         return "skip"
+    if c == "elections":
+        return "elections"
+    if c == "politics":
+        return "politics"
+    if c == "mentions" or "MENTION" in s:
+        return "mentions"
+    if c == "entertainment":
+        return "culture"
+    if c in ("science and technology", "technology", "tech & science"):
+        return "tech"
     if c == "economics":
         return "econ_release"                             # unlisted economics: treat as a release
     return "other"

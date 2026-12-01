@@ -22,8 +22,9 @@ cases = {
     ("KXJOBLESSCLAIMS", ""): "econ_release", ("KXNEWECON", "Economics"): "econ_release",
     ("KXNFLGAME", "Sports"): "sports", ("KXDFBPOKALADVANCE", "Sports"): "sports",
     ("KXBTCD", ""): "crypto", ("KXWTI", ""): "crypto", ("KXBTC15M", ""): "skip",
-    ("KXSOMETHING", "Politics"): "skip", ("KXSOMETHING", "Mentions"): "skip",
-    ("KXOSCARS", "Entertainment"): "other",
+    ("KXSOMETHING", "Politics"): "politics", ("KXSOMETHING", "Mentions"): "mentions",
+    ("KXOSCARS", "Entertainment"): "culture", ("KXHOUSERACE", "Elections"): "elections",
+    ("KXGPT", "Science and Technology"): "tech",
     ("KXREDBULLPOS", "Financials"): "skip", ("KXC4POS", "Financials"): "skip",
     ("KXTESLADELIVERIES", "Companies"): "skip",
 }
@@ -32,6 +33,8 @@ for (series, cat), want in cases.items():
     assert got == want, (series, cat, got, want)
 
 assert rules.allows("econ_release", 10) == (False, "type_econ_release_skipped")
+assert rules.allows("politics", 10)[0] is False and rules.allows("mentions", 10)[0] is False
+assert rules.allows("elections", 10, hours_left=24, days_left=2)[0] is True
 assert rules.allows("financial", 5)[1] == "type_financial_price"          # 5c too cheap for financial
 assert rules.allows("weather", 5) == (True, "ok")                        # but fine for weather
 assert rules.allows("financial", 10, hours_left=1.5)[1] == "type_financial_too_close_to_end"
