@@ -151,7 +151,9 @@ def write_alerts(rows):
     headline = next(ALERT_ACTIONS.get(a, "Repeated order errors") for a in found
                     if a != "self_start")
     with open(ALERT_FILE, "a") as f:          # append: fee alerts come after the log alerts
-        f.write(headline + "\n" + "\n".join(lines) + "\n")
+        f.write(headline + "\n" + "\n".join(lines) + "\n\n"
+                "[Open the dashboard](https://docs.google.com/spreadsheets/d/"
+                "1ppWXMCZufVL0BE4gPo-19POPrw5xgJvzltj7lSy3Slc/edit#gid=0)\n")
 
 
 def wake():

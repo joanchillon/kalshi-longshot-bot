@@ -143,6 +143,8 @@ def clv_line(rows):
 EXPECTED = {"weather": (95.9, 0.6), "politics": (94.5, 7.1), "elections": (91.7, 5.1),
             "culture": (94.1, 1.9), "financial": (91.2, 6.3)}
 JUDGE_FROM = "2026-12-01T16:00"          # when the current rules went live
+# the owner's Google Sheet (only opens for accounts it is shared with)
+SHEET_URL = "https://docs.google.com/spreadsheets/d/1ppWXMCZufVL0BE4gPo-19POPrw5xgJvzltj7lSy3Slc/edit#gid=0"
 
 
 def expected_table(rows):
@@ -233,6 +235,9 @@ def main():
         if line:
             body.append(line)
     body += expected_table(rows)
+    body.append("")
+    body.append(f"**[Open the dashboard]({SHEET_URL})** (balance, profit and charts) · "
+                f"[every bet]({SHEET_URL.replace('gid=0', 'gid=900100')})")
     owner = os.environ.get("REPORT_MENTION", "")
     if owner:
         body.append(f"\n@{owner}")
