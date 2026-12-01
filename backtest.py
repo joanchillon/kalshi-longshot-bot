@@ -385,6 +385,17 @@ def replay(m, mtype, series, fee_rate):
         elif models.stock_symbols(series):
             p = stock_model_prob(m, series, when, hours_left)
             model = "none" if p is None else ("ok" if p * 100 <= mid - 3 else "veto")
+        # what happened after we bought: for each stop level, the NO price we could have sold at
+        stops = {}
+        peak = mid
+        for c2 in candles[i + 1:]:
+            b2, a2 = ohlc(c2, "yes_bid"), ohlc(c2, "yes_ask")
+            if not b2 or not a2:
+                continue
+            peak = max(peak, (b2 + a2) / 2)
+            for lvl in STOP_LEVELS:
+                if lvl not in stops and b2 >= lvl:
+                    stops[lvl] = max(0, 100 - a2)
         return {"ticker": m["ticker"], "event": m.get("event_ticker", ""), "series": series,
                 "type": mtype, "entry": when.isoformat(timespec="minutes"), "yes_mid": mid,
                 "no_price": price, "no_ask": no_ask, "fee": fee,
@@ -397,7 +408,8 @@ def replay(m, mtype, series, fee_rate):
                 "hours_left": round(hours_left, 1),
                 "life_frac": round(max(0.0, min(1.0, (when - kb.parse_ts(m.get("open_time") or m["close_time"]))
                                                 .total_seconds() / max(1, (close - kb.parse_ts(m.get("open_time") or m["close_time"])).total_seconds()))), 3),
-                "event_markets": ""}, "bet"
+                "event_markets": "", "peak_yes": peak,
+                **{f"stop{lvl}": stops.get(lvl, "") for lvl in STOP_LEVELS}}, "bet"
     return None, "never_qualified"
 
 
@@ -609,7 +621,8 @@ def main():
 
 FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "no_ask", "fee",
           "taker_fee", "model", "result", "cat", "vol24", "vol_total", "mid_24h_ago", "mid_first",
-          "hours_left", "life_frac", "event_markets"]
+          "hours_left", "life_frac", "event_markets", "peak_yes"] + [f"stop{l}" for l in (15, 20, 25, 30, 40, 50, 60)]
+STOP_LEVELS = (15, 20, 25, 30, 40, 50, 60)
 
 
 def live_rule(b):
