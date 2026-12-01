@@ -1,103 +1,103 @@
 {
-  "time": "2026-12-01T04:21:50+00:00",
+  "time": "2026-12-01T04:52:26+00:00",
   "filters": {
-    "scanned": 41004,
+    "scanned": 39434,
     "parlay": 0,
-    "no_quotes": 12778,
-    "wide_spread": 15345,
-    "not_longshot": 7919,
-    "low_volume": 1371,
+    "no_quotes": 11967,
+    "wide_spread": 15425,
+    "not_longshot": 7151,
+    "low_volume": 1339,
     "low_return": 0,
     "already_happened": 3286,
-    "passed": 13,
-    "maker_fee_series": 58,
+    "passed": 11,
+    "maker_fee_series": 60,
     "recent_move": 21,
     "type_sports_too_far_ahead": 3,
     "type_skip_skipped": 22,
-    "type_financial_too_far_ahead": 3,
-    "sports_unverifiable": 78,
-    "type_other_skipped": 8,
+    "type_financial_too_far_ahead": 5,
+    "sports_unverifiable": 64,
+    "type_other_skipped": 7,
     "type_published_wk_price": 1,
-    "type_sports_price": 11,
+    "type_sports_price": 9,
     "type_financial_price": 1,
-    "type_crypto_too_far_ahead": 17,
+    "type_crypto_too_far_ahead": 16,
     "type_crypto_price": 7,
     "type_econ_release_skipped": 3,
-    "type_sports_too_close_to_end": 37,
-    "type_weather_price": 7,
+    "type_sports_too_close_to_end": 13,
+    "type_weather_price": 9,
     "weather_forecast_veto": 6,
-    "crypto_model_veto": 9
+    "crypto_model_veto": 8
   },
   "top_candidates": [
     {
       "ticker": "KXWTI-26DEC0114-T84.99",
-      "price": 82,
-      "net": 0.21951219512195122,
-      "days": 0.6308963626620371,
-      "title": "Will the WTI crude oil settlement price be above 84.99 USD/Bbl on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXHYPED-26DEC0117-T70.9999",
       "price": 81,
       "net": 0.2345679012345679,
-      "days": 0.7350630293287037,
-      "title": "HYPE price on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXXRPD-26DEC0117-T0.9799",
-      "price": 83,
-      "net": 0.20481927710843373,
-      "days": 0.7350630293287037,
-      "title": "Ripple price at Dec 1, 2026 at 5pm EST?"
+      "days": 0.6095546683217593,
+      "title": "Will the WTI crude oil settlement price be above 84.99 USD/Bbl on Dec 1, 2026?"
     },
     {
       "ticker": "KXWTI-26DEC0114-T85.49",
       "price": 88,
       "net": 0.13636363636363635,
-      "days": 0.6308963626620371,
+      "days": 0.6095546683217593,
       "title": "Will the WTI crude oil settlement price be above 85.49 USD/Bbl on Dec 1, 2026?"
+    },
+    {
+      "ticker": "KXGOLDD-26DEC0117-T3706",
+      "price": 93,
+      "net": 0.07526881720430108,
+      "days": 0.7137213349884259,
+      "title": "Will the gold close price be above 3706 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
     },
     {
       "ticker": "KXHIGHTATL-26DEC01-T63",
       "price": 92,
       "net": 0.08695652173913043,
-      "days": 1.068396362662037,
+      "days": 1.0470546683217592,
       "title": "Will the maximum temperature be >63\u00b0 on Dec 1, 2026?"
     },
     {
       "ticker": "KXHIGHDEN-26DEC01-T61",
       "price": 92,
       "net": 0.08695652173913043,
-      "days": 1.1517296959953702,
+      "days": 1.1303880016550925,
       "title": "Will the maximum temperature be >61\u00b0 on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXAAAGASW-26DEC07-3.4600",
-      "price": 80,
-      "net": 0.25,
-      "days": 6.026035251550926,
-      "title": "Will average **gas prices** be above $3.4600?"
     },
     {
       "ticker": "KXDIESELW-26DEC07-T5.52",
       "price": 86,
       "net": 0.16279069767441862,
-      "days": 6.026035251550926,
+      "days": 6.004693557210648,
       "title": "Will Diesel Price on December 7, 2026 be above $5.52?"
     },
     {
       "ticker": "KXBEERARRAY-26DEC03-T88",
       "price": 94,
       "net": 0.06382978723404255,
-      "days": 2.026035251550926,
+      "days": 2.0046935572106483,
       "title": "Will Light beer point of sale spend array index for November 2026 be above 88?"
     },
     {
       "ticker": "KXDIESELW-26DEC07-T5.54",
-      "price": 88,
-      "net": 0.13636363636363635,
-      "days": 6.026035251550926,
+      "price": 87,
+      "net": 0.14942528735632185,
+      "days": 6.004693557210648,
       "title": "Will Diesel Price on December 7, 2026 be above $5.54?"
+    },
+    {
+      "ticker": "KXAAAGASW-26DEC07-3.4800",
+      "price": 92,
+      "net": 0.08695652173913043,
+      "days": 6.004693557210648,
+      "title": "Will average **gas prices** be above $3.4800?"
+    },
+    {
+      "ticker": "KXDIESELW-26DEC07-T5.56",
+      "price": 91,
+      "net": 0.0989010989010989,
+      "days": 6.004693557210648,
+      "title": "Will Diesel Price on December 7, 2026 be above $5.56?"
     }
   ],
   "sample_market_fields": {
