@@ -370,6 +370,37 @@ def cancel_stale(k, resting):
 
 
 GUARD_MOVE_C = 2        # pull a resting order once YES has risen this much since we posted it
+ROSE_SINCE_OPEN_C = 3   # skip markets whose YES is more than this above its first hour's price
+
+
+def opening_mid(k, m, st):
+    """YES mid in the market's first hour of trading (cached per ticker)."""
+    t = m.get("ticker", "")
+    cache = st.setdefault("open_mid", {})
+    if t in cache:
+        return cache[t]
+    try:
+        o = parse_ts(m["open_time"])
+    except (KeyError, ValueError):
+        return None
+    try:
+        cs = k.req("GET", f"/series/{series_of(t)}/markets/{t}/candlesticks",
+                   params={"start_ts": int(o.timestamp()), "end_ts": int(o.timestamp()) + 6 * 3600,
+                           "period_interval": 60}).get("candlesticks", [])
+    except Exception:
+        return None
+    val = None
+    for c in cs:
+        b, a = c.get("yes_bid") or {}, c.get("yes_ask") or {}
+        yb, ya = cents(b, "close") if b else None, cents(a, "close") if a else None
+        if yb and ya and ya > yb:
+            val = (yb + ya) / 2
+            break
+    cache[t] = val
+    if len(cache) > 3000:
+        for old in list(cache)[:-3000]:
+            cache.pop(old, None)
+    return val
 
 
 def guard(k):
@@ -489,6 +520,12 @@ def find_candidates(k, st=None, blocked=frozenset()):
                                  hours_left=hours_left, days_left=days_left)
         if not ok:
             stats[reason] = stats.get(reason, 0) + 1
+            continue
+        # Losses have this in common: YES climbed from where the market opened to our price
+        # (1,300 such bets were priced about right: no edge). Skip markets that rose to us.
+        first = opening_mid(k, m, st)
+        if first is not None and yes_mid - first > ROSE_SINCE_OPEN_C:
+            stats["rose_since_open"] = stats.get("rose_since_open", 0) + 1
             continue
         # now that the series' real fee type is known, redo the profit math with it
         rate = edges.maker_fee_rate(series_of(t), st)
