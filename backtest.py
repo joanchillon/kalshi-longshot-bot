@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 
 import kalshi_bot as kb
-import models, rules
+import edges, models, rules
 
 BASE = "https://api.elections.kalshi.com/trade-api/v2"
 DAYS = int(os.environ.get("BT_DAYS", "30"))
@@ -263,6 +263,9 @@ def main():
             life_h = 999
         if life_h <= rule["cutoff_h"]:
             stats["too_short_lived"] = stats.get("too_short_lived", 0) + 1   # e.g. hourly crypto
+            continue
+        if mtype == "sports" and series not in edges.GAME_SERIES:
+            stats["sports_no_odds_check"] = stats.get("sports_no_odds_check", 0) + 1  # live bot skips these
             continue
         todo.append((m, mtype, series))
     random.seed(7)

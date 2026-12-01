@@ -37,7 +37,7 @@ assert rules.allows("weather", 5) == (True, "ok")                        # but f
 assert rules.allows("financial", 10, hours_left=1.5)[1] == "type_financial_too_close_to_end"
 assert rules.allows("financial", 10, hours_left=2.5) == (True, "ok")
 assert rules.allows("crypto", 10, hours_left=1.2) == (True, "ok")
-assert rules.allows("other", 10, hours_left=3)[1] == "type_other_too_close_to_end"
+assert rules.allows("other", 10)[1] == "type_other_skipped"     # lost in the backtest
 assert rules.allows("published_wk", 10, hours_left=10)[1] == "type_published_wk_too_close_to_end"
 assert rules.allows("financial", 10, hours_left=30, days_left=4)[1] == "type_financial_too_far_ahead"
 

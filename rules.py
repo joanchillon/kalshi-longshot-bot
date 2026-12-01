@@ -25,7 +25,7 @@ TYPES = {
     "published_wk": {"yes": (6, 20), "cutoff_h": 12, "max_days": 8},
     "sports":       {"yes": (6, 20), "cutoff_h": 4, "max_days": 7},
     "crypto":       {"yes": (6, 20), "cutoff_h": 1, "max_days": 3},
-    "other":        {"yes": (6, 20), "cutoff_h": 4, "max_days": 7},
+    "other":        None,
     "econ_release": None,     # skip
     "skip":         None,     # skip
 }

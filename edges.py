@@ -782,6 +782,8 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
         if "CAT:" + category in blocked:
             return False, "auto_blocked_category"
     mtype = rules.classify(series, category)
+    if mtype == "other" and is_sports(series):
+        mtype = "sports"                 # category lookup failed but it's clearly a game
     if "TYPE:" + mtype in blocked:
         return False, f"auto_blocked_type_{mtype}"
     ok, why = rules.allows(mtype, yes_mid, hours_left, days_left)

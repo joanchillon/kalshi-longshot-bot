@@ -77,7 +77,8 @@ assert edges.check({"ticker": "KXRAINNYC-30DEC-5", "title": "x"}, 10, None, toda
 
 # --- sports without key: old behaviour
 edges.ODDS_API_KEY = ""
-assert edges.check({"ticker": "KXNFLTD-30DEC03KCLAR-X", "title": "X: 2+ TDs"}, 10, None, today, {}, set()) == (True, "sports_unchecked")
+assert edges.check({"ticker": "KXNFLTD-30DEC03KCLAR-X", "title": "X: 2+ TDs"}, 10, None, today, {}, set(),
+                   fetch_category=lambda s: {"category": "Sports", "fee_type": "quadratic"}) == (True, "sports_unchecked")
 
 # --- sports with key: books say Rams 12%, Kalshi YES 10 -> fair, skip; YES 18 (6c above, needs 5) -> bet NO
 edges.ODDS_API_KEY = "test"
@@ -91,7 +92,8 @@ assert edges.check(m, 16, game_day, today, st, set()) == (False, "sports_fair_pr
 assert edges.check(m, 18, game_day, today, st, set()) == (True, "sports_ok")
 assert st["last_sports_match"]["team"] == "Los Angeles Rams"
 # props can't be checked against moneylines -> skipped when a key is set
-assert edges.check({"ticker": "KXNFLTD-30DEC03KCLAR-X", "title": "X: 2+ TDs"}, 10, None, today, st, set())[1] == "sports_unverifiable"
+assert edges.check({"ticker": "KXNFLTD-30DEC03KCLAR-X", "title": "X: 2+ TDs"}, 10, None, today, st, set(),
+                   fetch_category=lambda s: {"category": "Sports", "fee_type": "quadratic"})[1] == "sports_unverifiable"
 # stale odds -> skip
 st["odds_cache"]["americanfootball_nfl"]["t"] = time.time() - 8 * 3600
 edges.fetch_odds = lambda sport, state: state["odds_cache"][sport]["games"]   # no network
@@ -133,6 +135,9 @@ assert calls == ["KXECON"], calls
 def fake_poly(price_yes, question):
     return lambda q: {"events": [{"markets": [{"question": question, "active": True, "closed": False,
                                                "bestBid": price_yes - 0.01, "bestAsk": price_yes + 0.01}]}]}
+import rules
+_saved_other = rules.TYPES["other"]
+rules.TYPES["other"] = {"yes": (6, 20), "cutoff_h": 4, "max_days": 7}   # Polymarket veto checks only
 km = {"ticker": "KXCLAIMSX-30DEC03-195000",
       "title": "Will initial jobless claims be above 195,000 for the week ending Dec 3?"}
 same_q = "Will initial jobless claims be above 195k for the week ending December 3?"
@@ -186,4 +191,5 @@ assert w["Dog"] >= edges._devig_multiplicative(q)[1]
 for f in (edges._devig_multiplicative, edges._devig_additive, edges._devig_power, edges._devig_shin):
     assert abs(sum(f(q)) - 1) < 1e-6, f
 
+rules.TYPES["other"] = _saved_other
 print("All edge checks passed.")
