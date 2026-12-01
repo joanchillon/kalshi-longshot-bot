@@ -967,6 +967,11 @@ def poly_check(m, yes_mid, state, search=None):
 
 
 # ---------------------------------------------------------------- entry point
+def single_stock(series):
+    import subcats
+    return subcats.label(series, "financial")[1].startswith("Single stocks")
+
+
 def subcats_group(series):
     import subcats
     return subcats.label(series, "financial")[0]
@@ -1064,6 +1069,10 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
     if series.startswith(("KXAAAGAS", "KXGAS")) and today is not None and today.weekday() in (1, 2, 3):
         # pump prices move midweek and sit still on weekends: Tue-Thu -0.4%, Fri +8.2%, weekend +7.4%
         return False, "gas_midweek"
+    if mtype == "financial" and not single_stock(series):
+        # real trade tape: indexes -3.5%, currencies -2.3%, yields -5.8% once fills are real;
+        # single stocks +6.3% in both halves
+        return False, "financial_not_single_stock"
     if mtype == "financial" and subcats_group(series) == "Stocks" and ticker_date and today \
             and (ticker_date - today).days >= 1:
         # stocks overnight can gap on news: 1 day ahead -5.2% (both halves), same day +2.6%

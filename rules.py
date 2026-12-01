@@ -19,10 +19,10 @@ The numbers come from what other Kalshi bots measured (see README):
 TYPES = {
     #               YES range   stop new bets this many   longest
     #               (cents)     hours before it ends      bet (days)
-    "weather":      {"yes": (2, 8.5), "cutoff_h": 1, "max_days": 2},   # filled bets +0.6% (both halves)
+    "weather":      {"yes": (2, 8.5), "cutoff_h": 6, "max_days": 2},   # filled bets +0.6% (both halves)
     # Dec 2026 real trade tape test (120 days, only bets that would really have filled):
     # these lost money once fills were real, because informed YES buyers are the ones who fill us
-    "financial":    None,     # filled bets -2.5% (both halves negative)
+    "financial":    {"yes": (6, 20), "cutoff_h": 2, "max_days": 3},   # single stocks only (edges.py): filled +6.3%, both halves
     "published":    None,     # gas: filled bets -3.4% (both halves negative)
     "published_wk": None,     # too few bets, filled -1.5%
     "sports":       None,     # dropped: no edge in backtest or research (sportsbooks price games well)
@@ -30,7 +30,7 @@ TYPES = {
     "other":        None,
     # added from the 120 day all-category backtest (Nov 2026):
     "elections":    {"yes": (6, 20), "cutoff_h": 6, "max_days": 7},    # filled bets +5.1%
-    "culture":      None,     # filled bets -3.7%
+    "culture":      {"yes": (6, 8.5), "cutoff_h": 6, "max_days": 7},  # cheap tails only: filled +2.4%, both halves (9c+ lost)
     "tech":         None,     # filled bets -7.7%
     # non-election politics: short-dated loses (under 7 days: -1.6% to -22.7%), but 7-60 days out
     # won 96% (+11.4% at 7-21d, +7.6% at 21-60d, 97 bets): only bet it a week or more ahead
