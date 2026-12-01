@@ -240,26 +240,49 @@ def main():
     stats, bets, seen_events = {}, [], set()
     markets, seen = [], set()
 
+    def our_series():
+        """Series the live rules can bet on, split across the parallel jobs."""
+        allseries = get("/series", {}).get("series", [])
+        keep = []
+        for o in allseries:
+            tk = o.get("ticker", "")
+            cat = str(o.get("category") or "")
+            SERIES[tk] = (cat, str(o.get("fee_type") or ""))
+            mtype = rules.classify(tk, cat)
+            if rules.TYPES.get(mtype) is None or "maker" in SERIES[tk][1]:
+                continue
+            if mtype == "sports" and tk not in edges.GAME_SERIES:
+                continue
+            keep.append(tk)
+        keep.sort()
+        stats["series_total"] = len(allseries)
+        stats["series_ours"] = len(keep)
+        if PART != "":
+            n = int(os.environ.get("BT_PARTS", "8"))
+            keep = keep[int(PART)::n]
+        print(len(keep), "series in this job", flush=True)
+        return keep
+
     def listing():
         # recent markets live under /markets, older ones were moved to /historical/markets
-        hist = {"limit": 1000, "min_close_ts": params["min_close_ts"],
-                "max_close_ts": params["max_close_ts"]}        # historical filters can't be mixed
-        for path, prm in (("/markets", params), ("/historical/markets", hist)):
-            n = 0
-            try:
-                for m in paged(path, "markets", prm, 3000000):
-                    n += 1
-                    try:
-                        ct = kb.parse_ts(m["close_time"])
-                    except (KeyError, ValueError):
-                        continue
-                    if not (T0 <= ct <= T1):
-                        continue                 # in case the filter was ignored
-                    yield m
-            except RuntimeError as e:
-                print(path, "failed:", str(e)[:150], flush=True)
-            stats["listed" + path.replace("/", "_")] = n
-            print(path, n, "markets", flush=True)
+        for ser in our_series():
+            for path, prm in (("/markets", {"series_ticker": ser, "status": "settled", "limit": 1000,
+                                            "min_close_ts": params["min_close_ts"],
+                                            "max_close_ts": params["max_close_ts"]}),
+                              ("/historical/markets", {"series_ticker": ser, "limit": 1000})):
+                n = 0
+                try:
+                    for m in paged(path, "markets", prm, 200000):
+                        try:
+                            ct = kb.parse_ts(m["close_time"])
+                        except (KeyError, ValueError):
+                            continue
+                        if T0 <= ct <= T1:
+                            n += 1
+                            yield m
+                except RuntimeError as e:
+                    print(ser, path, "failed:", str(e)[:120], flush=True)
+                stats["listed" + path.replace("/", "_")] = stats.get("listed" + path.replace("/", "_"), 0) + n
 
     for m in listing():
         t = m["ticker"]

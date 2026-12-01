@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]       # 8 slices run at the same time
+        part: [0, 1, 2, 3, 4, 5, 6, 7]       # 8 jobs at once, each takes 1/8 of the series
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,10 +33,7 @@ jobs:
           DAYS: ${{ github.event.inputs.days || '365' }}
         run: |
           mkdir -p /tmp/btdata data
-          SPAN=$(( (DAYS + 7) / 8 ))
-          export BT_FROM=$(( DAYS - PART * SPAN ))
-          export BT_TO=$(( BT_FROM - SPAN )); [ $BT_TO -lt 0 ] && export BT_TO=0
-          export BT_PART=$PART BT_DAYS=$DAYS
+          export BT_FROM=$DAYS BT_TO=0 BT_PART=$PART BT_PARTS=8 BT_DAYS=$DAYS
           python backtest.py
       - uses: actions/upload-artifact@v4
         with:
