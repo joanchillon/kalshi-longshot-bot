@@ -355,10 +355,11 @@ def replay(m, mtype, series, fee_rate):
         store_candles(m["ticker"], params["start_ts"], params["end_ts"], candles)
     if not candles:
         return None, "no_history" if not from_cache else "never_qualified"
-    vols = []
+    vols, mids = [], []
     for i, c in enumerate(candles):
         vols.append(kb.num(c, "volume"))
         yb, ya = ohlc(c, "yes_bid"), ohlc(c, "yes_ask")
+        mids.append((yb + ya) / 2 if yb and ya else None)
         when = dt.datetime.fromtimestamp(int(c["end_period_ts"]), dt.timezone.utc)
         if not yb or not ya or ya <= yb or ya - yb > kb.MAX_SPREAD:
             continue
@@ -388,7 +389,15 @@ def replay(m, mtype, series, fee_rate):
                 "type": mtype, "entry": when.isoformat(timespec="minutes"), "yes_mid": mid,
                 "no_price": price, "no_ask": no_ask, "fee": fee,
                 "taker_fee": math.ceil(7 * no_ask * (100 - no_ask) / 10000), "model": model,
-                "result": m.get("result")}, "bet"
+                "result": m.get("result"),
+                # extra features for slicing
+                "vol24": int(sum(vols[-24:])), "vol_total": int(sum(vols)),
+                "mid_24h_ago": next((x for x in reversed(mids[:-24]) if x is not None), ""),
+                "mid_first": next((x for x in mids if x is not None), ""),
+                "hours_left": round(hours_left, 1),
+                "life_frac": round(max(0.0, min(1.0, (when - kb.parse_ts(m.get("open_time") or m["close_time"]))
+                                                .total_seconds() / max(1, (close - kb.parse_ts(m.get("open_time") or m["close_time"])).total_seconds()))), 3),
+                "event_markets": ""}, "bet"
     return None, "never_qualified"
 
 
@@ -599,7 +608,8 @@ def main():
 
 
 FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "no_ask", "fee",
-          "taker_fee", "model", "result", "cat"]
+          "taker_fee", "model", "result", "cat", "vol24", "vol_total", "mid_24h_ago", "mid_first",
+          "hours_left", "life_frac", "event_markets"]
 
 
 def live_rule(b):
