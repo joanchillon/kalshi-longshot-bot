@@ -1,119 +1,119 @@
 {
-  "time": "2026-12-01T13:23:27+00:00",
+  "time": "2026-12-01T13:52:52+00:00",
   "filters": {
-    "scanned": 44947,
+    "scanned": 44884,
     "parlay": 0,
-    "no_quotes": 11490,
-    "wide_spread": 18180,
-    "not_longshot": 9796,
-    "low_volume": 1972,
+    "no_quotes": 11303,
+    "wide_spread": 18041,
+    "not_longshot": 9938,
+    "low_volume": 2066,
     "low_return": 0,
     "already_happened": 3205,
-    "passed": 10,
-    "maker_fee_series": 63,
-    "type_sports_skipped": 117,
+    "passed": 11,
+    "maker_fee_series": 70,
+    "type_sports_skipped": 137,
     "recent_move": 24,
-    "insider_risk": 2,
-    "type_financial_too_far_ahead": 6,
-    "type_financial_price": 2,
+    "insider_risk": 1,
+    "type_financial_too_far_ahead": 11,
+    "type_financial_price": 1,
     "poly_disagrees": 3,
-    "dropped_after_backtest": 6,
+    "dropped_after_backtest": 7,
     "type_published_wk_price": 1,
-    "gas_midweek": 2,
+    "gas_midweek": 1,
     "type_politics_price": 4,
-    "type_politics_too_close_to_end": 6,
+    "type_politics_too_close_to_end": 5,
     "type_crypto_too_far_ahead": 14,
-    "type_crypto_price": 5,
-    "type_econ_release_skipped": 3,
+    "type_crypto_price": 6,
+    "type_econ_release_skipped": 2,
     "type_tech_price": 1,
-    "type_weather_price": 12,
-    "type_skip_skipped": 2,
+    "type_weather_price": 8,
+    "type_skip_skipped": 1,
     "weather_hot_tail": 5,
     "weather_forecast_veto": 1,
-    "volatile_too_cheap": 7,
-    "rose_since_open": 5,
-    "crypto_not_threshold": 3
+    "volatile_too_cheap": 9,
+    "rose_since_open": 4,
+    "crypto_not_threshold": 4
   },
   "top_candidates": [
     {
-      "ticker": "KXGOLDD-26DEC0117-T3686",
+      "ticker": "KXWTI-26DEC0114-T85.99",
       "price": 80,
       "net": 0.25,
-      "days": 0.5,
-      "title": "Will the gold close price be above 3686 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
-    },
-    {
-      "ticker": "KXWTI-26DEC0114-T85.99",
-      "price": 86,
-      "net": 0.16279069767441862,
       "days": 0.5,
       "title": "Will the WTI crude oil settlement price be above 85.99 USD/Bbl on Dec 1, 2026?"
     },
     {
-      "ticker": "KXGOLDD-26DEC0117-T3696",
-      "price": 87,
-      "net": 0.14942528735632185,
+      "ticker": "KXGOLDD-26DEC0117-T3686",
+      "price": 84,
+      "net": 0.19047619047619047,
       "days": 0.5,
-      "title": "Will the gold close price be above 3696 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+      "title": "Will the gold close price be above 3686 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
     },
     {
-      "ticker": "KXBRENTD-26DEC0117-T95",
+      "ticker": "KXSILVERD-26DEC0117-T44.50",
+      "price": 82,
+      "net": 0.21951219512195122,
+      "days": 0.5,
+      "title": "Will the silver close price be above 44.50 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+    },
+    {
+      "ticker": "KXSOLD-26DEC0117-T74.9999",
+      "price": 88,
+      "net": 0.13636363636363635,
+      "days": 0.5,
+      "title": "SOL price on Dec 1, 2026?"
+    },
+    {
+      "ticker": "KXSILVERD-26DEC0117-T44.75",
       "price": 89,
       "net": 0.12359550561797752,
       "days": 0.5,
-      "title": "Will the brent crude oil close price be above 95 USD/Bbl on December 01, 2026 at 5:00 PM EST?"
-    },
-    {
-      "ticker": "KXGOLDD-26DEC0117-T3706",
-      "price": 91,
-      "net": 0.0989010989010989,
-      "days": 0.5,
-      "title": "Will the gold close price be above 3706 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+      "title": "Will the silver close price be above 44.75 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
     },
     {
       "ticker": "KXWTI-26DEC0114-T86.49",
-      "price": 91,
-      "net": 0.0989010989010989,
+      "price": 89,
+      "net": 0.12359550561797752,
       "days": 0.5,
       "title": "Will the WTI crude oil settlement price be above 86.49 USD/Bbl on Dec 1, 2026?"
+    },
+    {
+      "ticker": "KXGOLDD-26DEC0117-T3696",
+      "price": 90,
+      "net": 0.1111111111111111,
+      "days": 0.5,
+      "title": "Will the gold close price be above 3696 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
     },
     {
       "ticker": "KXRAIN-26DEC02-AUS",
       "price": 92,
       "net": 0.08695652173913043,
-      "days": 1.6925204991550928,
+      "days": 1.6718377689814814,
       "title": "Will it rain in Austin on Dec 2, 2026?"
     },
     {
       "ticker": "KXOPENSOURCESHARE-26DEC03-T63.4",
       "price": 91,
       "net": 0.0989010989010989,
-      "days": 2.067520499155093,
+      "days": 2.046837768981481,
       "title": "Will Open vs. Closed Token Volume (open weights share) for Dec 2, 2026 be above 63.4%?"
-    },
-    {
-      "ticker": "KXOPENSHARE-26DEC07-17.7",
-      "price": 85,
-      "net": 0.17647058823529413,
-      "days": 5.650159388043981,
-      "title": "OpenAI market share this week?"
     },
     {
       "ticker": "KXOPENSHARE-26DEC07-17.5",
       "price": 86,
       "net": 0.16279069767441862,
-      "days": 5.650159388043981,
+      "days": 5.629476657870371,
       "title": "OpenAI market share this week?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-09T11:59:00Z",
+    "close_time": "2026-12-09T13:45:00Z",
     "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.1200",
-    "no_bid_dollars": "0.0200",
+    "no_ask_dollars": "1.0000",
+    "no_bid_dollars": "0.0100",
     "previous_price_dollars": "0.0000",
-    "previous_yes_ask_dollars": "0.9800",
-    "previous_yes_bid_dollars": "0.8800",
+    "previous_yes_ask_dollars": "0.0000",
+    "previous_yes_bid_dollars": "0.0000",
     "price_level_structure": "linear_cent",
     "price_ranges": [
       {
@@ -122,12 +122,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXSARETAIL-26DEC09-T-2.5",
+    "ticker": "KXAFCCLTOTAL-26DEC07PAKTRA-6",
     "volume_24h_fp": "0.00",
     "volume_fp": "0.00",
-    "yes_ask_dollars": "0.9800",
-    "yes_ask_size_fp": "100.00",
-    "yes_bid_dollars": "0.8800",
-    "yes_bid_size_fp": "100.00"
+    "yes_ask_dollars": "0.9900",
+    "yes_ask_size_fp": "307.00",
+    "yes_bid_dollars": "0.0000",
+    "yes_bid_size_fp": "0.00"
   }
 }
