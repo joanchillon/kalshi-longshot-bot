@@ -32,7 +32,7 @@ TYPES = {
     "tech":         {"yes": (6, 20), "cutoff_h": 6, "max_days": 7},    # science & tech: 44 bets, +6.5%
     # non-election politics: short-dated loses (under 7 days: -1.6% to -22.7%), but 7-60 days out
     # won 96% (+11.4% at 7-21d, +7.6% at 21-60d, 97 bets): only bet it a week or more ahead
-    "politics":     {"yes": (6, 20), "cutoff_h": 168, "max_days": 60},
+    "politics":     {"yes": (6, 20), "cutoff_h": 168, "max_days": 14},
     "mentions":     None,     # -0.6%, and resolution disputes are common
     "econ_release": None,     # skip
     "skip":         None,     # skip
