@@ -1,114 +1,112 @@
 {
-  "time": "2026-12-01T01:23:16+00:00",
+  "time": "2026-12-01T02:58:21+00:00",
   "filters": {
-    "scanned": 50034,
+    "scanned": 47570,
     "parlay": 0,
-    "no_quotes": 17297,
-    "wide_spread": 18895,
-    "not_longshot": 8540,
-    "low_volume": 1401,
+    "no_quotes": 16395,
+    "wide_spread": 17146,
+    "not_longshot": 8956,
+    "low_volume": 1300,
     "low_return": 0,
-    "already_happened": 3326,
-    "passed": 11,
-    "maker_fee_series": 142,
-    "recent_move": 53,
-    "type_sports_too_far_ahead": 2,
-    "type_skip_skipped": 22,
-    "type_financial_too_far_ahead": 5,
+    "already_happened": 3324,
+    "passed": 13,
+    "maker_fee_series": 89,
+    "recent_move": 39,
+    "type_sports_too_far_ahead": 3,
+    "type_skip_skipped": 21,
+    "type_financial_too_far_ahead": 4,
     "type_financial_price": 2,
-    "sports_unverifiable": 83,
-    "type_other_skipped": 9,
+    "sports_unverifiable": 74,
+    "type_other_skipped": 7,
     "type_published_wk_price": 1,
-    "type_sports_price": 30,
-    "type_crypto_too_far_ahead": 12,
-    "type_crypto_price": 7,
+    "type_sports_price": 36,
+    "type_crypto_too_far_ahead": 14,
+    "type_crypto_price": 9,
     "type_econ_release_skipped": 3,
-    "type_sports_too_close_to_end": 172,
-    "type_weather_price": 7,
-    "weather_forecast_veto": 3,
-    "crypto_model_veto": 9,
-    "type_published_wk_too_close_to_end": 1,
-    "type_published_too_close_to_end": 1
+    "type_sports_too_close_to_end": 118,
+    "type_weather_price": 3,
+    "weather_forecast_veto": 4,
+    "crypto_model_veto": 9
   },
   "top_candidates": [
     {
-      "ticker": "KXRAIN-26NOV30-MIA",
-      "price": 92,
-      "net": 0.08695652173913043,
-      "days": 0.5,
-      "title": "Will it rain in Miami on Nov 30, 2026?"
-    },
-    {
-      "ticker": "KXWTI-26DEC0114-T83.99",
+      "ticker": "KXXRPD-26DEC0117-T0.9799",
       "price": 81,
       "net": 0.2345679012345679,
-      "days": 0.7550751287152778,
-      "title": "Will the WTI crude oil settlement price be above 83.99 USD/Bbl on Dec 1, 2026?"
+      "days": 0.793241804699074,
+      "title": "Ripple price at Dec 1, 2026 at 5pm EST?"
+    },
+    {
+      "ticker": "KXWTI-26DEC0114-T84.49",
+      "price": 84,
+      "net": 0.19047619047619047,
+      "days": 0.6890751380324074,
+      "title": "Will the WTI crude oil settlement price be above 84.49 USD/Bbl on Dec 1, 2026?"
+    },
+    {
+      "ticker": "KXRAINLAXM-26NOV-3",
+      "price": 94,
+      "net": 0.06382978723404255,
+      "days": 0.5,
+      "title": "Rain in Los Angeles in Nov 2026?"
     },
     {
       "ticker": "KXWTI-26DEC0114-T84.99",
       "price": 93,
       "net": 0.07526881720430108,
-      "days": 0.7550751287152778,
+      "days": 0.6890751380324074,
       "title": "Will the WTI crude oil settlement price be above 84.99 USD/Bbl on Dec 1, 2026?"
     },
     {
+      "ticker": "KXHIGHTATL-26DEC01-T63",
+      "price": 90,
+      "net": 0.1111111111111111,
+      "days": 1.1265751380324074,
+      "title": "Will the maximum temperature be >63\u00b0 on Dec 1, 2026?"
+    },
+    {
       "ticker": "KXHIGHDEN-26DEC01-T61",
-      "price": 91,
-      "net": 0.0989010989010989,
-      "days": 1.2759084620486112,
+      "price": 93,
+      "net": 0.07526881720430108,
+      "days": 1.2099084713657406,
       "title": "Will the maximum temperature be >61\u00b0 on Dec 1, 2026?"
     },
     {
+      "ticker": "KXHIGHCHI-26DEC01-T44",
+      "price": 94,
+      "net": 0.06382978723404255,
+      "days": 1.168241804699074,
+      "title": "Will the maximum temperature be <44\u00b0 on Dec 1, 2026?"
+    },
+    {
       "ticker": "KXDIESELW-26DEC07-T5.52",
-      "price": 81,
-      "net": 0.2345679012345679,
-      "days": 6.150214017604167,
+      "price": 82,
+      "net": 0.21951219512195122,
+      "days": 6.084214026921296,
       "title": "Will Diesel Price on December 7, 2026 be above $5.52?"
     },
     {
       "ticker": "KXBEERARRAY-26DEC03-T88",
       "price": 93,
       "net": 0.07526881720430108,
-      "days": 2.1502140176041666,
+      "days": 2.084214026921296,
       "title": "Will Light beer point of sale spend array index for November 2026 be above 88?"
     },
     {
       "ticker": "KXDIESELW-26DEC07-T5.54",
-      "price": 87,
-      "net": 0.14942528735632185,
-      "days": 6.150214017604167,
+      "price": 88,
+      "net": 0.13636363636363635,
+      "days": 6.084214026921296,
       "title": "Will Diesel Price on December 7, 2026 be above $5.54?"
-    },
-    {
-      "ticker": "KXDIESELW-26DEC07-T5.56",
-      "price": 90,
-      "net": 0.1111111111111111,
-      "days": 6.150214017604167,
-      "title": "Will Diesel Price on December 7, 2026 be above $5.56?"
-    },
-    {
-      "ticker": "KXAAAGASW-26DEC07-3.4800",
-      "price": 92,
-      "net": 0.08695652173913043,
-      "days": 6.150214017604167,
-      "title": "Will average **gas prices** be above $3.4800?"
-    },
-    {
-      "ticker": "KXDIESELW-26DEC07-T5.58",
-      "price": 92,
-      "net": 0.08695652173913043,
-      "days": 6.150214017604167,
-      "title": "Will Diesel Price on December 7, 2026 be above $5.58?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-09T01:20:00Z",
+    "close_time": "2026-12-09T02:00:00Z",
     "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.9700",
-    "no_bid_dollars": "0.9200",
+    "no_ask_dollars": "1.0000",
+    "no_bid_dollars": "0.0000",
     "previous_price_dollars": "0.0000",
-    "previous_yes_ask_dollars": "0.0000",
+    "previous_yes_ask_dollars": "1.0000",
     "previous_yes_bid_dollars": "0.0000",
     "price_level_structure": "linear_cent",
     "price_ranges": [
@@ -118,12 +116,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXNFLTOTAL-26DEC06HOUPIT-63",
+    "ticker": "KXSILVEREVENT-08DEC262100-T45000",
     "volume_24h_fp": "0.00",
     "volume_fp": "0.00",
-    "yes_ask_dollars": "0.0800",
-    "yes_ask_size_fp": "1052.00",
-    "yes_bid_dollars": "0.0300",
-    "yes_bid_size_fp": "1052.00"
+    "yes_ask_dollars": "1.0000",
+    "yes_ask_size_fp": "0.00",
+    "yes_bid_dollars": "0.0000",
+    "yes_bid_size_fp": "0.00"
   }
 }
