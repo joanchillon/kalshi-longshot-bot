@@ -154,9 +154,14 @@ def expected_table(rows):
         cats = json.load(open(os.path.join(DATA, "state.json"))).get("series_cat", {})
     except (OSError, ValueError):
         cats = {}
+    first = {}
+    for r in read_csv("bot_log.csv"):
+        if r.get("action") == "buy_no" and r.get("ticker"):
+            first.setdefault(r["ticker"], r.get("time", ""))
+    new = {t for t, ts in first.items() if ts >= JUDGE_FROM}   # bought under the current rules
     by = defaultdict(list)
     for r in rows:
-        if (r.get("settled_time") or "") < JUDGE_FROM:
+        if r["ticker"] not in new:
             continue
         s = r["ticker"].split("-")[0]
         by[rules.classify(s, (cats.get(s) or {}).get("c", ""))].append(r)

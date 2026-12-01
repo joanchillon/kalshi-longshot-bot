@@ -68,14 +68,27 @@ JUDGE_FROM = "2026-12-01T16:00"
 STOP_AFTER_BETS = 300
 
 
+def tickers_bought_since(when):
+    """Tickers the bot first bought at or after `when` (old-rules bets don't count)."""
+    import csv
+    first = {}
+    if os.path.exists(LOG):
+        with open(LOG) as f:
+            for r in csv.DictReader(f):
+                if r.get("action") == "buy_no" and r.get("ticker"):
+                    first.setdefault(r["ticker"], r.get("time", ""))
+    return {t for t, ts in first.items() if ts >= when}
+
+
 def stop_rule():
     """(should_pause, n, profit_usd) for bets settled under the current rules."""
     path = os.path.join(DATA, "settlements.csv")
     if not os.path.exists(path):
         return False, 0, 0.0
     import csv
+    new_tickers = tickers_bought_since(JUDGE_FROM)
     with open(path) as f:
-        rows = [r for r in csv.DictReader(f) if (r.get("settled_time") or "") >= JUDGE_FROM]
+        rows = [r for r in csv.DictReader(f) if r["ticker"] in new_tickers]
     profit = sum(int(r.get("profit_c") or 0) for r in rows) / 100
     return len(rows) >= STOP_AFTER_BETS and profit < 0, len(rows), profit
 
