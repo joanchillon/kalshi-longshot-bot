@@ -211,3 +211,7 @@ assert edges.blocked_series(p3) == set()
 assert edges.check({"ticker": "KXSENATE-30DEC-X", "title": "Will the Senate pass X?"}, 10, None, today, {}, set(),
                    fetch_category=lambda s: "Politics")[1] != "insider_risk"
 print("All edge checks passed.")
+# ...but one person's choices still count as insider markets
+assert edges.check({"ticker": "KXTRUTHSOCIAL-30DEC-X", "title": "x"}, 10, None, today, {}, set(),
+                   fetch_category=lambda s: "Politics")[1] == "insider_risk"
+print("All edge checks passed.")

@@ -52,17 +52,22 @@ INSIDER_WORDS = [
     "WHITE HOUSE", "CONGRESS", "SENATE", "SIGN THE", "SIGNED", "LAWSUIT", "INDICT",
     "FIRED", "ACQUIRE", "MERGER", "EARNINGS CALL", " CEO ", "VETO", "CABINET",
 ]
-INSIDER_SERIES_WORDS = ["MENTION", "TRUMP", "SAY", "ANNOUNCE", "ENDORSE", "POTUS"]
+INSIDER_SERIES_WORDS = ["MENTION", "TRUMP", "SAY", "ANNOUNCE", "ENDORSE", "POTUS", "TRUTH", "PARDON"]
 INSIDER_CATEGORIES = {"mentions", "companies"}
 # politics and elections are traded on purpose now (backtest: +8.8% and +5.5%), and their
 # titles are full of words like SENATE or CONGRESS, so the word check skips them
 INSIDER_EXEMPT_TYPES = ("politics", "elections")
 
 
-def insider_risk(m):
+def insider_risk(m, series_only=False):
+    """series_only: politics and elections skip the category and title checks, but series
+    about one person's choices (endorse, announce, Trump, Truth Social) still count as
+    insider markets: in the backtest they made about 0% while the rest made +5.6%."""
     series = m["ticker"].split("-")[0]
     if any(w in series for w in INSIDER_SERIES_WORDS):
         return True
+    if series_only:
+        return False
     if str(m.get("category", "")).lower() in INSIDER_CATEGORIES:
         return True
     text = f" {m.get('title', '')} {m.get('subtitle', '')} ".upper()
@@ -1101,7 +1106,7 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
             if p * 100 <= yes_mid - GAS_MARGIN_C:
                 return True, "gas_model_ok"
             return False, "gas_model_veto"
-    if mtype not in INSIDER_EXEMPT_TYPES and insider_risk(m):
+    if insider_risk(m, series_only=mtype in INSIDER_EXEMPT_TYPES):
         return False, "insider_risk"
     if category.lower() == "sports" and not is_weather(series):
         if ticker_date is not None and ticker_date <= today and not ODDS_API_KEY:
