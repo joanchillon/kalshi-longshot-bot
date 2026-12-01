@@ -414,11 +414,16 @@ def replay(m, mtype, series, fee_rate):
         # what happened after we bought: for each stop level, the NO price we could have sold at
         stops, tps = {}, {}
         peak = mid
+        fill_h = ""          # conservative fill check: a later YES bid reached our resting YES-ask
+        our_yes_ask = 100 - price
         for c2 in candles[i + 1:]:
             b2, a2 = ohlc(c2, "yes_bid"), ohlc(c2, "yes_ask")
             if not b2 or not a2:
                 continue
             peak = max(peak, (b2 + a2) / 2)
+            hrs = (int(c2["end_period_ts"]) - int(c["end_period_ts"])) / 3600
+            if fill_h == "" and hrs <= 24 and b2 >= our_yes_ask:
+                fill_h = round(hrs, 1)
             for lvl in STOP_LEVELS:
                 if lvl not in stops and b2 >= lvl:
                     stops[lvl] = max(0, 100 - a2)
@@ -439,7 +444,8 @@ def replay(m, mtype, series, fee_rate):
                                                 .total_seconds() / max(1, (close - kb.parse_ts(m.get("open_time") or m["close_time"])).total_seconds()))), 3),
                 "event_markets": "", "peak_yes": peak,
                 **{f"stop{lvl}": stops.get(lvl, "") for lvl in STOP_LEVELS},
-                **{f"tp{lvl}_h": tps.get(lvl, "") for lvl in TP_LEVELS}, "band": band or ""}
+                **{f"tp{lvl}_h": tps.get(lvl, "") for lvl in TP_LEVELS}, "band": band or "",
+                "fill_h": fill_h}
         if not WIDE:
             return rec, "bet"
         found[band] = rec
@@ -659,7 +665,7 @@ def main():
 FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "no_ask", "fee",
           "taker_fee", "model", "result", "cat", "vol24", "vol_total", "mid_24h_ago", "mid_first",
           "hours_left", "life_frac", "event_markets", "peak_yes"] + [f"stop{l}" for l in (15, 20, 25, 30, 40, 50, 60)] \
-         + [f"tp{l}_h" for l in (97, 98, 99)] + ["band"]
+         + [f"tp{l}_h" for l in (97, 98, 99)] + ["band", "fill_h"]
 STOP_LEVELS = (15, 20, 25, 30, 40, 50, 60)
 
 
