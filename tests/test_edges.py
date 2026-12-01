@@ -47,36 +47,36 @@ near = {"ticker": "KXHIGHNY-30DEC02-B50.5", "strike_type": "between", "floor_str
 # forecasts agree 60-61F is unlikely -> no veto, bet allowed (even with a tiny gap)
 assert edges.check(far, 7, tomorrow, today, state, set()) == (True, "weather_ok")
 # forecasts say 50-51F is likely -> veto
-assert edges.check(near, 10, tomorrow, today, state, set()) == (False, "weather_forecast_veto")
+assert edges.check(near, 8, tomorrow, today, state, set()) == (False, "weather_forecast_veto")
 # one model (ECMWF) thinks 60F -> veto
 state_v = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
            "ens_cache": {key: {"t": time.time(), "highs": {"gfs": ens, "ecmwf": [60.0] * 20}}}}
-assert edges.check(far, 10, tomorrow, today, state_v, set()) == (False, "weather_forecast_veto")
+assert edges.check(far, 8, tomorrow, today, state_v, set()) == (False, "weather_forecast_veto")
 # no forecast data at all -> base rule still applies (no veto possible)
 state_none = {"nws_cache": {key: {"t": time.time(), "high": None}},
               "ens_cache": {key: {"t": time.time(), "highs": {}}}}
-assert edges.check(far, 10, tomorrow, today, state_none, set()) == (True, "weather_no_veto_data")
+assert edges.check(far, 8, tomorrow, today, state_none, set()) == (True, "weather_no_veto_data")
 # Miami bias: NWS says 80, corrected to 77 -> 77-78 is likely -> veto
 kmia = f"KXHIGHMIA:{tomorrow.isoformat()}"
 st_mia = {"nws_cache": {kmia: {"t": time.time(), "high": 80.0}},
           "ens_cache": {kmia: {"t": time.time(), "highs": {}}}}
 mia = {"ticker": "KXHIGHMIA-30DEC02-B77.5", "strike_type": "between", "floor_strike": 77, "cap_strike": 78}
-assert edges.check(mia, 10, tomorrow, today, st_mia, set()) == (False, "weather_forecast_veto")
+assert edges.check(mia, 8, tomorrow, today, st_mia, set()) == (False, "weather_forecast_veto")
 # unknown city: next day allowed on base rule, same day blocked (no local clock)
 unk = {"ticker": "KXHIGHTXYZ-30DEC02-B1", "strike_type": "between", "floor_strike": 1, "cap_strike": 2}
-assert edges.check(unk, 10, tomorrow, today, {}, set()) == (True, "weather_no_veto_data")
-assert edges.check(unk, 10, today, today, {}, set()) == (False, "weather_same_day_cutoff")
+assert edges.check(unk, 8, tomorrow, today, {}, set()) == (True, "weather_no_veto_data")
+assert edges.check(unk, 8, today, today, {}, set()) == (False, "weather_same_day_cutoff")
 # same day cutoff at 11am local
 edges._local_hour = lambda tz: 12
-assert edges.check(far, 10, today, today, state, set()) == (False, "weather_same_day_cutoff")
+assert edges.check(far, 8, today, today, state, set()) == (False, "weather_same_day_cutoff")
 edges._local_hour = lambda tz: 9
 k0 = f"KXHIGHNY:{today.isoformat()}"
 st0 = {"nws_cache": {k0: {"t": time.time(), "high": 50.0}}, "ens_cache": {k0: {"t": time.time(), "highs": {}}}}
-assert edges.check(far, 10, today, today, st0, set()) == (True, "weather_ok")
+assert edges.check(far, 8, today, today, st0, set()) == (True, "weather_ok")
 # too far ahead
-assert edges.check(far, 10, today + dt.timedelta(days=4), today, state, set()) == (False, "weather_too_far")
+assert edges.check(far, 8, today + dt.timedelta(days=4), today, state, set()) == (False, "weather_too_far")
 # other weather (rain, snow): base rule
-assert edges.check({"ticker": "KXRAINNYC-30DEC-5", "title": "x"}, 10, None, today, {}, set()) == (True, "weather_other")
+assert edges.check({"ticker": "KXRAINNYC-30DEC-5", "title": "x"}, 8, None, today, {}, set()) == (True, "weather_other")
 
 # --- sports without key: old behaviour
 edges.ODDS_API_KEY = ""

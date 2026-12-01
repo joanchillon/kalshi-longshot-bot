@@ -369,6 +369,8 @@ def cancel_stale(k, resting):
     return keep
 
 
+WEATHER_MAX_VOLUME_24H = 10000
+WEATHER_PREFIXES = ("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP")
 GUARD_MOVE_C = 2        # pull a resting order once YES has risen this much since we posted it
 ROSE_SINCE_OPEN_C = 3   # skip markets whose YES is more than this above its first hour's price
 
@@ -518,6 +520,9 @@ def find_candidates(k, st=None, blocked=frozenset()):
         if vol < MIN_VOLUME_24H:
             stats["low_volume"] += 1
             continue
+        if vol >= WEATHER_MAX_VOLUME_24H and t.startswith(WEATHER_PREFIXES):
+            stats["weather_heavy_trading"] = stats.get("weather_heavy_trading", 0) + 1
+            continue                       # heavy trading on a weather market: someone knows (lost 10% in test)
         no_bid, no_ask = 100 - ya, 100 - yb
         price = no_bid + 1                 # improve best NO bid by 1c
         if price >= no_ask:                # would cross, stay maker
