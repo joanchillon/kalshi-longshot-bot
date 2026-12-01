@@ -19,9 +19,13 @@ import edges, models, rules
 
 BASE = "https://api.elections.kalshi.com/trade-api/v2"
 DAYS = int(os.environ.get("BT_DAYS", "30"))
-MAX_MARKETS = int(os.environ.get("BT_MAX_MARKETS", "30000"))
-MAX_SPORTS = int(os.environ.get("BT_MAX_SPORTS", "6000"))
-THREADS = 8
+# a slice of the past: from BT_FROM days ago to BT_TO days ago (lets GitHub run slices in parallel)
+FROM_DAYS = int(os.environ.get("BT_FROM", str(DAYS)))
+TO_DAYS = int(os.environ.get("BT_TO", "0"))
+PART = os.environ.get("BT_PART", "")
+MAX_MARKETS = int(os.environ.get("BT_MAX_MARKETS", "200000"))
+MAX_SPORTS = int(os.environ.get("BT_MAX_SPORTS", "100000"))
+THREADS = int(os.environ.get("BT_THREADS", "12"))
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 _local = threading.local()
 CALLS = {"n": 0}
@@ -111,7 +115,7 @@ def _crypto_hist(cur, t0, t1):
 
 def crypto_model_prob(m, series, when, hours_left):
     cur = models.crypto_currency(series)
-    spot, vol = crypto_hist(cur, T0 - dt.timedelta(days=DAYS + 9), T1)
+    spot, vol = crypto_hist(cur, T0 - dt.timedelta(days=9), T1)
     h = int(when.timestamp()) // 3600
     sp = next((spot[h - i] for i in range(4) if h - i in spot), None)
     vv = next((vol[h - i] for i in range(4) if h - i in vol), None)
@@ -127,7 +131,7 @@ def stock_hist(sym):
     with LOCK:
         if sym not in STOCK_HIST:
             try:
-                rows = models.yahoo_series(sym, rng="3mo")
+                rows = models.yahoo_series(sym, rng="2y")
             except Exception as e:
                 print("yahoo failed", sym, e)
                 rows = []
@@ -229,14 +233,31 @@ def summarize(bets, label):
 
 def main():
     global T0, T1
-    T1 = kb.now()
-    T0 = T1 - dt.timedelta(days=DAYS)
+    T1 = kb.now() - dt.timedelta(days=TO_DAYS)
+    T0 = kb.now() - dt.timedelta(days=FROM_DAYS)
     params = {"status": "settled", "limit": 1000, "mve_filter": "exclude",
               "min_close_ts": int(T0.timestamp()), "max_close_ts": int(T1.timestamp())}
     stats, bets, seen_events = {}, [], set()
-    markets = []
-    for m in paged("/markets", "markets", params, 200000):
+    markets, seen = [], set()
+
+    def listing():
+        # recent markets live under /markets, older ones were moved to /historical/markets
+        for path in ("/markets", "/historical/markets"):
+            n = 0
+            try:
+                for m in paged(path, "markets", params, 2000000):
+                    n += 1
+                    yield m
+            except RuntimeError as e:
+                print(path, "failed:", str(e)[:150], flush=True)
+            stats["listed" + path.replace("/", "_")] = n
+            print(path, n, "markets", flush=True)
+
+    for m in listing():
         t = m["ticker"]
+        if t in seen:
+            continue
+        seen.add(t)
         if t.startswith("KXMVE") or m.get("result") not in ("yes", "no"):
             continue
         if kb.num(m, "volume") < kb.MIN_VOLUME_24H:
@@ -289,31 +310,79 @@ def main():
             if i % 1000 == 0:
                 print(i, "replayed,", len(bets), "bets,", CALLS["n"], "calls", flush=True)
 
-    # one bet per event, earliest entry (the bot never doubles up on an event)
-    bets.sort(key=lambda b: b["entry"])
-    kept = []
+    os.makedirs(OUT, exist_ok=True)
+    tag = PART or "all"
+    with open(os.path.join(OUT, f"bt_part_{tag}.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w.writeheader()
+        w.writerows(bets)
+    with open(os.path.join(OUT, f"bt_part_{tag}.json"), "w") as f:
+        json.dump(stats, f)
+    print(json.dumps(stats, indent=1))
+    if not PART:
+        combine([os.path.join(OUT, "bt_part_all.csv")])
+
+
+FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "no_ask", "fee",
+          "taker_fee", "model", "result"]
+
+
+def live_rule(b):
+    """Would today's live bot have taken it, as far as history can tell?"""
+    if b["type"] in ("crypto", "financial") and b["model"] == "veto":
+        return False
+    if b["type"] == "crypto" and b["model"] == "none":
+        return False                      # BTC/ETH with no model data: live bot skips
+    return True
+
+
+def combine(paths, title=None):
+    bets, stats = [], {}
+    for p in paths:
+        with open(p) as f:
+            bets += list(csv.DictReader(f))
+        j = p[:-4] + ".json"
+        if os.path.exists(j):
+            for k2, v in json.load(open(j)).items():
+                stats[k2] = stats.get(k2, 0) + v
     for b in bets:
-        key = kb.game_key(b["ticker"], b["event"]) if hasattr(kb, "game_key") else b["event"]
+        for k2 in ("no_price", "no_ask", "fee", "taker_fee"):
+            b[k2] = int(b[k2])
+    bets.sort(key=lambda b: b["entry"])
+    kept, seen_events = [], set()
+    for b in bets:                        # one bet per event / game, earliest entry
+        key = kb.game_key(b["ticker"], b["event"])
         if b["event"] in seen_events or key in seen_events:
             continue
         seen_events.update({b["event"], key})
         kept.append(b)
-
-    os.makedirs(OUT, exist_ok=True)
+    live = [b for b in kept if live_rule(b)]
     with open(os.path.join(OUT, "backtest_bets.csv"), "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(kept[0].keys()) if kept else ["ticker"])
+        w = csv.DictWriter(f, fieldnames=FIELDS + ["live"])
         w.writeheader()
-        w.writerows(kept)
+        for b in kept:
+            w.writerow(dict(b, live=live_rule(b)))
+    months = {}
+    for b in live:
+        months.setdefault(b["entry"][:7], []).append(b)
+    month_lines = ["\n### Month by month (live rules)\n", "| month | bets | NO won | profit per $1 (maker) | if paid the ask |", "|---|---|---|---|---|"]
+    for mo in sorted(months):
+        r = months[mo]
+        st_ = sum(x["no_price"] + x["fee"] for x in r)
+        pl = sum((100 if x["result"] == "no" else 0) - x["no_price"] - x["fee"] for x in r)
+        st2 = sum(x["no_ask"] + x["taker_fee"] for x in r)
+        pl2 = sum((100 if x["result"] == "no" else 0) - x["no_ask"] - x["taker_fee"] for x in r)
+        wins = sum(x["result"] == "no" for x in r)
+        month_lines.append(f"| {mo} | {len(r)} | {wins / len(r):.0%} | {pl / st_:+.1%} | {pl2 / st2:+.1%} |")
     crypto = [b for b in kept if b["type"] == "crypto"]
-    md = [f"# Backtest, last {DAYS} days (run {T1:%Y-%m-%d %H:%M} UTC)\n",
+    md = [title or f"# Backtest (run {kb.now():%Y-%m-%d %H:%M} UTC)\n",
           "Assumes every resting NO order filled at our price (optimistic) and also shows "
-          "paying the ask (pessimistic). Weather, sports, gas show the plain longshot rule; "
-          "the live bot adds forecast, sharp odds and model checks on top.\n",
-          summarize(kept, "Every bet the rules would have placed"),
-          summarize([b for b in crypto if b["model"] == "ok"], "Crypto with the Deribit model (what the bot does now)"),
-          summarize([b for b in crypto if b["model"] == "veto"], "Crypto bets the model would have blocked"),
-          summarize([b for b in kept if b["type"] == "financial" and b["model"] == "ok"], "Stock indexes with the VIX model (what the bot does now)"),
-          summarize([b for b in kept if b["type"] == "financial" and b["model"] == "veto"], "Stock index bets the model would have blocked"),
+          "paying the ask (pessimistic). Weather and sports show the plain rule; the live bot "
+          "adds forecast and sharp odds checks on top.\n",
+          summarize(live, "What today's rules would have bet"),
+          "\n".join(month_lines),
+          summarize([b for b in crypto if b["model"] == "veto"], "Crypto bets the model blocked"),
+          summarize([b for b in kept if b["type"] == "financial" and b["model"] == "veto"], "Stock bets the model blocked"),
           "\n### Filter counts\n", "```", json.dumps(stats, indent=1), "```"]
     with open(os.path.join(OUT, "backtest.md"), "w") as f:
         f.write("\n".join(md) + "\n")
@@ -321,4 +390,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "combine":
+        import glob
+        combine(sorted(glob.glob(os.path.join(sys.argv[2], "*.csv"))),
+                title=f"# Backtest, last {DAYS} days (run {kb.now():%Y-%m-%d %H:%M} UTC)\n")
+    else:
+        main()
