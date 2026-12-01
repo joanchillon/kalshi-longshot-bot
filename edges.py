@@ -564,9 +564,87 @@ def bracket_prob(m, mean, sigma):
     return None
 
 
-def ensemble_prob(m, highs, sigma=1.5):
-    """Share of ensemble members in the bracket, each smoothed by a small error."""
-    ps = [bracket_prob(m, h, sigma) for h in highs]
+# ---- settlement rounding
+# Some stations measure in whole degrees Celsius and the climate report converts to
+# Fahrenheit and rounds again. Then only about 5 of every 9 Fahrenheit values can ever
+# be reported (13C -> 55F, 14C -> 57F: 56F is impossible). We detect this per station
+# from Kalshi's own settled values instead of assuming it.
+def _rhu(x):
+    return math.floor(x + 0.5)
+
+
+WHOLE_C_VALUES = {_rhu(c * 1.8 + 32) for c in range(-70, 70)}
+PROFILE_MIN_DAYS = 25            # chance a normal station fakes this: (5/9)^25, about 1 in 2 million
+
+
+def station_profile(series, state, kget):
+    """{"whole_c": bool, "n": days seen}, cached a day."""
+    prof = state.setdefault("wx_prof", {})
+    hit = prof.get(series)
+    if hit and time.time() - hit["t"] < 86400:
+        return hit
+    vals = [v for v in settled_highs(series, kget).values() if v is not None]
+    ints = [_rhu(v) for v in vals]
+    whole_c = len(ints) >= PROFILE_MIN_DAYS and all(k in WHOLE_C_VALUES for k in ints)
+    prof[series] = {"t": time.time(), "n": len(ints), "whole_c": whole_c}
+    return prof[series]
+
+
+def yes_values(m, lo_bound=-60, hi_bound=140):
+    """Whole degree values that make this market resolve YES."""
+    st = m.get("strike_type")
+    try:
+        lo = float(m["floor_strike"]) if m.get("floor_strike") is not None else None
+        hi = float(m["cap_strike"]) if m.get("cap_strike") is not None else None
+    except (TypeError, ValueError):
+        return None
+    if st == "between" and lo is not None and hi is not None:
+        return {k for k in range(math.ceil(lo), math.floor(hi) + 1)}
+    if st == "greater" and lo is not None:
+        return {k for k in range(math.floor(lo) + 1, hi_bound)}
+    if st == "less" and hi is not None:
+        return {k for k in range(lo_bound, math.ceil(hi))}
+    return None
+
+
+def impossible_yes(m, profile):
+    """True when every value that pays YES can't be reported at this station."""
+    if not profile or not profile.get("whole_c"):
+        return False
+    ys = yes_values(m)
+    return bool(ys) and not (ys & WHOLE_C_VALUES)
+
+
+def value_probs(mean, sigma, whole_c):
+    """P(reported value = k) for a true high ~ Normal(mean, sigma), after the station's rounding."""
+    out = {}
+    if whole_c:
+        c_mid = (mean - 32) / 1.8
+        for c in range(math.floor(c_mid - 6 * sigma / 1.8) - 1, math.ceil(c_mid + 6 * sigma / 1.8) + 2):
+            a, b = 32 + 1.8 * (c - 0.5), 32 + 1.8 * (c + 0.5)
+            k = _rhu(c * 1.8 + 32)
+            out[k] = out.get(k, 0) + _cdf((b - mean) / sigma) - _cdf((a - mean) / sigma)
+    else:
+        for k in range(math.floor(mean - 6 * sigma) - 1, math.ceil(mean + 6 * sigma) + 2):
+            out[k] = _cdf((k + 0.5 - mean) / sigma) - _cdf((k - 0.5 - mean) / sigma)
+    return out
+
+
+def rounded_prob(m, mean, sigma, whole_c=False):
+    ys = yes_values(m)
+    if ys is None:
+        return None
+    vp = value_probs(mean, sigma, whole_c)
+    p = sum(v for k, v in vp.items() if k in ys)
+    if m.get("strike_type") == "greater":      # mass beyond the window counts too
+        p += sum(v for k, v in vp.items() if k >= 140)
+    return min(1.0, max(0.0, p))
+
+
+def ensemble_prob(m, highs, sigma=1.5, whole_c=False):
+    """Share of ensemble members in the bracket, each smoothed by a small error,
+    using the station's real rounding."""
+    ps = [rounded_prob(m, h, sigma, whole_c) for h in highs]
     ps = [p for p in ps if p is not None]
     return sum(ps) / len(ps) if ps else None
 
@@ -611,9 +689,10 @@ def weather_check(m, series, yes_mid, ticker_date, today):
         highs = {}
     bias, extra = station[3:]
     sigma = {0: 2.0, 1: 2.5, 2: 3.5}[ahead] + extra
+    whole_c = bool(weather_check.profile and weather_check.profile.get("whole_c"))
     probs = []
     if high is not None:
-        probs.append(bracket_prob(m, high + bias, sigma))
+        probs.append(rounded_prob(m, high + bias, sigma, whole_c))
     cal = {}
     if weather_check.kget:
         try:
@@ -623,7 +702,7 @@ def weather_check(m, series, yes_mid, ticker_date, today):
     for name, members in highs.items():
         if len(members) >= 10:
             shift = cal.get(name, 0.0)               # learned station bias for this model
-            probs.append(ensemble_prob(m, [x + shift for x in members]))
+            probs.append(ensemble_prob(m, [x + shift for x in members], whole_c=whole_c))
     probs = [p for p in probs if p is not None]
     if not probs:
         return True, "weather_no_veto_data"
@@ -635,6 +714,7 @@ def weather_check(m, series, yes_mid, ticker_date, today):
 
 weather_check.state = {}
 weather_check.kget = None       # Kalshi GET (path, params) -> json, set by the bot
+weather_check.profile = None    # station rounding profile for the market being checked
 
 
 # ---------------------------------------------------------------- 5. Polymarket
@@ -783,6 +863,14 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
         if "CAT:" + category in blocked:
             return False, "auto_blocked_category"
     mtype = rules.classify(series, category)
+    weather_check.profile = None
+    if series.startswith(("KXHIGH", "KXLOW")) and weather_check.kget:
+        try:
+            weather_check.profile = station_profile(series, state, weather_check.kget)
+        except Exception:
+            weather_check.profile = None
+        if impossible_yes(m, weather_check.profile):
+            return True, "weather_impossible_value"   # this station can't report any YES value
     if mtype == "other" and is_sports(series):
         mtype = "sports"                 # category lookup failed but it's clearly a game
     if "TYPE:" + mtype in blocked:

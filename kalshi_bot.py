@@ -464,7 +464,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
                     "series": series_of(t), "price": price, "net": net, "fee_rate": rate,
                     "clv": clv_info,
                     "days": days, "score": score, "title": m.get("title", ""),
-                    "mtype": edges.last_mtype(t, st), "ends": min(ends)})
+                    "mtype": edges.last_mtype(t, st), "ends": min(ends), "reason": reason})
     # stock and crypto bets that would still be open when big news drops: skip
     kept = []
     for c in out:
@@ -743,6 +743,8 @@ def run_once(k):
             continue                     # too much riding on one category
         raw_cat = (st.get("series_cat", {}).get(c["series"]) or {}).get("c", "")
         frac = edges.bet_fraction(rules.classify(c["series"], raw_cat), c["price"], type_stats)
+        if c.get("reason") == "weather_impossible_value":
+            frac = edges.SIZE_MAX                  # the station can't report a YES value
         bet_budget = int(frac * equity)            # bigger where the edge is proven
         count = max(1, min(bet_budget, spendable) // c["price"])   # shrink to fit the room left
         cost = count * c["price"] + fee_cents(count, c["price"], c.get("fee_rate"))

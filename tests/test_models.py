@@ -72,6 +72,28 @@ check("ecmwf bias -1", abs(cal.get("ecmwf", 0) + 1.0) < 1e-9)
 few = edges.calibrate("KXHIGHNY", {}, lambda p, q: {"events": events[:5]}, get=fake_prev)
 check("too few days means no bias", "gfs" not in few)
 
+# ---- settlement rounding
+import random
+random.seed(1)
+cvals = [edges._rhu(c * 1.8 + 32) for c in [random.randint(10, 30) for _ in range(30)]]
+fake_c = lambda path, params: {"events": [{"event_ticker": f"KXHIGHNY-26OCT{i+1:02d}",
+                                           "markets": [{"expiration_value": str(v)}]} for i, v in enumerate(cvals)]}
+prof = edges.station_profile("KXHIGHNY", {}, fake_c)
+check("whole Celsius station detected", prof["whole_c"] and prof["n"] == 30)
+fvals = list(range(50, 80))
+fake_f = lambda path, params: {"events": [{"event_ticker": f"KXHIGHNY-26OCT{i+1:02d}",
+                                           "markets": [{"expiration_value": str(v)}]} for i, v in enumerate(fvals)]}
+check("normal station not flagged", not edges.station_profile("KXHIGHNY", {}, fake_f)["whole_c"])
+check("impossible bin found", edges.impossible_yes({"strike_type": "between", "floor_strike": 56, "cap_strike": 56}, prof))
+check("possible bin kept", not edges.impossible_yes({"strike_type": "between", "floor_strike": 55, "cap_strike": 56}, prof))
+check("rounding probs sum to 1", abs(sum(edges.value_probs(61, 2.5, True).values()) - 1) < 1e-6)
+edges.weather_check.kget = fake_c
+ok_, why_ = edges.check({"ticker": "KXHIGHNY-30DEC03-B56", "strike_type": "between", "floor_strike": 56,
+                         "cap_strike": 56}, 15, None, dt.date(2030, 12, 1), {}, set(),
+                        fetch_category=lambda s: {"category": "Climate and Weather", "fee_type": "quadratic"})
+check("impossible bin bet even outside the weather price band", ok_ and why_ == "weather_impossible_value")
+edges.weather_check.kget = None
+
 # ---- sizing
 check("weather at 92c starts mid size", 0.04 < edges.bet_fraction("weather", 92) <= edges.SIZE_MAX)
 check("sports starts at the floor", abs(edges.bet_fraction("sports", 90) - edges.SIZE_MIN) < 1e-9)
