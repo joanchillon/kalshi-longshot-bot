@@ -118,6 +118,7 @@ def sync(payload):
         kb.DRY_RUN = bool(payload.get("dry_run", True))
         kb.EXTRA_BLOCKED = set(payload.get("blocked") or [])
         kb.EXTRA_TYPE_STATS = payload.get("type_stats") or {}
+        STATUS["keepalive"] = bool(payload.get("keepalive", True))
 
         st = kb.load_state() if STATUS["synced"] else (payload.get("state") or {})
         known = set(st.get("bot_tickers", [])) | set(payload.get("bot_tickers") or [])
@@ -215,6 +216,8 @@ def keepalive():
     import urllib.request
     while True:
         time.sleep(KEEPALIVE_MINUTES * 60)
+        if not STATUS.get("keepalive", True):
+            continue                   # GitHub says the month's free hours are nearly used
         try:
             urllib.request.urlopen(url, timeout=30).read()
         except Exception as e:

@@ -52,6 +52,7 @@ jobs:
           DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
           BOT_DATA_DIR: data
           ALERT_FILE: /tmp/bot_alert.md
+          RENDER_FREE_HOURS: ${{ vars.RENDER_FREE_HOURS }}
         run: |
           if [ -n "$BOT_URL" ]; then
             python remote_run.py

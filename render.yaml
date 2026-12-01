@@ -8,6 +8,10 @@ services:
     startCommand: python server.py
     healthCheckPath: /
     autoDeploy: true
+    buildFilter:                # only redeploy for code changes; the 30 minute data syncs
+      ignoredPaths:             # used to restart the bot (and burn build minutes) every time
+        - data/**
+        - "**/*.md"
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.7"

@@ -34,7 +34,38 @@ ALERT_ACTIONS = {
     "stop_loss": "Stop loss sold a bet",
     "STORM": "Severe weather warning: the bot stopped new weather bets in that city",
     "MARKET_SHOCK": "Big market move: bets keep running (nervous markets tested better), check in",
+    "RENDER_HOURS": "Render free hours running low: the bot now sleeps between syncs until next month",
 }
+
+# Render's free plan gives 750 instance hours a month. One service awake all month
+# uses at most 744, so this only bites if other free services share the account:
+# then set RENDER_FREE_HOURS (repo variable) to 750 minus what they use.
+FREE_HOURS = float(os.environ.get("RENDER_FREE_HOURS") or 740)
+
+
+def render_hours():
+    """(hours awake so far this month, hours left in the month), counted from the
+    balance rows the bot writes every scan: each half hour with a row = awake."""
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc)
+    start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    nxt = (start + dt.timedelta(days=32)).replace(day=1)
+    slots = set()
+    if os.path.exists(EQUITY):
+        with open(EQUITY) as f:
+            for line in f:
+                ts = line.split(",", 1)[0]
+                if ts.startswith(start.strftime("%Y-%m")):
+                    slots.add(ts[:13] + ("a" if ts[14:16] < "30" else "b"))
+    return len(slots) / 2, (nxt - now).total_seconds() / 3600
+
+
+def keepalive_ok():
+    used, left = render_hours()
+    ok = used + left <= FREE_HOURS
+    print(f"Render hours this month: {used:.1f} used, {left:.1f} left in month, "
+          f"budget {FREE_HOURS:g}: keep awake = {ok}")
+    return ok
 
 
 def write_alerts(rows):
@@ -102,7 +133,8 @@ def main():
                 if row.get("action") == "buy_no":
                     bot_tickers.add(row["ticker"])
     payload = {"state": state, "paused": os.path.exists(PAUSE), "dry_run": dry,
-               "blocked": blocked, "type_stats": type_stats, "bot_tickers": sorted(bot_tickers)}
+               "blocked": blocked, "type_stats": type_stats, "bot_tickers": sorted(bot_tickers),
+               "keepalive": keepalive_ok()}
 
     r = requests.post(f"{URL}/sync", json=payload, timeout=120,
                       headers={"Authorization": f"Bearer {TOKEN}"})
@@ -111,6 +143,11 @@ def main():
     out = r.json()
 
     print("Dry run:" if out["dry_run"] else "LIVE:", "error:", out["error"])
+    month = time.strftime("%Y-%m")
+    already = os.path.exists(LOG) and any(",RENDER_HOURS," in l and l.startswith(month) for l in open(LOG))
+    if not payload["keepalive"] and not already:          # email once a month, not every sync
+        out["log_rows"].append(f"{time.strftime('%Y-%m-%dT%H:%M:%S')},RENDER_HOURS,,,,,,"
+                               f"sleeping between syncs to stay under {FREE_HOURS:g} free hours")
     write_alerts(out["log_rows"])
     for row in out["log_rows"]:
         print(row)
