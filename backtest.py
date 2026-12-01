@@ -242,11 +242,19 @@ def main():
 
     def listing():
         # recent markets live under /markets, older ones were moved to /historical/markets
-        for path in ("/markets", "/historical/markets"):
+        hist = {"limit": 1000, "min_close_ts": params["min_close_ts"],
+                "max_close_ts": params["max_close_ts"]}        # historical filters can't be mixed
+        for path, prm in (("/markets", params), ("/historical/markets", hist)):
             n = 0
             try:
-                for m in paged(path, "markets", params, 2000000):
+                for m in paged(path, "markets", prm, 3000000):
                     n += 1
+                    try:
+                        ct = kb.parse_ts(m["close_time"])
+                    except (KeyError, ValueError):
+                        continue
+                    if not (T0 <= ct <= T1):
+                        continue                 # in case the filter was ignored
                     yield m
             except RuntimeError as e:
                 print(path, "failed:", str(e)[:150], flush=True)
@@ -300,7 +308,11 @@ def main():
     print("replaying", len(todo), "markets", flush=True)
 
     def work(x):
-        return replay(x[0], x[1], x[2], 0.0)
+        try:
+            return replay(x[0], x[1], x[2], 0.0)
+        except Exception as e:                   # one odd market must not kill the slice
+            print("replay error", x[0].get("ticker"), str(e)[:120], flush=True)
+            return None, "replay_error"
 
     with ThreadPoolExecutor(THREADS) as pool:
         for i, (bet, why) in enumerate(pool.map(work, todo), 1):

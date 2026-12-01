@@ -164,8 +164,11 @@ class Kalshi:
 # ---------------------------------------------------------------- helpers
 def cents(m, field):
     """Read a price in cents whether the API gives cents or dollar strings."""
-    if m.get(field) is not None:
-        return int(m[field])
+    v = m.get(field)
+    if v is not None:
+        if isinstance(v, str) and "." in v:      # some endpoints send dollars in the plain field
+            return int(round(float(v) * 100))
+        return int(float(v))
     d = m.get(field + "_dollars")
     if d is not None:
         return int(round(float(d) * 100))
