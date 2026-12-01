@@ -87,6 +87,8 @@ PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
 SETTLE_FILE = os.path.join(DATA_DIR, "settlements.csv")
 FILL_FILE = os.path.join(DATA_DIR, "fill_quality.csv")
 FEATURE_FILE = os.path.join(DATA_DIR, "bet_features.csv")
+BET_FILE = os.path.join(DATA_DIR, "bets.csv")          # every fill the bot gets, for the Bets sheet
+BET_FIELDS = ["fill_time", "ticker", "contracts", "no_price_c", "cost_usd"]
 FEATURE_FIELDS = ["time", "ticker", "mtype", "yes_mid", "spread", "hours_left", "vol24",
                   "yes_move_24h", "yes_move_open", "book_yes_top3", "book_no_top3", "book_ratio",
                   "yes_taker_1h", "no_taker_1h", "yes_trades_1h", "biggest_yes_1h", "temp_margin_f",
@@ -717,6 +719,9 @@ def track_fills(k, st):
         if not paid or not when:
             continue
         pend[key] = {"t": t, "paid": paid, "when": when}
+        qty = num(f, "count")
+        append_rows(BET_FILE, BET_FIELDS, [{"fill_time": when, "ticker": t, "contracts": qty,
+                                            "no_price_c": paid, "cost_usd": round(qty * paid / 100, 2)}])
         newest = max(newest, int(parse_ts(when).timestamp()))
     st["fills_ts"] = newest
     rows = []

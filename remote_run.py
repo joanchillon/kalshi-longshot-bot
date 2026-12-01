@@ -240,6 +240,7 @@ def main():
     import kalshi_bot as kb2
     kb2.append_rows(os.path.join(DATA, "fill_quality.csv"), kb2.FILL_FIELDS, out.get("fill_rows") or [])
     kb2.append_rows(os.path.join(DATA, "bet_features.csv"), kb2.FEATURE_FIELDS, out.get("feature_rows") or [])
+    kb2.append_rows(os.path.join(DATA, "bets.csv"), kb2.BET_FIELDS, out.get("bet_rows") or [])
     kb2.append_rows(os.path.join(DATA, "clv.csv"), kb2.CLV_FIELDS, out.get("clv_rows") or [])
     if out["scan"]:
         with open(os.path.join(DATA, "last_scan.json"), "w") as f:
