@@ -9,6 +9,15 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import requests as _rq  # noqa: E402
+
+
+def _offline(*a, **k):
+    raise _rq.ConnectionError("offline test")
+
+
+_rq.get = _rq.post = _offline   # tests never touch the network
+_rq.Session.request = lambda self, *a, **k: _offline()
 import edges  # noqa: E402
 import kalshi_bot as kb  # noqa: E402
 import rules  # noqa: E402

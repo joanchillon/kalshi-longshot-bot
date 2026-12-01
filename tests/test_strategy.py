@@ -8,6 +8,15 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import requests as _rq  # noqa: E402
+
+
+def _offline(*a, **k):
+    raise _rq.ConnectionError("offline test")
+
+
+_rq.get = _rq.post = _offline   # tests never touch the network
+_rq.Session.request = lambda self, *a, **k: _offline()
 import kalshi_bot as kb
 import rules
 # these tests are about the bot's mechanics, so let the generic test markets through
