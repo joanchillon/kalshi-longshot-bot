@@ -31,6 +31,8 @@ PER_CAT = int(os.environ.get("BT_PER_CAT", "2500"))
 DEFAULT_RULE = {"yes": (6, 20), "cutoff_h": 4, "max_days": 7}
 # BT_LONG=1: let event categories (elections, culture, tech, politics, other) bet up to 60 days out
 LONG = os.environ.get("BT_LONG") == "1"
+# BT_MVE=1: test Kalshi's parlay/combo markets (KXMVE...), which the live bot skips today
+MVE = os.environ.get("BT_MVE") == "1"
 LONG_TYPES = ("elections", "culture", "tech", "politics", "mentions", "other", "skip", "econ_release")
 MAX_MARKETS = int(os.environ.get("BT_MAX_MARKETS", "200000"))
 MAX_SPORTS = int(os.environ.get("BT_MAX_SPORTS", "100000"))
@@ -442,7 +444,7 @@ def main():
     load_cache()
     T1 = kb.now() - dt.timedelta(days=TO_DAYS)
     T0 = kb.now() - dt.timedelta(days=FROM_DAYS)
-    params = {"status": "settled", "limit": 1000, "mve_filter": "exclude",
+    params = {"status": "settled", "limit": 1000, "mve_filter": "only" if MVE else "exclude",
               "min_close_ts": int(T0.timestamp()), "max_close_ts": int(T1.timestamp())}
     stats, bets, seen_events = {}, [], set()
     markets, seen = [], set()
@@ -529,7 +531,7 @@ def main():
         if t in seen:
             continue
         seen.add(t)
-        if t.startswith("KXMVE") or m.get("result") not in ("yes", "no"):
+        if (t.startswith("KXMVE") and not MVE) or m.get("result") not in ("yes", "no"):
             continue
         if kb.num(m, "volume") < kb.MIN_VOLUME_24H:
             stats["low_volume"] = stats.get("low_volume", 0) + 1
@@ -658,7 +660,7 @@ def combine(paths, title=None):
         seen_events.update({b["event"], key})
         kept.append(b)
     live = [b for b in kept if live_rule(b)]
-    suffix = ("_all" if ALL else "") + ("_long" if LONG else "")
+    suffix = ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "")
     with open(os.path.join(OUT, f"backtest_bets{suffix}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS + ["live"])
         w.writeheader()
