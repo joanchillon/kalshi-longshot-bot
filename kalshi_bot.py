@@ -1059,7 +1059,7 @@ def main():
     load_config()
     load_env()
     if API_KEY_ID.startswith("PASTE"):
-        sys.exit("No Kalshi key ID found. Add the KALSHI_API_KEY_ID secret (see README).")
+        sys.exit("No Kalshi key ID found. Add the KALSHI_API_KEY_ID secret.")
     k = Kalshi(API_KEY_ID, os.path.join(HERE, PRIVATE_KEY_FILE))
     print("DRY RUN, no real orders." if DRY_RUN else "LIVE MODE.")
     while True:
