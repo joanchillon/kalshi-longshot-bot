@@ -38,7 +38,8 @@ blocked = edges.blocked_series(path)
 assert blocked == {"KXBAD", "TYPE:other"}, blocked        # all 9 bets are type "other", net loss
 assert edges.check({"ticker": "KXBAD-9", "title": ""}, 10, None, today, {}, blocked)[1] == "auto_blocked"
 
-# --- weather: base rule, forecasts can only veto
+# --- weather: base rule, forecasts can only veto (veto is off live; test the code path)
+edges.WEATHER_FORECAST_VETO = True
 key = f"KXHIGHNY:{tomorrow.isoformat()}"
 ens = [48.0, 49.0, 49.5, 50.0, 50.0, 50.5, 51.0, 51.5, 52.0, 49.0, 50.0, 51.0]
 state = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},

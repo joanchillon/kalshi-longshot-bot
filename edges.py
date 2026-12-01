@@ -819,6 +819,12 @@ def _local_hour(tz):
         return None
 
 
+# Forecast veto OFF (Dec 2026 test, 3,947 day-ahead high bets): every model or mix of
+# models used as a veto lowered total profit, because the bets it skipped were winners
+# too (+0.7% to +1.6%). No veto: +$27; best veto (ICON): +$24 on fewer bets.
+WEATHER_FORECAST_VETO = False
+
+
 def weather_check(m, series, yes_mid, ticker_date, today):
     """Weather follows the base longshot rule. Forecasts can only BLOCK a bet,
     never trigger one: other bots' records show forecast models lose to the
@@ -853,6 +859,8 @@ def weather_check(m, series, yes_mid, ticker_date, today):
         side = None
     if side == "hot":
         return False, "weather_hot_tail"       # backtest: hot side longshots earn ~0
+    if not WEATHER_FORECAST_VETO:
+        return True, "weather_ok"
     if not station:
         return True, "weather_no_veto_data"    # base rule only
     state = weather_check.state
