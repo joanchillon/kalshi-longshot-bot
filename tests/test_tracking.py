@@ -37,9 +37,8 @@ assert rules.allows("politics", 10, hours_left=24)[0] is False and rules.allows(
 assert rules.allows("elections", 10, hours_left=24, days_left=2)[0] is True
 assert rules.allows("elections", 5)[1] == "type_elections_price"          # 5c too cheap for elections
 assert rules.allows("weather", 4) == (True, "ok")                        # but fine for weather
-assert rules.allows("weather", 6)[1] == "type_weather_price_gap"         # 5-7c weather skipped
-assert rules.allows("weather", 7.5) == (True, "ok")
-assert rules.allows("elections", 10, hours_left=5)[1] == "type_elections_too_close_to_end"
+assert rules.allows("weather", 6)[1] == "type_weather_price"             # weather is 2-4.5c only
+assert rules.allows("elections", 10, hours_left=1.5)[1] == "type_elections_too_close_to_end"
 assert rules.allows("elections", 10, hours_left=7, days_left=8)[1] == "type_elections_too_far_ahead"
 for dropped in ("crypto", "published", "published_wk", "tech", "culture", "financial"):
     assert rules.allows(dropped, 10)[1] == f"type_{dropped}_skipped"   # lost on real fills

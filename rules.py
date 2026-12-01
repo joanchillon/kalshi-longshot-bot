@@ -22,7 +22,10 @@ TYPES = {
     # full year walk forward (Dec 2026): skipping 5-7c weather, elections only in their last
     # 3 days, no culture and no stocks, at 2.5% a bet: $100 -> $180 on the unseen half
     # (current rules $138) and $369 over the year ($286)
-    "weather":      {"yes": (2, 8.5), "skip_yes": (5, 7), "cutoff_h": 6, "max_days": 2},   # filled bets +0.6% (both halves)
+    # second sweep: weather only 2-5c (7-8.5c also cost money over the year), elections
+    # until 2h before the end, at 3% a bet, no tight city cap: $100 -> $211 unseen half
+    # (was $197), $569 over the year (was $365)
+    "weather":      {"yes": (2, 4.5), "cutoff_h": 6, "max_days": 2},   # filled bets +0.6% (both halves)
     # Dec 2026 real trade tape test (120 days, only bets that would really have filled):
     # these lost money once fills were real, because informed YES buyers are the ones who fill us
     "financial":    None,     # year test: better off (stocks were +6.3% on 34 bets in 120 days only)
@@ -32,7 +35,7 @@ TYPES = {
     "crypto":       None,     # filled bets -1.0%
     "other":        None,
     # added from the 120 day all-category backtest (Nov 2026):
-    "elections":    {"yes": (6, 20), "cutoff_h": 6, "max_days": 3},    # last 3 days: +11% filled, both halves
+    "elections":    {"yes": (6, 20), "cutoff_h": 2, "max_days": 3},    # last 3 days: +11% filled, both halves
     "culture":      None,     # year test: better off
     "tech":         None,     # filled bets -7.7%
     # non-election politics: short-dated loses (under 7 days: -1.6% to -22.7%), but 7-60 days out

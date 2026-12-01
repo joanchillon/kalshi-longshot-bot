@@ -40,6 +40,8 @@ assert edges.check({"ticker": "KXBAD-9", "title": ""}, 10, None, today, {}, bloc
 
 # --- weather: base rule, forecasts can only veto (veto is off live; test the code path)
 edges.WEATHER_FORECAST_VETO = True
+_live_weather = edges.rules.TYPES["weather"]
+edges.rules.TYPES["weather"] = {"yes": (2, 10), "cutoff_h": 1, "max_days": 2}   # code paths at 7-8c
 key = f"KXHIGHNY:{tomorrow.isoformat()}"
 ens = [48.0, 49.0, 49.5, 50.0, 50.0, 50.5, 51.0, 51.5, 52.0, 49.0, 50.0, 51.0]
 state = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
@@ -79,6 +81,7 @@ assert edges.check(far, 8, today, today, st0, set()) == (True, "weather_ok")
 assert edges.check(far, 8, today + dt.timedelta(days=4), today, state, set()) == (False, "weather_too_far")
 # other weather (rain, snow): base rule
 assert edges.check({"ticker": "KXRAINNYC-30DEC-5", "title": "x"}, 8, None, today, {}, set()) == (True, "weather_other")
+edges.rules.TYPES["weather"] = _live_weather
 
 # --- sports without key: old behaviour
 edges.ODDS_API_KEY = ""
