@@ -25,7 +25,10 @@ TYPES = {
     # second sweep: weather only 2-5c (7-8.5c also cost money over the year), elections
     # until 2h before the end, at 3% a bet, no tight city cap: $100 -> $211 unseen half
     # (was $197), $569 over the year (was $365)
-    "weather":      {"yes": (2, 4.5), "cutoff_h": 6, "max_days": 2},   # filled bets +0.6% (both halves)
+    # weather: cheap tails 2-4.5c (+0.6%, both halves) and the middle brackets 30-70c, which
+    # the crowd prices too high (2F brackets at 34-54c won ~27%): resting NO there made +10%/+20%
+    # last year (through-only fills, every quarter positive) and +8%/+7% the year before
+    "weather":      {"yes": (2, 70), "skip_yes": (4.6, 30), "cutoff_h": 6, "max_days": 2},
     # Dec 2026 real trade tape test (120 days, only bets that would really have filled):
     # these lost money once fills were real, because informed YES buyers are the ones who fill us
     # single stocks only (edges.py), same day only: full year real fills $100 -> $216 unseen

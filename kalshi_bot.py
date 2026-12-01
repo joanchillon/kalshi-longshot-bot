@@ -243,6 +243,14 @@ def event_already_happened(ticker):
 GAME_CODE = re.compile(r"^\d{2}[A-Z]{3}\d{2}([A-Z]{4,})$")
 
 
+def event_tag(ticker, yes_c):
+    """Weather middle brackets get their own slot per event: NO on a tail and NO on a middle
+    bracket can't both lose on a bracket ladder (only one bracket wins)."""
+    if ticker.startswith(WEATHER_PREFIXES) and yes_c >= edges.WEATHER_MID_C:
+        return "|mid"
+    return ""
+
+
 def game_key(ticker, event_ticker=None):
     """Group markets about the same real world game, across series.
     KXNFLTD-26NOV30CARTB-... and KXNFLFIRSTTD-26NOV30CARTB-... -> 26NOV30CARTB."""
@@ -577,7 +585,8 @@ def find_candidates(k, st=None, blocked=frozenset()):
         if vol < MIN_VOLUME_24H:
             stats["low_volume"] += 1
             continue
-        if vol >= WEATHER_MAX_VOLUME_24H and t.startswith(WEATHER_PREFIXES):
+        weather_mid = t.startswith(WEATHER_PREFIXES) and yes_mid >= edges.WEATHER_MID_C
+        if vol >= WEATHER_MAX_VOLUME_24H and t.startswith(WEATHER_PREFIXES) and not weather_mid:
             stats["weather_heavy_trading"] = stats.get("weather_heavy_trading", 0) + 1
             continue                       # heavy trading on a weather market: someone knows (lost 10% in test)
         no_bid, no_ask = 100 - ya, 100 - yb
@@ -615,7 +624,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
         # Losses have this in common: YES climbed from where the market opened to our price
         # (1,300 such bets were priced about right: no edge). Skip markets that rose to us.
         first = opening_mid(k, m, st)
-        if first is not None and yes_mid - first > ROSE_SINCE_OPEN_C:
+        if first is not None and yes_mid - first > ROSE_SINCE_OPEN_C and not weather_mid:
             stats["rose_since_open"] = stats.get("rose_since_open", 0) + 1
             continue
         mtype_now = edges.last_mtype(t, st)
@@ -815,6 +824,7 @@ ADD_ON_YES_C = 15        # weather bet going against us: YES bid first reaches t
 ADD_ON_FRAC = 0.02       # ...buy NO once more with 2% of equity (backtest: the cheap NO after a spike won
                          # 76% at ~75c, +8% to +12% per $1 on both halves last year, +6.5% the year before)
 TAKER_FEE_RATE = 0.07
+ADD_ON_MIN_NO_C = 85     # the add-on was tested on tail bets only
 
 
 def add_on_spikes(k, st, positions, resting, cash, equity):
@@ -833,6 +843,8 @@ def add_on_spikes(k, st, positions, resting, cash, equity):
         if num(p, "position") >= 0 or t not in mine or t in done or t in busy \
                 or not t.startswith(WEATHER_PREFIXES):
             continue
+        if abs(money_c(p, "market_exposure")) < ADD_ON_MIN_NO_C * abs(num(p, "position")):
+            continue                     # only cheap-tail bets (NO bought at 85c+), not middle brackets
         m = k.req("GET", f"/markets/{t}").get("market", {})
         yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
         if not yb or not ya or yb < ADD_ON_YES_C or yb >= 99:
@@ -1017,9 +1029,17 @@ def run_once(k):
     series_count = {}
     city_count = {}
     region_count = {}
+    no_cost = {}                          # NO price paid or offered per ticker, cents
+    for p in positions:
+        q = abs(num(p, "position"))
+        if q:
+            no_cost[p["ticker"]] = abs(money_c(p, "market_exposure")) / q
+    for o in resting:
+        no_cost.setdefault(o["ticker"], cents(o, "no_price") or 100)
     for t in held_tickers:
-        held_events.add(t.rsplit("-", 1)[0])
-        held_events.add(game_key(t))
+        tag = event_tag(t, 100 - no_cost.get(t, 100))
+        held_events.add(t.rsplit("-", 1)[0] + tag)
+        held_events.add(game_key(t) + tag)
         series_count[series_of(t)] = series_count.get(series_of(t), 0) + 1
         city = edges.city_of(series_of(t))
         if city:
@@ -1053,8 +1073,9 @@ def run_once(k):
     for c in candidates:
         if placed >= MAX_NEW_ORDERS_PER_RUN:
             break
-        if (c["ticker"] in held_tickers or c["event"] in held_events
-                or c["game"] in held_events):
+        tag = event_tag(c["ticker"], c.get("yes_mid") or 0)
+        if (c["ticker"] in held_tickers or c["event"] + tag in held_events
+                or c["game"] + tag in held_events):
             continue
         if series_count.get(c["series"], 0) >= MAX_PER_SERIES:
             continue
@@ -1132,8 +1153,8 @@ def run_once(k):
                 continue
         spendable -= cost
         shard_cash[c["shard"]] = shard_cash.get(c["shard"], 0) - cost
-        held_events.add(c["event"])
-        held_events.add(c["game"])
+        held_events.add(c["event"] + tag)
+        held_events.add(c["game"] + tag)
         held_tickers.add(c["ticker"])
         series_count[c["series"]] = series_count.get(c["series"], 0) + 1
         if city:

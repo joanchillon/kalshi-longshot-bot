@@ -163,8 +163,13 @@ def type_stats(settlements_path, series_cat=None):
 EXPECTED_EDGE = {"politics": 0.07, "elections": 0.10}
 
 
+WEATHER_MID_C = 30      # weather at or above this YES price is a middle bracket, not a tail
+
+
 def expected_edge(mtype, yes_mid):
     if mtype == "weather":
+        if (yes_mid or 0) >= WEATHER_MID_C:
+            return 0.10                                     # middle brackets: +7% to +20% a year
         return 0.005 if (yes_mid or 0) < 5 else 0.015      # 2-5c: +0.5%, 7-8.5c: +1.5%
     return EXPECTED_EDGE.get(mtype, 0.005)
 
@@ -868,7 +873,7 @@ def weather_check(m, series, yes_mid, ticker_date, today):
         side = weather_side(m, normal_temp(series, ticker_date, weather_check.state))
     except Exception:
         side = None
-    if side == "hot":
+    if side == "hot" and yes_mid < WEATHER_MID_C:
         return False, "weather_hot_tail"       # backtest: hot side longshots earn ~0
     if not WEATHER_FORECAST_VETO:
         return True, "weather_ok"

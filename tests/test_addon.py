@@ -29,3 +29,13 @@ k3 = K(30); st3 = {"bot_tickers": [pos[0]["ticker"]]}
 kb.add_on_spikes(k3, st3, pos, [{"ticker": pos[0]["ticker"], "remaining_count": 1, "no_price": 70}], 20000, 25000)
 assert not k3.orders                                     # resting order there already
 print("All add-on checks passed.")
+
+# middle brackets: own slot per event, no add-on on them, edge higher than tails
+assert kb.event_tag("KXHIGHNY-26DEC02-B60.5", 45) == "|mid" and kb.event_tag("KXHIGHNY-26DEC02-B60.5", 3) == ""
+assert kb.event_tag("KXINXU-26DEC02-T7000", 45) == ""
+assert kb.edges.expected_edge("weather", 45) > kb.edges.expected_edge("weather", 3)
+mid_pos = [{"ticker": "KXHIGHNY-26DEC02-B62.5", "position_fp": "-10", "market_exposure_dollars": "5.50"}]
+k4 = K(60); st4 = {"bot_tickers": [mid_pos[0]["ticker"]]}
+kb.add_on_spikes(k4, st4, mid_pos, [], 20000, 25000)
+assert not k4.orders                                     # NO bought at 55c: not a tail, no add-on
+print("All middle bracket checks passed.")
