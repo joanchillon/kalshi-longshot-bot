@@ -1,48 +1,41 @@
 {
-  "time": "2026-12-01T11:27:29+00:00",
+  "time": "2026-12-01T11:52:32+00:00",
   "filters": {
-    "scanned": 44005,
+    "scanned": 43978,
     "parlay": 0,
-    "no_quotes": 11283,
-    "wide_spread": 19904,
-    "not_longshot": 7731,
-    "low_volume": 1518,
+    "no_quotes": 11219,
+    "wide_spread": 19465,
+    "not_longshot": 8050,
+    "low_volume": 1664,
     "low_return": 0,
     "already_happened": 3294,
-    "passed": 5,
-    "maker_fee_series": 54,
-    "type_sports_skipped": 108,
+    "passed": 6,
+    "maker_fee_series": 57,
+    "type_sports_skipped": 104,
     "type_politics_price": 4,
     "insider_risk": 2,
-    "recent_move": 25,
+    "recent_move": 35,
     "type_financial_too_far_ahead": 6,
     "type_financial_price": 2,
     "poly_disagrees": 3,
-    "dropped_after_backtest": 4,
-    "type_published_wk_price": 1,
+    "dropped_after_backtest": 5,
     "gas_midweek": 2,
-    "type_politics_too_close_to_end": 8,
+    "type_politics_too_close_to_end": 7,
     "type_crypto_too_far_ahead": 10,
     "type_crypto_price": 3,
     "type_econ_release_skipped": 3,
     "type_tech_price": 1,
-    "type_weather_price": 15,
-    "type_skip_skipped": 2,
-    "weather_hot_tail": 5,
+    "type_weather_price": 14,
+    "type_skip_skipped": 1,
+    "weather_hot_tail": 4,
+    "weather_reading_in_play": 2,
     "weather_forecast_veto": 1,
-    "weather_reading_in_play": 1,
+    "weather_same_day_cutoff": 1,
     "rose_since_open": 4,
-    "volatile_too_cheap": 5,
-    "crypto_not_threshold": 1
+    "volatile_too_cheap": 7,
+    "crypto_not_threshold": 2
   },
   "top_candidates": [
-    {
-      "ticker": "KXWTI-26DEC0114-T84.49",
-      "price": 80,
-      "net": 0.25,
-      "days": 0.5,
-      "title": "Will the WTI crude oil settlement price be above 84.49 USD/Bbl on Dec 1, 2026?"
-    },
     {
       "ticker": "KXGOLDD-26DEC0117-T3696",
       "price": 81,
@@ -52,34 +45,48 @@
     },
     {
       "ticker": "KXWTI-26DEC0114-T84.99",
-      "price": 87,
-      "net": 0.14942528735632185,
+      "price": 85,
+      "net": 0.17647058823529413,
       "days": 0.5,
       "title": "Will the WTI crude oil settlement price be above 84.99 USD/Bbl on Dec 1, 2026?"
     },
     {
+      "ticker": "KXGOLDD-26DEC0117-T3706",
+      "price": 88,
+      "net": 0.13636363636363635,
+      "days": 0.5,
+      "title": "Will the gold close price be above 3706 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+    },
+    {
       "ticker": "KXBRENTD-26DEC0117-T94",
-      "price": 90,
-      "net": 0.1111111111111111,
+      "price": 89,
+      "net": 0.12359550561797752,
       "days": 0.5,
       "title": "Will the brent crude oil close price be above 94 USD/Bbl on December 01, 2026 at 5:00 PM EST?"
     },
     {
-      "ticker": "KXOPENSHARE-26DEC07-17.7",
-      "price": 85,
-      "net": 0.17647058823529413,
-      "days": 5.730699242719907,
-      "title": "OpenAI market share this week?"
+      "ticker": "KXSPOTIFYWRAPPEDRELEASE-26-DEC02",
+      "price": 89,
+      "net": 0.12359550561797752,
+      "days": 0.7130052101967592,
+      "title": "When will Spotify release 2026 Wrapped?"
+    },
+    {
+      "ticker": "KXRAIN-26DEC02-AUS",
+      "price": 92,
+      "net": 0.08695652173913043,
+      "days": 1.7553663213078703,
+      "title": "Will it rain in Austin on Dec 2, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-09T02:00:00Z",
-    "last_price_dollars": "0.0000",
-    "no_ask_dollars": "1.0000",
-    "no_bid_dollars": "0.0000",
-    "previous_price_dollars": "0.0000",
-    "previous_yes_ask_dollars": "1.0000",
-    "previous_yes_bid_dollars": "0.0000",
+    "close_time": "2026-12-09T11:30:00Z",
+    "last_price_dollars": "0.1900",
+    "no_ask_dollars": "0.8700",
+    "no_bid_dollars": "0.8100",
+    "previous_price_dollars": "0.2100",
+    "previous_yes_ask_dollars": "0.2100",
+    "previous_yes_bid_dollars": "0.1300",
     "price_level_structure": "linear_cent",
     "price_ranges": [
       {
@@ -88,12 +95,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXSILVEREVENT-08DEC262100-T45000",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "0.00",
-    "yes_ask_dollars": "1.0000",
-    "yes_ask_size_fp": "0.00",
-    "yes_bid_dollars": "0.0000",
-    "yes_bid_size_fp": "0.00"
+    "ticker": "KXF1FP3FASTLAP-ABUD26-VER",
+    "volume_24h_fp": "2.49",
+    "volume_fp": "227.41",
+    "yes_ask_dollars": "0.1900",
+    "yes_ask_size_fp": "408.51",
+    "yes_bid_dollars": "0.1300",
+    "yes_bid_size_fp": "3.36"
   }
 }
