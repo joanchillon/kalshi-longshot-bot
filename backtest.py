@@ -23,6 +23,8 @@ DAYS = int(os.environ.get("BT_DAYS", "30"))
 FROM_DAYS = int(os.environ.get("BT_FROM", str(DAYS)))
 TO_DAYS = int(os.environ.get("BT_TO", "0"))
 PART = os.environ.get("BT_PART", "")
+MAX_MINUTES = float(os.environ.get("BT_MAX_MINUTES", "0"))   # stop and save before GitHub's time limit
+STARTED = time.time()
 MAX_MARKETS = int(os.environ.get("BT_MAX_MARKETS", "200000"))
 MAX_SPORTS = int(os.environ.get("BT_MAX_SPORTS", "100000"))
 THREADS = int(os.environ.get("BT_THREADS", "12"))
@@ -398,6 +400,8 @@ def main():
     print("batched", len(BATCH), "of", len(todo), flush=True)
 
     def work(x):
+        if MAX_MINUTES and time.time() - STARTED > MAX_MINUTES * 60:
+            return None, "out_of_time"           # save what we have instead of losing it
         try:
             return replay(x[0], x[1], x[2], 0.0)
         except Exception as e:                   # one odd market must not kill the slice
