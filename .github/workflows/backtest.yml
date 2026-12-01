@@ -24,6 +24,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q requests cryptography
+      - name: Load saved price history
+        uses: actions/cache/restore@v4
+        with:
+          path: .btcache
+          key: bt-v1-part-${{ matrix.part }}-${{ github.run_id }}
+          restore-keys: bt-v1-part-${{ matrix.part }}-
       - name: Replay one slice
         env:
           BOT_DATA_DIR: /tmp/btdata
@@ -33,6 +39,12 @@ jobs:
           mkdir -p /tmp/btdata data
           export BT_MAX_MINUTES=85 BT_FROM=$DAYS BT_TO=0 BT_PART=$PART BT_PARTS=8 BT_DAYS=$DAYS
           python backtest.py
+      - name: Save price history for next time
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .btcache
+          key: bt-v1-part-${{ matrix.part }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

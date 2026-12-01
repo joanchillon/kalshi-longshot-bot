@@ -10,7 +10,7 @@ What it can and can't replay:
   * weather forecast veto, sports sharp odds check, Polymarket veto, gas model: no
     (no free history), so those types show the plain longshot rule only.
 """
-import csv, datetime as dt, json, math, os, random, sys, threading, time
+import csv, datetime as dt, gzip, hashlib, json, math, os, random, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
@@ -170,6 +170,64 @@ def window(m, mtype):
 
 BATCH = {}          # ticker -> candles, filled by fetch_batch
 
+# ---- saved price history: past prices never change, so each run only fetches what's new
+CACHE_DIR = os.environ.get("BT_CACHE", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".btcache"))
+HIST_LIST_MAX_AGE = 7 * 86400          # re-list a series in Kalshi's archive once a week
+CACHE = {"candles": {}, "lists": {}}
+
+
+def _cache_path(name):
+    return os.path.join(CACHE_DIR, f"{name}_part{PART or 'all'}.json.gz")
+
+
+def load_cache():
+    for name in CACHE:
+        try:
+            with gzip.open(_cache_path(name), "rt") as f:
+                CACHE[name] = json.load(f)
+        except (OSError, ValueError):
+            CACHE[name] = {}
+    print("cache:", {k: len(v) for k, v in CACHE.items()}, flush=True)
+
+
+def save_cache():
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    with LOCK:
+        for name, data in CACHE.items():
+            with gzip.open(_cache_path(name), "wt") as f:
+                json.dump(data, f, separators=(",", ":"))
+
+
+def compact(candles):
+    """Keep only what the replay reads: [end ts, YES bid, YES ask, volume]."""
+    out = []
+    for c in candles:
+        out.append([int(c["end_period_ts"]), ohlc(c, "yes_bid"), ohlc(c, "yes_ask"), kb.num(c, "volume")])
+    return out
+
+
+def expand(rows):
+    return [{"end_period_ts": t, "volume": v, "yes_bid": {"close": b}, "yes_ask": {"close": a}}
+            for t, b, a, v in rows]
+
+
+def cached_candles(ticker, a, b):
+    hit = CACHE["candles"].get(ticker)
+    if not hit or hit["w"][0] > a or hit["w"][1] < b:
+        return None
+    if hit.get("skip"):
+        return []                         # never came near our price range in that window
+    return [c for c in expand(hit["c"]) if a < c["end_period_ts"] <= b + 3600]
+
+
+def store_candles(ticker, a, b, candles):
+    rows = compact(candles)
+    mids = [(r[1] + r[2]) / 2 for r in rows if r[1] and r[2]]
+    if not mids or min(mids) > 30 or max(mids) < 2:
+        CACHE["candles"][ticker] = {"w": [a, b], "skip": 1}
+    else:
+        CACHE["candles"][ticker] = {"w": [a, b], "c": rows}
+
 
 def fetch_batch(group):
     """One call for up to 100 markets (Kalshi's batch candlestick endpoint)."""
@@ -220,11 +278,11 @@ def replay(m, mtype, series, fee_rate):
     rule = rules.TYPES[mtype]
     start = max(kb.parse_ts(m.get("open_time") or m["close_time"]), close - dt.timedelta(days=rule["max_days"] + 1))
     params = {"start_ts": int(start.timestamp()), "end_ts": int(end.timestamp()), "period_interval": 60}
-    if m["ticker"] in BATCH:
+    candles = cached_candles(m["ticker"], params["start_ts"], params["end_ts"])
+    from_cache = candles is not None
+    if candles is None and m["ticker"] in BATCH:
         candles = [c for c in BATCH.pop(m["ticker"])
                    if params["start_ts"] < int(c["end_period_ts"]) <= params["end_ts"] + 3600]
-    else:
-        candles = None
     try:
         if candles is None:
             candles = get(f"/series/{series}/markets/{m['ticker']}/candlesticks", params).get("candlesticks", [])
@@ -233,8 +291,10 @@ def replay(m, mtype, series, fee_rate):
             candles = get(f"/historical/markets/{m['ticker']}/candlesticks", params).get("candlesticks", [])
         except RuntimeError:
             return None, "no_history"
+    if not from_cache:
+        store_candles(m["ticker"], params["start_ts"], params["end_ts"], candles)
     if not candles:
-        return None, "no_history"
+        return None, "no_history" if not from_cache else "never_qualified"
     vols = []
     for i, c in enumerate(candles):
         vols.append(kb.num(c, "volume"))
@@ -295,6 +355,7 @@ def summarize(bets, label):
 
 def main():
     global T0, T1
+    load_cache()
     T1 = kb.now() - dt.timedelta(days=TO_DAYS)
     T0 = kb.now() - dt.timedelta(days=FROM_DAYS)
     params = {"status": "settled", "limit": 1000, "mve_filter": "exclude",
@@ -321,7 +382,8 @@ def main():
         stats["series_ours"] = len(keep)
         if PART != "":
             n = int(os.environ.get("BT_PARTS", "8"))
-            keep = keep[int(PART)::n]
+            keep = [x for x in keep
+                    if int(hashlib.md5(x.encode()).hexdigest(), 16) % n == int(PART)]
         print(len(keep), "series in this job", flush=True)
         return keep
 
@@ -333,15 +395,33 @@ def main():
                                             "max_close_ts": params["max_close_ts"]}),
                               ("/historical/markets", {"series_ticker": ser, "limit": 1000})):
                 n = 0
+                if path == "/historical/markets":
+                    hit = CACHE["lists"].get(ser)
+                    if hit and time.time() - hit["t"] < HIST_LIST_MAX_AGE:
+                        for m in hit["m"]:
+                            if T0 <= kb.parse_ts(m["close_time"]) <= T1:
+                                n += 1
+                                yield m
+                        stats["listed_from_cache"] = stats.get("listed_from_cache", 0) + n
+                        continue
+                    keep_m = []
                 try:
                     for m in paged(path, "markets", prm, 200000):
                         try:
                             ct = kb.parse_ts(m["close_time"])
                         except (KeyError, ValueError):
                             continue
+                        if path == "/historical/markets" and kb.num(m, "volume") >= kb.MIN_VOLUME_24H \
+                                and m.get("result") in ("yes", "no"):
+                            keep_m.append({k2: m.get(k2) for k2 in (
+                                "ticker", "event_ticker", "result", "volume", "volume_fp", "open_time",
+                                "close_time", "expected_expiration_time", "expiration_time",
+                                "strike_type", "floor_strike", "cap_strike")})
                         if T0 <= ct <= T1:
                             n += 1
                             yield m
+                    if path == "/historical/markets":
+                        CACHE["lists"][ser] = {"t": time.time(), "m": keep_m}
                 except RuntimeError as e:
                     print(ser, path, "failed:", str(e)[:120], flush=True)
                 stats["listed" + path.replace("/", "_")] = stats.get("listed" + path.replace("/", "_"), 0) + n
@@ -392,7 +472,7 @@ def main():
     stats["replayed"] = len(todo)
     print("replaying", len(todo), "markets", flush=True)
 
-    groups = list(batches(todo))
+    groups = list(batches([x for x in todo if x[0]["ticker"] not in CACHE["candles"]]))
     print("fetching", len(groups), "batches", flush=True)
     with ThreadPoolExecutor(THREADS) as pool:
         list(pool.map(fetch_batch, groups))
@@ -413,9 +493,13 @@ def main():
             stats[why] = stats.get(why, 0) + 1
             if bet:
                 bets.append(bet)
+            if i % 2000 == 0:
+                save_cache()                     # keep progress even if the job is cut off
             if i % 1000 == 0:
                 print(i, "replayed,", len(bets), "bets,", CALLS["n"], "calls", flush=True)
 
+    save_cache()
+    stats["cache_markets"] = len(CACHE["candles"])
     os.makedirs(OUT, exist_ok=True)
     tag = PART or "all"
     with open(os.path.join(OUT, f"bt_part_{tag}.csv"), "w", newline="") as f:
