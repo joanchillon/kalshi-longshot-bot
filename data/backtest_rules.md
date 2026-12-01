@@ -1,4 +1,4 @@
-# Backtest, last 365 days (run 2026-12-01 09:48 UTC)
+# Backtest, last 365 days (run 2026-12-01 10:37 UTC)
 
 Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live bot adds forecast and sharp odds checks on top.
 
@@ -7,40 +7,42 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
 
 | type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
-| crypto | 1904 | 90% | 88c | +2.0% | -0.7% |
-| culture | 1579 | 90% | 88c | +2.5% | -0.2% |
-| elections | 695 | 91% | 88c | +3.7% | +1.0% |
-| financial | 1316 | 89% | 88c | +0.7% | -2.0% |
+| crypto | 1981 | 86% | 85c | +1.8% | -1.3% |
+| culture | 1702 | 87% | 85c | +2.0% | -1.1% |
+| elections | 789 | 87% | 84c | +3.4% | +0.2% |
+| financial | 1469 | 85% | 85c | +1.0% | -2.1% |
+| politics | 656 | 89% | 83c | +7.4% | +3.9% |
 | published | 1210 | 90% | 88c | +3.3% | +0.5% |
 | published_wk | 125 | 87% | 88c | -0.4% | -3.1% |
-| tech | 250 | 88% | 88c | -0.2% | -2.9% |
-| weather | 11636 | 96% | 95c | +1.4% | -0.9% |
-| ALL | 18715 | 94% | 92c | +1.6% | -0.8% |
+| tech | 266 | 85% | 85c | -0.0% | -3.1% |
+| weather | 11598 | 97% | 95c | +1.5% | -0.8% |
+| ALL | 19796 | 93% | 91c | +1.9% | -0.7% |
 
 ### Month by month (live rules)
 
 | month | bets | NO won | profit per $1 (maker) | if paid the ask |
 |---|---|---|---|---|
-| 2025-11 | 23 | 96% | +6.5% | +3.9% |
-| 2025-12 | 446 | 95% | +3.1% | +0.6% |
-| 2026-01 | 766 | 94% | +1.1% | -1.2% |
-| 2026-02 | 896 | 96% | +3.2% | +0.9% |
-| 2026-03 | 1113 | 95% | +1.8% | -0.6% |
-| 2026-04 | 1497 | 95% | +2.1% | -0.3% |
-| 2026-05 | 1625 | 93% | +0.8% | -1.6% |
-| 2026-06 | 1679 | 95% | +2.5% | +0.0% |
-| 2026-07 | 1942 | 94% | +1.6% | -0.9% |
-| 2026-08 | 1998 | 93% | +0.5% | -2.0% |
-| 2026-09 | 2086 | 92% | -0.2% | -2.7% |
-| 2026-10 | 2357 | 94% | +2.5% | -0.0% |
-| 2026-11 | 2287 | 94% | +2.3% | -0.2% |
+| 2025-10 | 2 | 0% | -100.0% | -100.0% |
+| 2025-11 | 132 | 95% | +10.7% | +7.5% |
+| 2025-12 | 475 | 94% | +2.9% | +0.3% |
+| 2026-01 | 812 | 93% | +1.4% | -1.0% |
+| 2026-02 | 939 | 95% | +2.9% | +0.5% |
+| 2026-03 | 1163 | 95% | +2.9% | +0.4% |
+| 2026-04 | 1582 | 94% | +2.9% | +0.3% |
+| 2026-05 | 1702 | 93% | +1.0% | -1.5% |
+| 2026-06 | 1754 | 94% | +2.3% | -0.3% |
+| 2026-07 | 2034 | 92% | +1.5% | -1.1% |
+| 2026-08 | 2098 | 91% | +0.8% | -1.8% |
+| 2026-09 | 2204 | 90% | -0.4% | -3.0% |
+| 2026-10 | 2506 | 92% | +2.5% | -0.2% |
+| 2026-11 | 2393 | 93% | +2.8% | +0.1% |
 
 ### Crypto bets the model blocked
 
 | type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
-| crypto | 249 | 94% | 90c | +3.8% | +1.3% |
-| ALL | 249 | 94% | 90c | +3.8% | +1.3% |
+| crypto | 228 | 93% | 89c | +4.0% | +1.4% |
+| ALL | 228 | 93% | 89c | +4.0% | +1.4% |
 
 ### Stock bets the model blocked
 
@@ -52,19 +54,21 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
 ```
 {
  "series_total": 138088,
- "series_ours": 66920,
- "listed_markets": 3083343,
- "listed_from_cache": 283618,
- "low_volume": 2900355,
- "settled_markets": 453478,
- "too_short_lived": 162530,
- "replayed": 290936,
- "batched": 99,
- "never_qualified": 230455,
- "bet": 59726,
- "no_history": 755,
- "cache_markets": 300110,
+ "series_ours": 87872,
+ "listed_markets": 3088098,
+ "listed_from_cache": 286449,
+ "listed_historical_markets": 3276,
+ "low_volume": 2901882,
+ "settled_markets": 462353,
+ "too_short_lived": 166612,
+ "replayed": 295728,
+ "batched": 374,
+ "never_qualified": 231519,
+ "bet": 63376,
+ "no_history": 833,
+ "cache_markets": 331841,
  "type_skip": 11,
- "type_other": 1
+ "type_other": 1,
+ "type_econ_release": 1
 }
 ```
