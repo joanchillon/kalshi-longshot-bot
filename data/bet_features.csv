@@ -1,3 +1,5 @@
 time,ticker,mtype,yes_mid,spread,hours_left,vol24,yes_move_24h,yes_move_open,book_yes_top3,book_no_top3,book_ratio,yes_taker_1h,no_taker_1h,yes_trades_1h,biggest_yes_1h,temp_margin_f,score
 2026-12-01T19:46:09+00:00,KXRAIN-26DEC02-TPA,weather,2.5,1,33.2,655,,-1.5,,,,29,9,1,29,,0.002655
 2026-12-01T19:57:05+00:00,KXRAIN-26DEC02-TPA,weather,2.0,2,33.1,655,,-2.0,,,,1458,9,11,300,,0.002665
+2026-12-01T20:08:06+00:00,KXHIGHLAX-26DEC02-T67,weather,2.5,1,36.9,319,,-0.5,,,,31,0,1,31,-126.9,0.002457
+2026-12-01T20:24:56+00:00,KXRAIN-26DEC02-CLL,weather,2.5,1,33.6,344,,1.0,,,,126,25,6,42,,0.002635
