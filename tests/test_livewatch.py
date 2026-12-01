@@ -61,3 +61,23 @@ assert [o["ticker"] for o in resting] == ["KXW-2", "KXP-1"]
 freed = kb.make_room(FakeClient(), st, resting, {"ticker": "KXE-9", "score": 0.04}, 10_000)
 assert "KXP-1" in [o["ticker"] for o in resting]        # never cancels a bet that ranks close to or above it
 print("All live guard checks passed.")
+
+# --- feature log for placed bets
+import tempfile  # noqa: E402
+kb.FEATURE_FILE = os.path.join(tempfile.mkdtemp(), "f.csv")
+
+
+class TradesClient:
+    def req(self, method, path, params=None, body=None):
+        return {"trades": [{"taker_outcome_side": "yes", "count_fp": "40.00"},
+                           {"taker_outcome_side": "yes", "count_fp": "5.00"},
+                           {"taker_outcome_side": "no", "count_fp": "12.00"}]}
+
+
+kb.record_features(TradesClient(), {"ticker": "KXPOL-1", "series": "KXPOL", "score": 0.01,
+                                    "features": {"mtype": "politics", "yes_mid": 10, "book_ratio": 0.5}})
+import csv as _csv  # noqa: E402
+row = list(_csv.DictReader(open(kb.FEATURE_FILE)))[0]
+assert row["yes_taker_1h"] == "45" and row["no_taker_1h"] == "12" and row["biggest_yes_1h"] == "40"
+assert row["yes_trades_1h"] == "2" and row["book_ratio"] == "0.5", row
+print("All live guard checks passed.")

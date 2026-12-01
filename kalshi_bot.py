@@ -86,6 +86,11 @@ STATE_FILE = os.path.join(DATA_DIR, "state.json")
 PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
 SETTLE_FILE = os.path.join(DATA_DIR, "settlements.csv")
 FILL_FILE = os.path.join(DATA_DIR, "fill_quality.csv")
+FEATURE_FILE = os.path.join(DATA_DIR, "bet_features.csv")
+FEATURE_FIELDS = ["time", "ticker", "mtype", "yes_mid", "spread", "hours_left", "vol24",
+                  "yes_move_24h", "yes_move_open", "book_yes_top3", "book_no_top3", "book_ratio",
+                  "yes_taker_1h", "no_taker_1h", "yes_trades_1h", "biggest_yes_1h", "temp_margin_f",
+                  "score"]
 CLV_FILE = os.path.join(DATA_DIR, "clv.csv")
 CONFIG_FILE = os.path.join(HERE, "config.json")
 
@@ -598,6 +603,10 @@ def find_candidates(k, st=None, blocked=frozenset()):
             stats["low_return"] += 1
             continue
         stats["passed"] += 1
+        feats = {"mtype": mtype_now, "yes_mid": yes_mid, "spread": ya - yb, "hours_left": round(hours_left, 1),
+                 "vol24": int(vol), "yes_move_24h": (yb - prev) if prev else "",
+                 "yes_move_open": round(yes_mid - first, 1) if first is not None else ""}
+        feats.update(edges.book_features(book))
         clv_info = st.pop("last_sports_match", None) if reason == "sports_ok" else None
         days = max((parse_ts(m["close_time"]) - t0).total_seconds() / 86400, 0.5)
         # rank by expected profit per dollar per day held (real fill backtest edge for this
@@ -611,7 +620,8 @@ def find_candidates(k, st=None, blocked=frozenset()):
                     "game": game_key(t, m.get("event_ticker")),
                     "series": series_of(t), "price": price, "net": net, "fee_rate": rate,
                     "clv": clv_info,
-                    "days": days, "score": score, "title": m.get("title", ""),
+                    "days": days, "score": score, "title": m.get("title", ""), "features": feats,
+                    "market": {kk: m.get(kk) for kk in ("floor_strike", "cap_strike", "strike_type")},
                     "mtype": edges.last_mtype(t, st), "ends": min(ends), "reason": reason,
                     "yes_mid": yes_mid})
     # stock and crypto bets that would still be open when big news drops: skip
@@ -801,6 +811,35 @@ def stop_loss(k):
     return sold
 
 
+def record_features(k, c):
+    """Save what this bet looked like when we placed it, so winners and losers can be
+    compared once they settle (the backtest found no difference at entry except price;
+    these are the signals it could not see: order book, who is trading, live readings)."""
+    f = dict(c.get("features") or {}, time=now().isoformat(timespec="seconds"),
+             ticker=c["ticker"], score=round(c["score"], 6))
+    since = int(time.time() - 3600)
+    yes_c = no_c = n_yes = big = 0
+    for tr in k.req("GET", "/markets/trades", params={"ticker": c["ticker"], "min_ts": since,
+                                                      "limit": 1000}).get("trades", []):
+        q = num(tr, "count")
+        if (tr.get("taker_outcome_side") or tr.get("taker_side")) == "yes":
+            yes_c += q
+            n_yes += 1
+            big = max(big, q)
+        else:
+            no_c += q
+    f.update(yes_taker_1h=int(yes_c), no_taker_1h=int(no_c), yes_trades_1h=n_yes, biggest_yes_1h=int(big))
+    if f.get("mtype") == "weather" and c["series"].startswith("KXHIGH"):
+        try:
+            h = edges.high_so_far(c["series"], edges.weather_check.state)
+            ys = edges.yes_values({"ticker": c["ticker"], **(c.get("market") or {})})
+            if h is not None and ys:
+                f["temp_margin_f"] = round(min(ys) - h, 1)      # how far today's high is below YES
+        except Exception:
+            pass
+    append_rows(FEATURE_FILE, FEATURE_FIELDS, [f])
+
+
 def make_room(k, st, resting, cand, need_c):
     """Cash is short for a better bet: cancel our unfilled resting orders that rank
     lower (expected profit per dollar per day) until enough is free. Returns cents freed."""
@@ -983,6 +1022,10 @@ def run_once(k):
                 if c["ticker"] not in bt:
                     bt.append(c["ticker"])
                     del bt[:-500]
+                try:
+                    record_features(k, c)
+                except Exception:
+                    pass
                 log(["buy_no", c["ticker"], c["price"], count, f"{cost / 100:.2f}",
                      f"{c['net']:.1%}",
                      f"filled {resp.get('fill_count', '?')} | {c['title'][:50]}"])

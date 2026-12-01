@@ -1258,6 +1258,23 @@ def _levels(side):
     return out
 
 
+def book_features(orderbook):
+    """Depth near the top of each side and their ratio, for the bet feature log."""
+    ob = (orderbook or {}).get("orderbook", orderbook) or {}
+    yes = _levels(ob.get("yes") or ob.get("yes_dollars"))
+    no = _levels(ob.get("no") or ob.get("no_dollars"))
+    out = {"book_yes_top3": "", "book_no_top3": "", "book_ratio": ""}
+    if yes:
+        by = max(p for p, _ in yes)
+        out["book_yes_top3"] = round(sum(q for p, q in yes if p >= by - 3))
+    if no:
+        bn = max(p for p, _ in no)
+        out["book_no_top3"] = round(sum(q for p, q in no if p >= bn - 3))
+    if yes and no:
+        out["book_ratio"] = round(out["book_yes_top3"] / max(out["book_no_top3"], 1), 2)
+    return out
+
+
 def yes_pressure(orderbook):
     """True when YES bids near the top outweigh NO bids near the top by 3x or more."""
     ob = orderbook.get("orderbook", orderbook) or {}

@@ -675,7 +675,8 @@ def main():
 FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "no_ask", "fee",
           "taker_fee", "model", "result", "cat", "vol24", "vol_total", "mid_24h_ago", "mid_first",
           "hours_left", "life_frac", "event_markets", "peak_yes"] + [f"stop{l}" for l in (15, 20, 25, 30, 40, 50, 60)] \
-         + [f"tp{l}_h" for l in (97, 98, 99)] + ["band", "fill_h", "spread", "n_trades"] + [f"f{d}_{k}" for d in (0, 1, 2) for k in ("touch", "through")]
+         + [f"tp{l}_h" for l in (97, 98, 99)] + ["band", "fill_h", "spread", "n_trades"] + [f"f{d}_{k}" for d in (0, 1, 2) for k in ("touch", "through")] \
+         + [f"pre_{a}_{h}h" for h in (1, 6) for a in ("yes", "no", "yes_trades", "big_yes")]
 STOP_LEVELS = (15, 20, 25, 30, 40, 50, 60)
 
 
@@ -708,6 +709,30 @@ def trade_fills(ticker, t0, t1, price):
                     out[f"f{d}_{kind}"] = round((ts - t0) / 3600, 2)
                     break
     out["n_trades"] = len(trades)
+    # who was trading BEFORE we bet: can the tape tell winners from losers in advance?
+    pre = []
+    for path in ("/markets/trades", "/historical/trades"):
+        try:
+            pre = list(paged(path, "trades", {"ticker": ticker, "min_ts": int(t0 - 6 * 3600),
+                                               "max_ts": int(t0), "limit": 1000}, 20000))
+        except RuntimeError:
+            pre = []
+        if pre:
+            break
+    for hrs in (1, 6):
+        yes_q = no_q = big = n = 0.0
+        for t in pre:
+            if kb.parse_ts(t["created_time"]).timestamp() < t0 - hrs * 3600:
+                continue
+            q = float(t.get("count_fp") or t.get("count") or 0)
+            if (t.get("taker_outcome_side") or t.get("taker_side")) == "yes":
+                yes_q += q
+                n += 1
+                big = max(big, q)
+            else:
+                no_q += q
+        out[f"pre_yes_{hrs}h"], out[f"pre_no_{hrs}h"] = int(yes_q), int(no_q)
+        out[f"pre_yes_trades_{hrs}h"], out[f"pre_big_yes_{hrs}h"] = int(n), int(big)
     return out
 
 
