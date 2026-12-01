@@ -17,7 +17,7 @@ import requests
 import kalshi_bot as kb
 import edges, models, rules
 
-BASE = "https://api.elections.kalshi.com/trade-api/v2"
+BASE = os.environ.get("BT_BASE", "https://api.elections.kalshi.com/trade-api/v2")
 DAYS = int(os.environ.get("BT_DAYS", "30"))
 # a slice of the past: from BT_FROM days ago to BT_TO days ago (lets GitHub run slices in parallel)
 FROM_DAYS = int(os.environ.get("BT_FROM", str(DAYS)))
