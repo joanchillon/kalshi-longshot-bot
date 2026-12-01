@@ -23,7 +23,7 @@ TYPES = {
     "financial":    {"yes": (6, 20), "cutoff_h": 2, "max_days": 3},
     "published":    {"yes": (6, 20), "cutoff_h": 4, "max_days": 8},
     "published_wk": {"yes": (6, 20), "cutoff_h": 12, "max_days": 8},
-    "sports":       {"yes": (6, 20), "cutoff_h": 4, "max_days": 7},
+    "sports":       None,     # dropped: no edge in backtest or research (sportsbooks price games well)
     "crypto":       {"yes": (6, 20), "cutoff_h": 1, "max_days": 3},
     "other":        None,
     "econ_release": None,     # skip

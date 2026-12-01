@@ -9,6 +9,9 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import edges  # noqa: E402
+import rules as _rules  # noqa: E402
+assert _rules.TYPES["sports"] is None            # sports are dropped in live rules
+_rules.TYPES["sports"] = {"yes": (6, 20), "cutoff_h": 4, "max_days": 7}  # keep testing the code path
 
 today = dt.datetime.now(dt.timezone.utc).date()
 tomorrow = today + dt.timedelta(days=1)

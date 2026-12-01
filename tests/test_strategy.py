@@ -11,7 +11,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import kalshi_bot as kb
 import rules
 # these tests are about the bot's mechanics, so let the generic test markets through
-rules.TYPES["other"] = {"yes": (5, 20), "cutoff_h": 4, "max_days": 7}  # noqa: E402
+rules.TYPES["other"] = {"yes": (5, 20), "cutoff_h": 4, "max_days": 7}
+rules.TYPES["sports"] = {"yes": (6, 20), "cutoff_h": 4, "max_days": 7}   # dropped live, still tested  # noqa: E402
 
 tmp = tempfile.mkdtemp()
 kb.LOG_FILE = os.path.join(tmp, "log.csv")
