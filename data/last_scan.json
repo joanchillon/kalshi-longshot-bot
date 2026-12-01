@@ -1,102 +1,103 @@
 {
-  "time": "2026-12-01T06:26:31+00:00",
+  "time": "2026-12-01T06:52:40+00:00",
   "filters": {
-    "scanned": 41394,
+    "scanned": 41532,
     "parlay": 0,
-    "no_quotes": 11464,
-    "wide_spread": 17478,
-    "not_longshot": 7281,
-    "low_volume": 1506,
+    "no_quotes": 11407,
+    "wide_spread": 17547,
+    "not_longshot": 7391,
+    "low_volume": 1538,
     "low_return": 0,
-    "already_happened": 3411,
-    "passed": 23,
-    "maker_fee_series": 48,
-    "recent_move": 25,
+    "already_happened": 3387,
+    "passed": 26,
+    "maker_fee_series": 49,
+    "recent_move": 27,
     "type_sports_too_far_ahead": 3,
-    "type_skip_skipped": 16,
+    "type_skip_skipped": 15,
     "type_financial_too_far_ahead": 4,
-    "type_financial_price": 3,
-    "sports_unverifiable": 71,
+    "sports_unverifiable": 72,
     "type_other_skipped": 4,
-    "type_published_wk_price": 2,
+    "type_published_wk_price": 1,
     "type_sports_price": 13,
-    "type_crypto_too_far_ahead": 16,
+    "type_financial_price": 2,
+    "type_crypto_too_far_ahead": 17,
     "type_crypto_price": 8,
     "type_econ_release_skipped": 3,
+    "type_sports_too_close_to_end": 1,
     "type_weather_price": 9,
     "weather_same_day_cutoff": 2,
-    "weather_forecast_veto": 4
+    "weather_forecast_veto": 6
   },
   "top_candidates": [
     {
-      "ticker": "KXBTCD-26DEC0117-T61499.99",
-      "price": 82,
-      "net": 0.21951219512195122,
-      "days": 0.6484015956828704,
+      "ticker": "KXBTCD-26DEC0117-T61749.99",
+      "price": 84,
+      "net": 0.19047619047619047,
+      "days": 0.6302300875,
       "title": "Bitcoin price on Dec 1, 2026?"
     },
     {
       "ticker": "KXWTI-26DEC0114-T85.49",
-      "price": 81,
-      "net": 0.2345679012345679,
-      "days": 0.5442349290162037,
+      "price": 83,
+      "net": 0.20481927710843373,
+      "days": 0.5260634208333334,
       "title": "Will the WTI crude oil settlement price be above 85.49 USD/Bbl on Dec 1, 2026?"
     },
     {
-      "ticker": "KXBTCD-26DEC0117-T61749.99",
-      "price": 86,
-      "net": 0.16279069767441862,
-      "days": 0.6484015956828704,
-      "title": "Bitcoin price on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXSOLD-26DEC0117-T74.9999",
-      "price": 80,
-      "net": 0.25,
-      "days": 0.6484015956828704,
-      "title": "SOL price on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXBRENTD-26DEC0117-T94",
-      "price": 81,
-      "net": 0.2345679012345679,
-      "days": 0.6484015956828704,
-      "title": "Will the brent crude oil close price be above 94 USD/Bbl on December 01, 2026 at 5:00 PM EST?"
-    },
-    {
       "ticker": "KXHYPED-26DEC0117-T70.9999",
-      "price": 83,
-      "net": 0.20481927710843373,
-      "days": 0.6484015956828704,
+      "price": 82,
+      "net": 0.21951219512195122,
+      "days": 0.6302300875,
       "title": "HYPE price on Dec 1, 2026?"
     },
     {
+      "ticker": "KXSOLD-26DEC0117-T74.9999",
+      "price": 82,
+      "net": 0.21951219512195122,
+      "days": 0.6302300875,
+      "title": "SOL price on Dec 1, 2026?"
+    },
+    {
       "ticker": "KXBTCD-26DEC0117-T61999.99",
-      "price": 90,
-      "net": 0.1111111111111111,
-      "days": 0.6484015956828704,
+      "price": 89,
+      "net": 0.12359550561797752,
+      "days": 0.6302300875,
       "title": "Bitcoin price on Dec 1, 2026?"
     },
     {
-      "ticker": "KXXRPD-26DEC0117-T0.9799",
-      "price": 86,
-      "net": 0.16279069767441862,
-      "days": 0.6484015956828704,
-      "title": "Ripple price at Dec 1, 2026 at 5pm EST?"
+      "ticker": "KXGOLDD-26DEC0117-T3686",
+      "price": 84,
+      "net": 0.19047619047619047,
+      "days": 0.6302300875,
+      "title": "Will the gold close price be above 3686 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+    },
+    {
+      "ticker": "KXBRENTD-26DEC0117-T94",
+      "price": 85,
+      "net": 0.17647058823529413,
+      "days": 0.6302300875,
+      "title": "Will the brent crude oil close price be above 94 USD/Bbl on December 01, 2026 at 5:00 PM EST?"
     },
     {
       "ticker": "KXWTI-26DEC0114-T85.99",
-      "price": 89,
-      "net": 0.12359550561797752,
-      "days": 0.5442349290162037,
+      "price": 88,
+      "net": 0.13636363636363635,
+      "days": 0.5260634208333334,
       "title": "Will the WTI crude oil settlement price be above 85.99 USD/Bbl on Dec 1, 2026?"
     },
     {
       "ticker": "KXBTCD-26DEC0117-T62249.99",
-      "price": 92,
-      "net": 0.08695652173913043,
-      "days": 0.6484015956828704,
+      "price": 91,
+      "net": 0.0989010989010989,
+      "days": 0.6302300875,
       "title": "Bitcoin price on Dec 1, 2026?"
+    },
+    {
+      "ticker": "KXBRENTD-26DEC0117-T94.50",
+      "price": 87,
+      "net": 0.14942528735632185,
+      "days": 0.6302300875,
+      "title": "Will the brent crude oil close price be above 94.50 USD/Bbl on December 01, 2026 at 5:00 PM EST?"
     }
   ],
   "sample_market_fields": {
