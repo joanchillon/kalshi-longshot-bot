@@ -19,7 +19,7 @@ The numbers come from what other Kalshi bots measured (see README):
 TYPES = {
     #               YES range   stop new bets this many   longest
     #               (cents)     hours before it ends      bet (days)
-    "weather":      {"yes": (5, 20), "cutoff_h": 1, "max_days": 2},
+    "weather":      {"yes": (5, 10), "cutoff_h": 1, "max_days": 2},
     "financial":    {"yes": (6, 20), "cutoff_h": 2, "max_days": 3},
     "published":    {"yes": (6, 20), "cutoff_h": 4, "max_days": 8},
     "published_wk": {"yes": (6, 20), "cutoff_h": 12, "max_days": 8},

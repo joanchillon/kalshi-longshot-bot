@@ -58,7 +58,7 @@ kmia = f"KXHIGHMIA:{tomorrow.isoformat()}"
 st_mia = {"nws_cache": {kmia: {"t": time.time(), "high": 80.0}},
           "ens_cache": {kmia: {"t": time.time(), "highs": {}}}}
 mia = {"ticker": "KXHIGHMIA-30DEC02-B77.5", "strike_type": "between", "floor_strike": 77, "cap_strike": 78}
-assert edges.check(mia, 15, tomorrow, today, st_mia, set()) == (False, "weather_forecast_veto")
+assert edges.check(mia, 10, tomorrow, today, st_mia, set()) == (False, "weather_forecast_veto")
 # unknown city: next day allowed on base rule, same day blocked (no local clock)
 unk = {"ticker": "KXHIGHTXYZ-30DEC02-B1", "strike_type": "between", "floor_strike": 1, "cap_strike": 2}
 assert edges.check(unk, 10, tomorrow, today, {}, set()) == (True, "weather_no_veto_data")

@@ -115,7 +115,7 @@ def blocked_series(settlements_path, series_cat=None):
 # Starting guess of our edge per bet (win rate minus price paid) for each market
 # type, from the research. Real results pull the number toward what actually happens;
 # PRIOR_WEIGHT is how many bets the guess counts for.
-PRIOR_EDGE = {"weather": 0.02, "financial": 0.01, "published": 0.01, "published_wk": 0.01,
+PRIOR_EDGE = {"weather": 0.01, "financial": 0.01, "published": 0.01, "published_wk": 0.01,
               "sports": 0.01, "crypto": 0.005, "other": 0.015}
 PRIOR_WEIGHT = 60
 SIZE_MIN, SIZE_MAX = 0.02, 0.08          # share of equity per bet, floor and cap
