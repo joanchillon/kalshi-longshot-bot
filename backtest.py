@@ -248,6 +248,58 @@ def fetch_batch(group):
             BATCH[tk] = row.get("candlesticks") or []
 
 
+def fetch_events(group):
+    """One call for several whole events: every market's history in each (works across markets
+    the per-market batch can't serve)."""
+    evs = sorted({m.get("event_ticker") for m, _, _ in group if m.get("event_ticker")})
+    if not evs:
+        return
+    wins = [window(m, t) for m, t, _ in group]
+    params = {"event_tickers": ",".join(evs),
+              "start_ts": int(min(w[0] for w in wins).timestamp()),
+              "end_ts": int(max(w[1] for w in wins).timestamp()), "period_interval": 60}
+    for path in ("/events/candlesticks", "/historical/events/candlesticks"):
+        try:
+            d = get(path, params)
+        except RuntimeError as e:
+            EVENT_STATS[path + " failed"] = EVENT_STATS.get(path + " failed", 0) + 1
+            if EVENT_STATS[path + " failed"] <= 3:
+                print(path, "failed:", str(e)[:150], flush=True)
+            continue
+        got = 0
+        for ev in d.get("events", []) or []:
+            for tk, cs in zip(ev.get("market_tickers") or [], ev.get("market_candlesticks") or []):
+                if cs:
+                    BATCH.setdefault(tk, cs)
+                    got += 1
+        EVENT_STATS[path + " markets"] = EVENT_STATS.get(path + " markets", 0) + got
+        if got:
+            return
+
+
+EVENT_STATS = {}
+
+
+def event_batches(todo):
+    """Whole events grouped so each call stays under ~9,000 candles and 20 events."""
+    by_ev = {}
+    for x in todo:
+        by_ev.setdefault(x[0].get("event_ticker") or x[0]["ticker"], []).append(x)
+    group, cost, n_ev = [], 0, 0
+    for ev, xs in sorted(by_ev.items(), key=lambda kv: kv[1][0][0]["close_time"]):
+        a = min(window(x[0], x[1])[0] for x in xs)
+        b = max(window(x[0], x[1])[1] for x in xs)
+        c = len(xs) * 3 * ((b - a).total_seconds() / 3600 + 1)   # events hold unlisted markets too
+        if group and (cost + c > 9000 or n_ev >= 20):
+            yield group
+            group, cost, n_ev = [], 0, 0
+        group += xs
+        cost += c
+        n_ev += 1
+    if group:
+        yield group
+
+
 def batches(todo):
     """Groups of markets whose windows overlap, under 100 markets and 9,000 candles."""
     todo = sorted(todo, key=lambda x: x[0]["close_time"])
@@ -477,7 +529,13 @@ def main():
     with ThreadPoolExecutor(THREADS) as pool:
         list(pool.map(fetch_batch, groups))
     stats["batched"] = len(BATCH)
-    print("batched", len(BATCH), "of", len(todo), flush=True)
+    rest = [x for x in todo if x[0]["ticker"] not in BATCH and x[0]["ticker"] not in CACHE["candles"]]
+    egroups = list(event_batches(rest))
+    print("fetching", len(egroups), "event batches for", len(rest), "markets", flush=True)
+    with ThreadPoolExecutor(THREADS) as pool:
+        list(pool.map(fetch_events, egroups))
+    stats.update({"event_" + k.replace("/", "_"): v for k, v in EVENT_STATS.items()})
+    print("batched", len(BATCH), "of", len(todo), EVENT_STATS, flush=True)
 
     def work(x):
         if MAX_MINUTES and time.time() - STARTED > MAX_MINUTES * 60:
