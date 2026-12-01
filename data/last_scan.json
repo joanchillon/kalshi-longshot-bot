@@ -1,54 +1,53 @@
 {
-  "time": "2026-12-01T19:29:32+00:00",
+  "time": "2026-12-01T20:00:23+00:00",
   "filters": {
-    "scanned": 50505,
+    "scanned": 49779,
     "parlay": 0,
-    "no_quotes": 12332,
-    "wide_spread": 18754,
-    "not_longshot": 10525,
-    "low_volume": 3968,
+    "no_quotes": 12154,
+    "wide_spread": 18486,
+    "not_longshot": 10239,
+    "low_volume": 3986,
     "low_return": 0,
-    "already_happened": 4130,
+    "already_happened": 4091,
     "passed": 1,
-    "type_sports_skipped": 430,
-    "maker_fee_series": 150,
+    "maker_fee_series": 159,
+    "type_sports_skipped": 461,
     "type_mentions_skipped": 3,
-    "type_culture_skipped": 6,
+    "type_culture_skipped": 5,
     "type_politics_price": 9,
-    "type_financial_too_far_ahead": 10,
-    "type_financial_price": 19,
+    "type_financial_too_far_ahead": 11,
+    "type_financial_price": 17,
     "type_econ_release_skipped": 9,
     "type_published_skipped": 3,
-    "type_politics_too_close_to_end": 15,
-    "type_tech_skipped": 7,
+    "type_politics_too_close_to_end": 14,
+    "type_tech_skipped": 9,
     "type_published_wk_skipped": 4,
-    "recent_move": 49,
-    "type_crypto_skipped": 43,
-    "type_weather_price": 10,
+    "recent_move": 53,
+    "type_crypto_skipped": 35,
+    "type_weather_price": 7,
     "weather_heavy_trading": 5,
     "weather_hot_tail": 1,
-    "type_skip_skipped": 11,
+    "type_skip_skipped": 10,
     "weather_same_day_cutoff": 4,
-    "weather_reading_in_play": 4,
-    "financial_not_single_stock": 3
+    "weather_reading_in_play": 3
   },
   "top_candidates": [
     {
-      "ticker": "KXRAIN-26DEC02-TPA",
+      "ticker": "KXHIGHLAX-26DEC02-T67",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 1.3962963517476852,
-      "title": "Will it rain in Tampa on Dec 2, 2026?"
+      "days": 1.5415337440277779,
+      "title": "Will the maximum temperature be <67\u00b0 on Dec 2, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-15T19:29:00Z",
-    "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.8400",
-    "no_bid_dollars": "0.8200",
-    "previous_price_dollars": "0.0000",
-    "previous_yes_ask_dollars": "0.0000",
-    "previous_yes_bid_dollars": "0.0000",
+    "close_time": "2026-12-15T20:00:00Z",
+    "last_price_dollars": "0.0700",
+    "no_ask_dollars": "0.9200",
+    "no_bid_dollars": "0.9100",
+    "previous_price_dollars": "0.0700",
+    "previous_yes_ask_dollars": "0.0900",
+    "previous_yes_bid_dollars": "0.0700",
     "price_level_structure": "linear_cent",
     "price_ranges": [
       {
@@ -57,12 +56,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC011429JULYLUCY-TIE",
+    "ticker": "KXLALIGAGAME-26DEC13RMAOSA-TIE",
     "volume_24h_fp": "0.00",
-    "volume_fp": "0.00",
-    "yes_ask_dollars": "0.1800",
-    "yes_ask_size_fp": "1464.01",
-    "yes_bid_dollars": "0.1600",
-    "yes_bid_size_fp": "1368.41"
+    "volume_fp": "26.00",
+    "yes_ask_dollars": "0.0900",
+    "yes_ask_size_fp": "4189.90",
+    "yes_bid_dollars": "0.0800",
+    "yes_bid_size_fp": "553.02"
   }
 }
