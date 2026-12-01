@@ -28,6 +28,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import kalshi_bot as kb
+import livewatch
 
 RUN_TOKEN = os.environ.get("RUN_TOKEN", "")
 SCAN_MINUTES = int(os.environ.get("SCAN_MINUTES", "3"))
@@ -227,6 +228,12 @@ def keepalive():
 if __name__ == "__main__":
     threading.Thread(target=loop, daemon=True).start()
     threading.Thread(target=keepalive, daemon=True).start()
+    if kb.API_KEY_ID and not kb.API_KEY_ID.startswith("PASTE"):
+        LIVE = livewatch.LiveGuard(
+            lambda: kb.Kalshi(kb.API_KEY_ID, os.path.join(kb.HERE, kb.PRIVATE_KEY_FILE)), kb)
+        kb.LIVE_WATCH = LIVE.set_watch
+        STATUS["live_guard"] = LIVE.status
+        threading.Thread(target=LIVE.run, daemon=True).start()
     port = int(os.environ.get("PORT", "10000"))
     print(f"Listening on {port}; scans every {SCAN_MINUTES} min, stop loss every {STOP_LOSS_MINUTES} min")
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()

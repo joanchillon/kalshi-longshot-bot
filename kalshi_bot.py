@@ -409,6 +409,9 @@ def opening_mid(k, m, st):
     return val
 
 
+LIVE_WATCH = None       # set by server.py: livewatch.LiveGuard.set_watch
+
+
 def guard(k):
     """Every minute: pull our resting orders in markets where YES is climbing.
     Someone buying YES hard usually knows something (a forecast update, a reading, news),
@@ -422,6 +425,16 @@ def guard(k):
     except Exception:
         return 0
     pulled = 0
+    watch = {}
+    for o in resting:
+        t = o.get("ticker")
+        if t in mine and placed.get(t) is not None:
+            watch.setdefault(t, {"placed": placed[t], "orders": []})["orders"].append(o["order_id"])
+    if LIVE_WATCH:
+        try:
+            LIVE_WATCH(watch)              # hand the list to the second-by-second guard
+        except Exception:
+            pass
     for o in resting:
         t = o.get("ticker")
         if t not in mine or placed.get(t) is None:
