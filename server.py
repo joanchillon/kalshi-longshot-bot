@@ -49,6 +49,7 @@ kb.SETTLE_FILE = os.path.join(TMP, "settlements.csv")
 kb.FILL_FILE = os.path.join(TMP, "fill_quality.csv")
 kb.FEATURE_FILE = os.path.join(TMP, "bet_features.csv")
 kb.BET_FILE = os.path.join(TMP, "bets.csv")
+kb.CERTAIN_FILE = os.path.join(TMP, "certain_no.csv")
 kb.CLV_FILE = os.path.join(TMP, "clv.csv")
 SCAN_FILE = os.path.join(TMP, "last_scan.json")
 
@@ -147,11 +148,11 @@ def sync(payload):
                 settlements = list(csv.DictReader(f))
         scan = read(SCAN_FILE)
         extra = {}
-        for name, path in (("fill_rows", kb.FILL_FILE), ("clv_rows", kb.CLV_FILE), ("feature_rows", kb.FEATURE_FILE), ("bet_rows", kb.BET_FILE)):
+        for name, path in (("fill_rows", kb.FILL_FILE), ("clv_rows", kb.CLV_FILE), ("feature_rows", kb.FEATURE_FILE), ("bet_rows", kb.BET_FILE), ("certain_rows", kb.CERTAIN_FILE)):
             extra[name] = list(csv.DictReader(open(path))) if os.path.exists(path) else []
 
         # hand over and clear the outbox
-        for path in (kb.LOG_FILE, kb.EQUITY_FILE, kb.FILL_FILE, kb.CLV_FILE, kb.FEATURE_FILE, kb.BET_FILE):
+        for path in (kb.LOG_FILE, kb.EQUITY_FILE, kb.FILL_FILE, kb.CLV_FILE, kb.FEATURE_FILE, kb.BET_FILE, kb.CERTAIN_FILE):
             if os.path.exists(path):
                 os.remove(path)
         first = not STATUS["synced"]
@@ -171,6 +172,7 @@ def sync(payload):
         "fill_rows": extra["fill_rows"],
         "feature_rows": extra["feature_rows"],
         "bet_rows": extra["bet_rows"],
+        "certain_rows": extra["certain_rows"],
         "clv_rows": extra["clv_rows"],
         "status": dict(STATUS),
     }

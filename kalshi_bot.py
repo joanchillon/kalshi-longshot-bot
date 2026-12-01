@@ -87,6 +87,9 @@ PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
 SETTLE_FILE = os.path.join(DATA_DIR, "settlements.csv")
 FILL_FILE = os.path.join(DATA_DIR, "fill_quality.csv")
 FEATURE_FILE = os.path.join(DATA_DIR, "bet_features.csv")
+CERTAIN_FILE = os.path.join(DATA_DIR, "certain_no.csv")   # live log of "result already known" markets
+CERTAIN_FIELDS = ["time", "ticker", "yes_bid_c", "yes_ask_c", "no_ask_c", "volume_24h", "high_so_far_f",
+                  "yes_min_f", "hours_to_close"]
 BET_FILE = os.path.join(DATA_DIR, "bets.csv")          # every fill the bot gets, for the Bets sheet
 BET_FIELDS = ["fill_time", "ticker", "contracts", "no_price_c", "cost_usd"]
 FEATURE_FIELDS = ["time", "ticker", "mtype", "yes_mid", "spread", "hours_left", "vol24",
@@ -492,6 +495,31 @@ def raise_alarms(st):
         seen.pop(old, None)
 
 
+def watch_certain_no(m, st):
+    """Log, once a day per market, same-day high-temperature markets where today's reading
+    has already passed every YES value (so NO should win) and what NO costs right now.
+    No bets: after 2 to 3 weeks the log shows whether buying NO there would have paid."""
+    t = m["ticker"]
+    seen = st.setdefault("certain_seen", {})
+    day = now().date().isoformat()
+    if seen.get(t) == day:
+        return
+    series = series_of(t)
+    if edges.same_day_reading_check(m, series, ticker_date(t), edges.weather_check.state) != "certain_no":
+        return
+    seen[t] = day
+    for old in list(seen)[:-400]:
+        seen.pop(old, None)
+    yb, ya = cents(m, "yes_bid") or 0, cents(m, "yes_ask")
+    ys = edges.yes_values(m)
+    append_rows(CERTAIN_FILE, CERTAIN_FIELDS, [{
+        "time": now().isoformat(timespec="seconds"), "ticker": t, "yes_bid_c": yb, "yes_ask_c": ya or "",
+        "no_ask_c": 100 - yb if yb is not None else "", "volume_24h": int(num(m, "volume_24h")),
+        "high_so_far_f": edges.high_so_far(series, edges.weather_check.state),
+        "yes_min_f": min(ys) if ys else "",
+        "hours_to_close": round((parse_ts(m["close_time"]) - now()).total_seconds() / 3600, 1)}])
+
+
 def find_candidates(k, st=None, blocked=frozenset()):
     st = st if st is not None else {}
     edges.weather_check.storms = {}
@@ -530,6 +558,11 @@ def find_candidates(k, st=None, blocked=frozenset()):
             stats["already_happened"] += 1
             continue
         yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
+        if t.startswith("KXHIGH"):
+            try:
+                watch_certain_no(m, st)        # log only: no bets (see watch_certain_no)
+            except Exception:
+                pass
         if not yb or not ya or ya <= yb:
             stats["no_quotes"] += 1
             continue

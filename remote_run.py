@@ -243,6 +243,7 @@ def main():
     kb2.append_rows(os.path.join(DATA, "fill_quality.csv"), kb2.FILL_FIELDS, out.get("fill_rows") or [])
     kb2.append_rows(os.path.join(DATA, "bet_features.csv"), kb2.FEATURE_FIELDS, out.get("feature_rows") or [])
     kb2.append_rows(os.path.join(DATA, "bets.csv"), kb2.BET_FIELDS, out.get("bet_rows") or [])
+    kb2.append_rows(os.path.join(DATA, "certain_no.csv"), kb2.CERTAIN_FIELDS, out.get("certain_rows") or [])
     try:                                   # the Bets tab of the Google Sheet imports this file
         import subprocess
         rows = json.loads(subprocess.run([sys.executable, os.path.join(os.path.dirname(DATA), "bets_sheet.py")],
