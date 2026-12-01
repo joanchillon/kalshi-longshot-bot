@@ -526,3 +526,5 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-01T14:59:53+00:00,buy_no,KXOPENSOURCESHARE-26DEC03-T63.4,91,5,4.55,9.9%,filled 0.00 | Will Open vs. Closed Token Volume (open weights sh
 2026-12-01T14:59:53+00:00,buy_no,KXGOOGSHARE-26DEC07-18.3,84,5,4.20,19.0%,filled 0.00 | Google market share this week?
 2026-12-01T14:59:53+00:00,buy_no,KXOPENSHARE-26DEC07-17.5,83,5,4.15,20.5%,filled 0.00 | OpenAI market share this week?
+2026-12-01T15:28:14+00:00,self_start,,,,,,"no sync in 3 min, starting with Render's DRY_RUN=false"
+2026-12-01T15:29:25+00:00,buy_no,KXINXU-26DEC01H1600-T7404.9999,83,5,4.15,20.5%,"filled 0.00 | Will the S&P 500 be above 7404.9999 on Dec 1, 2026"

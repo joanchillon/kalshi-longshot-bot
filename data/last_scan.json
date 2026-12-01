@@ -1,111 +1,126 @@
 {
-  "time": "2026-12-01T14:59:52+00:00",
+  "time": "2026-12-01T15:29:24+00:00",
   "filters": {
-    "scanned": 44782,
+    "scanned": 53674,
     "parlay": 0,
-    "no_quotes": 10947,
-    "wide_spread": 17438,
-    "not_longshot": 10712,
-    "low_volume": 2350,
+    "no_quotes": 15166,
+    "wide_spread": 18130,
+    "not_longshot": 10397,
+    "low_volume": 4707,
     "low_return": 0,
-    "already_happened": 2990,
-    "passed": 9,
-    "type_econ_release_skipped": 3,
-    "maker_fee_series": 77,
-    "type_sports_skipped": 149,
-    "recent_move": 32,
-    "insider_risk": 3,
-    "type_politics_price": 4,
-    "type_financial_too_far_ahead": 7,
-    "type_financial_price": 1,
-    "type_culture_price": 1,
+    "already_happened": 4568,
+    "passed": 10,
+    "type_sports_skipped": 302,
+    "type_mentions_skipped": 5,
+    "type_culture_too_far_ahead": 3,
+    "type_politics_price": 14,
+    "maker_fee_series": 141,
+    "recent_move": 40,
+    "type_financial_price": 23,
+    "type_econ_release_skipped": 10,
+    "type_politics_too_close_to_end": 6,
+    "type_financial_too_far_ahead": 11,
+    "type_culture_price": 2,
     "poly_disagrees": 2,
-    "dropped_after_backtest": 5,
+    "type_tech_price": 3,
+    "dropped_after_backtest": 6,
+    "type_published_wk_price": 2,
     "gas_midweek": 3,
-    "type_politics_too_close_to_end": 3,
-    "type_crypto_too_far_ahead": 8,
-    "type_crypto_price": 5,
-    "type_tech_price": 1,
-    "type_weather_price": 7,
-    "type_skip_skipped": 1,
-    "weather_same_day_cutoff": 1,
-    "weather_hot_tail": 8,
-    "volatile_too_cheap": 6,
-    "rose_since_open": 4,
-    "crypto_not_threshold": 5
+    "type_crypto_price": 47,
+    "type_crypto_too_far_ahead": 7,
+    "type_weather_price": 10,
+    "weather_model_update": 2,
+    "type_skip_skipped": 12,
+    "weather_hot_tail": 12,
+    "weather_same_day_cutoff": 2,
+    "weather_reading_in_play": 3,
+    "type_published_price": 1,
+    "volatile_too_cheap": 4,
+    "rose_since_open": 3,
+    "crypto_not_threshold": 5,
+    "type_crypto_too_close_to_end": 11,
+    "type_weather_too_close_to_end": 1,
+    "type_financial_too_close_to_end": 3
   },
   "top_candidates": [
     {
-      "ticker": "KXGOLDD-26DEC0117-T3686",
-      "price": 88,
-      "net": 0.13636363636363635,
+      "ticker": "KXINXU-26DEC01H1600-T7404.9999",
+      "price": 83,
+      "net": 0.20481927710843373,
       "days": 0.5,
-      "title": "Will the gold close price be above 3686 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+      "title": "Will the S&P 500 be above 7404.9999 on Dec 1, 2026 at 4pm EST?"
     },
     {
-      "ticker": "KXSILVERD-26DEC0117-T44.75",
-      "price": 90,
-      "net": 0.1111111111111111,
+      "ticker": "KXGOLDD-26DEC0117-T3646",
+      "price": 86,
+      "net": 0.16279069767441862,
       "days": 0.5,
-      "title": "Will the silver close price be above 44.75 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+      "title": "Will the gold close price be above 3646 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
     },
     {
-      "ticker": "KXXRPD-26DEC0117-T0.9799",
+      "ticker": "KXSILVERD-26DEC0117-T44",
+      "price": 86,
+      "net": 0.16279069767441862,
+      "days": 0.5,
+      "title": "Will the silver close price be above 44 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+    },
+    {
+      "ticker": "KXSOLD-26DEC0117-T74.9999",
       "price": 91,
       "net": 0.0989010989010989,
       "days": 0.5,
-      "title": "Ripple price at Dec 1, 2026 at 5pm EST?"
+      "title": "SOL price on Dec 1, 2026?"
     },
     {
-      "ticker": "KXRAIN-26DEC02-AUS",
+      "ticker": "KXGOLDD-26DEC0117-T3656",
       "price": 92,
       "net": 0.08695652173913043,
-      "days": 1.6257008723842592,
-      "title": "Will it rain in Austin on Dec 2, 2026?"
+      "days": 0.5,
+      "title": "Will the gold close price be above 3656 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
     },
     {
       "ticker": "KXOPENSOURCESHARE-26DEC03-T63.4",
       "price": 91,
       "net": 0.0989010989010989,
-      "days": 2.000700872384259,
+      "days": 1.9803249807175924,
       "title": "Will Open vs. Closed Token Volume (open weights share) for Dec 2, 2026 be above 63.4%?"
-    },
-    {
-      "ticker": "KXGOOGSHARE-26DEC07-18.3",
-      "price": 84,
-      "net": 0.19047619047619047,
-      "days": 5.583339761273148,
-      "title": "Google market share this week?"
     },
     {
       "ticker": "KXOPENSHARE-26DEC07-17.5",
       "price": 83,
       "net": 0.20481927710843373,
-      "days": 5.583339761273148,
+      "days": 5.562963869606482,
       "title": "OpenAI market share this week?"
+    },
+    {
+      "ticker": "KXGOOGSHARE-26DEC07-18.3",
+      "price": 85,
+      "net": 0.17647058823529413,
+      "days": 5.562963869606482,
+      "title": "Google market share this week?"
     },
     {
       "ticker": "KXOPENSHARE-26DEC07-17.7",
       "price": 86,
       "net": 0.16279069767441862,
-      "days": 5.583339761273148,
+      "days": 5.562963869606482,
       "title": "OpenAI market share this week?"
     },
     {
       "ticker": "KXOPENSHARE-26DEC07-18.0",
       "price": 93,
       "net": 0.07526881720430108,
-      "days": 5.583339761273148,
+      "days": 5.562963869606482,
       "title": "OpenAI market share this week?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-09T14:29:00Z",
-    "last_price_dollars": "0.0100",
-    "no_ask_dollars": "1.0000",
-    "no_bid_dollars": "0.9900",
-    "previous_price_dollars": "0.0100",
-    "previous_yes_ask_dollars": "0.0100",
+    "close_time": "2026-12-15T15:22:00Z",
+    "last_price_dollars": "0.0200",
+    "no_ask_dollars": "0.9900",
+    "no_bid_dollars": "0.9800",
+    "previous_price_dollars": "0.0000",
+    "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
     "price_level_structure": "linear_cent",
     "price_ranges": [
@@ -115,12 +130,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXCBDECISIONCANADA-26DEC-H26",
-    "volume_24h_fp": "198.68",
-    "volume_fp": "5323.77",
-    "yes_ask_dollars": "0.0100",
-    "yes_ask_size_fp": "1663.12",
-    "yes_bid_dollars": "0.0000",
-    "yes_bid_size_fp": "0.00"
+    "ticker": "KXESOCCERGAME-26DEC011022TARECORV-TIE",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "442.51",
+    "yes_ask_dollars": "0.0200",
+    "yes_ask_size_fp": "2.99",
+    "yes_bid_dollars": "0.0100",
+    "yes_bid_size_fp": "2.00"
   }
 }
