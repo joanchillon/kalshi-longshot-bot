@@ -206,7 +206,7 @@ BATCH = {}          # ticker -> candles, filled by fetch_batch
 # ---- saved price history: past prices never change, so each run only fetches what's new
 CACHE_DIR = os.environ.get("BT_CACHE", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".btcache"))
 HIST_LIST_MAX_AGE = 7 * 86400          # re-list a series in Kalshi's archive once a week
-CACHE = {"candles": {}, "lists": {}}
+CACHE = {"candles": {}, "lists": {}, "trades": {}}
 CACHE_LOCK = threading.Lock()
 
 
@@ -696,59 +696,55 @@ FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "
 STOP_LEVELS = (15, 20, 25, 30, 40, 50, 60)
 
 
-def trade_fills(ticker, t0, t1, price):
-    """Hours until a resting NO at price, price-1, price-2 would have filled, from real trades.
-    touch: a YES taker paid at least our YES ask. through: paid more (we were surely ahead in line)."""
-    out = {}
-    trades = []
+def tape(ticker, a, b):
+    """Real trades in [a, b] as compact rows [ts, yes price c, count, 1 if YES taker], cached
+    so reruns of the same rules skip the slowest part of the trade tape test."""
+    hit = CACHE["trades"].get(ticker)
+    if hit and hit["w"][0] <= a and hit["w"][1] >= b:
+        return [r for r in hit["t"] if a <= r[0] <= b]
+    rows = []
     for path in ("/markets/trades", "/historical/trades"):
         try:
-            trades = list(paged(path, "trades", {"ticker": ticker, "min_ts": int(t0), "max_ts": int(t1),
-                                                  "limit": 1000}, 20000))
+            got = list(paged(path, "trades", {"ticker": ticker, "min_ts": int(a), "max_ts": int(b),
+                                               "limit": 1000}, 20000))
         except RuntimeError:
-            trades = []
-        if trades:
+            got = []
+        if got:
+            for t in got:
+                yp = t.get("yes_price_dollars")
+                yp = float(yp) * 100 if yp not in (None, "") else float(t.get("yes_price") or 0)
+                side = t.get("taker_outcome_side") or t.get("taker_side")
+                rows.append([int(kb.parse_ts(t["created_time"]).timestamp()), yp,
+                             float(t.get("count_fp") or t.get("count") or 0), 1 if side == "yes" else 0])
             break
-    trades.sort(key=lambda t: t.get("created_time", ""))
+    rows.sort()
+    with CACHE_LOCK:
+        CACHE["trades"][ticker] = {"w": [int(a), int(b)], "t": rows}
+    return rows
+
+
+def trade_fills(ticker, t0, t1, price):
+    """Hours until a resting NO at price, price-1, price-2 would have filled, from real trades.
+    touch: a YES taker paid at least our YES ask. through: paid more (we were surely ahead in line).
+    Also who was trading in the 6 hours BEFORE we bet."""
+    rows = tape(ticker, t0 - 6 * 3600, t1)
+    after = [r for r in rows if r[0] >= t0]
+    out = {}
     for d in (0, 1, 2):
         ask = 100 - (price - d)
         for kind in ("touch", "through"):
             out[f"f{d}_{kind}"] = ""
-            for t in trades:
-                side = t.get("taker_outcome_side") or t.get("taker_side")
-                if side != "yes":
-                    continue
-                yp = t.get("yes_price_dollars")
-                yp = float(yp) * 100 if yp not in (None, "") else float(t.get("yes_price") or 0)
-                if (yp >= ask - 1e-6) if kind == "touch" else (yp > ask + 1e-6):
-                    ts = kb.parse_ts(t["created_time"]).timestamp()
+            for ts, yp, q, yes in after:
+                if yes and ((yp >= ask - 1e-6) if kind == "touch" else (yp > ask + 1e-6)):
                     out[f"f{d}_{kind}"] = round((ts - t0) / 3600, 2)
                     break
-    out["n_trades"] = len(trades)
-    # who was trading BEFORE we bet: can the tape tell winners from losers in advance?
-    pre = []
-    for path in ("/markets/trades", "/historical/trades"):
-        try:
-            pre = list(paged(path, "trades", {"ticker": ticker, "min_ts": int(t0 - 6 * 3600),
-                                               "max_ts": int(t0), "limit": 1000}, 20000))
-        except RuntimeError:
-            pre = []
-        if pre:
-            break
+    out["n_trades"] = len(after)
     for hrs in (1, 6):
-        yes_q = no_q = big = n = 0.0
-        for t in pre:
-            if kb.parse_ts(t["created_time"]).timestamp() < t0 - hrs * 3600:
-                continue
-            q = float(t.get("count_fp") or t.get("count") or 0)
-            if (t.get("taker_outcome_side") or t.get("taker_side")) == "yes":
-                yes_q += q
-                n += 1
-                big = max(big, q)
-            else:
-                no_q += q
-        out[f"pre_yes_{hrs}h"], out[f"pre_no_{hrs}h"] = int(yes_q), int(no_q)
-        out[f"pre_yes_trades_{hrs}h"], out[f"pre_big_yes_{hrs}h"] = int(n), int(big)
+        win = [r for r in rows if t0 - hrs * 3600 <= r[0] < t0]
+        ys = [r[2] for r in win if r[3]]
+        out[f"pre_yes_{hrs}h"] = int(sum(ys))
+        out[f"pre_no_{hrs}h"] = int(sum(r[2] for r in win if not r[3]))
+        out[f"pre_yes_trades_{hrs}h"], out[f"pre_big_yes_{hrs}h"] = len(ys), int(max(ys or [0]))
     return out
 
 
