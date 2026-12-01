@@ -406,3 +406,9 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-01T00:51:55+00:00,buy_no,KXDIESELW-26DEC07-T5.52,81,4,3.24,23.5%,"filled 0.00 | Will Diesel Price on December 7, 2026 be above $5."
 2026-12-01T00:51:55+00:00,buy_no,KXBEERARRAY-26DEC03-T88,93,11,10.23,7.5%,filled 0.00 | Will Light beer point of sale spend array index fo
 2026-12-01T00:51:55+00:00,buy_no,KXOPENSHARE-26DEC07-17.5,83,3,2.49,20.5%,filled 0.00 | OpenAI market share this week?
+2026-12-01T01:22:35+00:00,self_start,,,,,,"no sync in 10 min, starting with Render's DRY_RUN=false"
+2026-12-01T01:23:16+00:00,buy_no,KXRAIN-26NOV30-MIA,92,9,8.28,8.7%,"filled 0.00 | Will it rain in Miami on Nov 30, 2026?"
+2026-12-01T01:23:16+00:00,buy_no,KXHIGHDEN-26DEC01-T61,91,8,7.28,9.9%,"filled 0.00 | Will the maximum temperature be >61° on Dec 1, 202"
+2026-12-01T01:23:16+00:00,buy_no,KXDIESELW-26DEC07-T5.52,81,4,3.24,23.5%,"filled 0.00 | Will Diesel Price on December 7, 2026 be above $5."
+2026-12-01T01:23:16+00:00,buy_no,KXBEERARRAY-26DEC03-T88,93,11,10.23,7.5%,filled 0.00 | Will Light beer point of sale spend array index fo
+2026-12-01T01:23:16+00:00,buy_no,KXAAAGASW-26DEC07-3.4800,92,9,8.28,8.7%,filled 0.00 | Will average **gas prices** be above $3.4800?
