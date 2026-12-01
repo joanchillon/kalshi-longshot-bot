@@ -454,3 +454,7 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-01T04:52:27+00:00,buy_no,KXHIGHDEN-26DEC01-T61,92,9,8.28,8.7%,"filled 0.00 | Will the maximum temperature be >61° on Dec 1, 202"
 2026-12-01T04:52:27+00:00,buy_no,KXDIESELW-26DEC07-T5.52,86,6,5.16,16.3%,"filled 0.00 | Will Diesel Price on December 7, 2026 be above $5."
 2026-12-01T04:52:27+00:00,buy_no,KXBEERARRAY-26DEC03-T88,94,4,3.76,6.4%,filled 0.00 | Will Light beer point of sale spend array index fo
+2026-12-01T05:41:20+00:00,buy_no,KXDIESELW-26DEC07-T5.52,87,6,5.22,14.9%,"filled 0.00 | Will Diesel Price on December 7, 2026 be above $5."
+2026-12-01T05:41:20+00:00,buy_no,KXTSAW-26DEC06-A2.45,92,10,9.20,8.7%,filled 0.00 | Will more than 2450000 people be **screened by the
+2026-12-01T05:51:41+00:00,buy_no,KXDIESELW-26DEC07-T5.52,87,6,5.22,14.9%,"filled 0.00 | Will Diesel Price on December 7, 2026 be above $5."
+2026-12-01T05:51:41+00:00,buy_no,KXTSAW-26DEC06-A2.45,93,11,10.23,7.5%,filled 0.00 | Will more than 2450000 people be **screened by the
