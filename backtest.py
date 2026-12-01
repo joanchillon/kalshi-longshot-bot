@@ -779,7 +779,7 @@ def combine(paths, title=None):
         seen_events.update({b["event"], key})
         kept.append(b)
     live = [b for b in kept if live_rule(b)]
-    suffix = ("_trades" if TRADES else "") + (f"_spread{kb.MAX_SPREAD}" if os.environ.get("BT_MAX_SPREAD") else "") + ("_makerfee" if MAKERFEE else "") + ("_wide" if WIDE else "") + ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "")
+    suffix = (f"_oos{TO_DAYS}" if TO_DAYS else "") + ("_trades" if TRADES else "") + (f"_spread{kb.MAX_SPREAD}" if os.environ.get("BT_MAX_SPREAD") else "") + ("_makerfee" if MAKERFEE else "") + ("_wide" if WIDE else "") + ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "")
     with open(os.path.join(OUT, f"backtest_bets{suffix}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS + ["live"])
         w.writeheader()
