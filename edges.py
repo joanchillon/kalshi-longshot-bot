@@ -566,6 +566,88 @@ def bracket_prob(m, mean, sigma):
     return None
 
 
+# ---- weather patterns from the 1 year backtest (9,638 bets, both half-years agree)
+#  * longshots on the HOT side of normal earn ~0 (+0.3%): heat happens more than priced
+#  * cold side +1.3%, near normal +2.2%
+#  * dry cities' highs +2.5%, high elevation +2.7%, above/below at YES 5-7c +2.4%
+#  * humid range markets ~+0.4%
+ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+DRY_CITIES = ("LV", "PHX", "DEN", "LAX", "SFO", "SAN")
+HOT_TAIL_F = 1.0            # YES values all more than 1F above normal = hot side
+
+
+def city_of(series):
+    hit = re.match(r"^KX(HIGH|LOW)T?([A-Z]+)$", series)
+    return hit.group(2) if hit else None
+
+
+def station_for(series):
+    """Coordinates for any KXHIGH*/KXLOW* series, sharing the city's high-temp station."""
+    if series in HIGH_SERIES:
+        return HIGH_SERIES[series]
+    c = city_of(series)
+    for key, val in HIGH_SERIES.items():
+        if c and city_of(key) == c:
+            return val
+    return None
+
+
+def normal_temp(series, day, state, get=None):
+    """Average daily high (or low) at the station for this time of year, last 5 years."""
+    st_ = station_for(series)
+    if not st_ or day is None:
+        return None
+    kind = "max" if series.startswith("KXHIGH") else "min"
+    cache = state.setdefault("wx_normals", {})
+    key = f"{city_of(series)}:{kind}"
+    if key not in cache:
+        get = get or (lambda url, params: requests.get(url, params=params, headers=UA, timeout=30).json())
+        end = dt.date.today() - dt.timedelta(days=7)
+        d = get(ARCHIVE_URL, {"latitude": st_[0], "longitude": st_[1], "start_date": (end - dt.timedelta(days=5 * 365)).isoformat(),
+                              "end_date": end.isoformat(), "daily": f"temperature_2m_{kind}",
+                              "temperature_unit": "fahrenheit", "timezone": st_[2]})
+        days = d.get("daily", {})
+        by_doy = {}
+        for t, v in zip(days.get("time", []), days.get(f"temperature_2m_{kind}", [])):
+            if v is not None:
+                by_doy.setdefault(dt.date.fromisoformat(t).timetuple().tm_yday, []).append(v)
+        cache[key] = {str(k): round(sum(v) / len(v), 1) for k, v in by_doy.items()}
+    table = cache[key]
+    doy = day.timetuple().tm_yday
+    vals = [table.get(str((doy + k - 1) % 366 + 1)) for k in range(-15, 16)]
+    vals = [v for v in vals if v is not None]
+    return sum(vals) / len(vals) if vals else None
+
+
+def weather_side(m, normal):
+    """'hot', 'cold' or 'middle': where this market's YES values sit vs normal."""
+    ys = yes_values(m)
+    if not ys or normal is None:
+        return None
+    if m.get("strike_type") == "greater":
+        lo = min(ys)
+        return "hot" if lo > normal + HOT_TAIL_F else "middle"
+    if m.get("strike_type") == "less":
+        hi = max(ys)
+        return "cold" if hi < normal - HOT_TAIL_F else "middle"
+    mid = (min(ys) + max(ys)) / 2
+    return "hot" if mid > normal + HOT_TAIL_F else "cold" if mid < normal - HOT_TAIL_F else "middle"
+
+
+def weather_size_mult(series, ticker, yes_mid):
+    """Bigger where weather has proven better, smaller where it's thin."""
+    mult = 1.0
+    shape = (ticker.rsplit("-", 1)[-1][:1] if ticker else "")
+    dry = city_of(series) in DRY_CITIES
+    if dry and series.startswith("KXHIGH"):
+        mult *= 1.5
+    if shape == "T" and yes_mid is not None and yes_mid < 7.5:
+        mult *= 1.5
+    if not dry and shape == "B":
+        mult *= 0.5
+    return mult
+
+
 # ---- settlement rounding
 # Some stations measure in whole degrees Celsius and the climate report converts to
 # Fahrenheit and rounds again. Then only about 5 of every 9 Fahrenheit values can ever
@@ -678,6 +760,12 @@ def weather_check(m, series, yes_mid, ticker_date, today):
         hour = _local_hour(station[2]) if station else None
         if hour is None or hour >= WEATHER_SAME_DAY_CUTOFF_HOUR:
             return False, "weather_same_day_cutoff"
+    try:
+        side = weather_side(m, normal_temp(series, ticker_date, weather_check.state))
+    except Exception:
+        side = None
+    if side == "hot":
+        return False, "weather_hot_tail"       # backtest: hot side longshots earn ~0
     if not station:
         return True, "weather_no_veto_data"    # base rule only
     state = weather_check.state

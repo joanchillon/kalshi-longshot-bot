@@ -94,6 +94,22 @@ ok_, why_ = edges.check({"ticker": "KXHIGHNY-30DEC03-B56", "strike_type": "betwe
 check("impossible bin bet even outside the weather price band", ok_ and why_ == "weather_impossible_value")
 edges.weather_check.kget = None
 
+# ---- weather side and size tilts
+def fake_arch(url, params):
+    days = [dt.date(2021, 1, 1) + dt.timedelta(days=i) for i in range(5 * 365)]
+    return {"daily": {"time": [d.isoformat() for d in days],
+                      "temperature_2m_max": [60.0 for _ in days]}}
+nst = {}
+nrm = edges.normal_temp("KXHIGHTLV", dt.date(2026, 12, 5), nst, get=fake_arch)
+check("normal temp from archive", nrm is not None and abs(nrm - 60) < 1e-6)
+check("low series finds the city's station", edges.station_for("KXLOWTLV") is not None)
+check("hot bin flagged", edges.weather_side({"strike_type": "between", "floor_strike": 66, "cap_strike": 67}, 60) == "hot")
+check("cold bin flagged", edges.weather_side({"strike_type": "between", "floor_strike": 52, "cap_strike": 53}, 60) == "cold")
+check("above X far over normal is hot", edges.weather_side({"strike_type": "greater", "floor_strike": 70}, 60) == "hot")
+check("below X is never hot", edges.weather_side({"strike_type": "less", "cap_strike": 50}, 60) == "cold")
+check("dry high above/below 6c sized up", edges.weather_size_mult("KXHIGHTLV", "KXHIGHTLV-26DEC05-T70", 6) == 2.25)
+check("humid range sized down", edges.weather_size_mult("KXHIGHNY", "KXHIGHNY-26DEC05-B55.5", 9) == 0.5)
+
 # ---- sizing
 check("weather at 92c starts mid size", 0.04 < edges.bet_fraction("weather", 92) <= edges.SIZE_MAX)
 check("sports starts at the floor", abs(edges.bet_fraction("sports", 90) - edges.SIZE_MIN) < 1e-9)
