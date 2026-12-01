@@ -51,12 +51,13 @@ YES_MIN = min(r["yes"][0] for r in rules.TYPES.values() if r)
 YES_MAX = max(r["yes"][1] for r in rules.TYPES.values() if r)
 MAX_SPREAD = 3                     # skip markets with a wider bid/ask gap (cents)
 MIN_VOLUME_24H = 300               # contracts traded in the last day
-MIN_HOURS_TO_CLOSE = 1             # widest window of any market type (rules.py narrows it)
-MAX_DAYS_TO_CLOSE = 8
+# widest window of any market type (rules.py narrows it). These were fixed at 1 hour and
+# 8 days, which quietly cut gas's last half hour and politics' 7 to 14 day window
+MIN_HOURS_TO_CLOSE = min(r["cutoff_h"] for r in rules.TYPES.values() if r)
+MAX_DAYS_TO_CLOSE = max(r["max_days"] for r in rules.TYPES.values() if r)
 MIN_NET_RETURN = 0.02              # at least 2% profit per win after fees
 
 # Money management
-RISK_PER_BET = 0.06                # 6% of equity per market (about $3 on $49)
 CASH_RESERVE = 0.03                # small buffer for fees and rounding
 MAX_NEW_ORDERS_PER_RUN = 10
 MAX_PER_SERIES = 2
@@ -67,11 +68,12 @@ DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
 DAILY_LOSS_LIMIT = 0.15            # no new bets for the rest of the day after losing 15% today
 MAX_AT_RISK = 0.95                 # open bets plus resting orders: at most 95% of equity
 STALE_ORDER_HOURS = 30 / 60        # keep our place in line; the 1-minute guard pulls orders when YES climbs
-ORDER_LIFETIME_MIN = 9             # unfilled orders vanish before the next scan (10 min)
+ORDER_LIFETIME_MIN = 30            # unfilled orders expire on Kalshi after this (matches STALE_ORDER_HOURS)
 # Stop-loss OFF: over 16,354 backtested bets, holding to the end made +1.49% per $1;
 # selling at YES 50c made +1.05%, at 30c +0.71%, at 15c -0.16%. Set a number to turn it back on.
 STOP_LOSS_YES_C = None
 MAX_RECENT_MOVE = 0.5              # skip if YES rose 50%+ since yesterday (news)
+RECENT_MOVE_MIN_C = 3              # ...and by at least 3c (1c to 2c is noise on cheap markets)
 MAKER_FEE_RATE = 0.0175            # assumed until the series' real fee type is known
 LOOP_MINUTES = 30
 
@@ -372,7 +374,7 @@ def cancel_stale(k, resting):
 
 
 WEATHER_MAX_VOLUME_24H = 10000
-WEATHER_PREFIXES = ("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP")
+WEATHER_PREFIXES = rules.WEATHER_PREFIXES
 GUARD_MOVE_C = 2        # pull a resting order once YES has risen this much since we posted it
 ROSE_SINCE_OPEN_C = 3   # skip markets whose YES is more than this above its first hour's price
 
@@ -529,13 +531,15 @@ def find_candidates(k, st=None, blocked=frozenset()):
         price = no_bid + 1                 # improve best NO bid by 1c
         if price >= no_ask:                # would cross, stay maker
             price = no_bid
-        fee_per = fee_cents(1, price)
-        net = (100 - price - fee_per) / (price + fee_per)
+        # first pass without fees (most series charge makers nothing); the real fee
+        # check comes below once the series' fee type is known. Assuming the fee here
+        # wrongly threw out the cheapest weather bets.
+        net = (100 - price) / price
         if net < MIN_NET_RETURN:
             stats["low_return"] += 1
             continue
         prev = cents(m, "previous_yes_bid") or cents(m, "previous_price")
-        if prev and prev > 0 and yb >= prev * (1 + MAX_RECENT_MOVE):
+        if prev and prev > 0 and yb - prev >= max(prev * MAX_RECENT_MOVE, RECENT_MOVE_MIN_C):
             stats["recent_move"] = stats.get("recent_move", 0) + 1   # fresh news, stay out
             continue
         # hours until it ends: the earlier of close and expected settlement

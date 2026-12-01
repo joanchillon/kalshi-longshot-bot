@@ -2,7 +2,7 @@
 For each range-market weather bet in the year backtest, rebuild the day-ahead forecast
 from several models (Open-Meteo previous runs) and replay the forecast veto with
 different model sets. Writes data/forecast_test.md. Runs on GitHub (needs internet)."""
-import csv, datetime as dt, json, math, os, re, time
+import csv, datetime as dt, math, os, re, time
 from collections import defaultdict
 import requests
 import edges

@@ -13,7 +13,7 @@ sync, which it commits to data/.
 After a restart the bot waits for the first sync before trading, so it always
 knows the DRY_RUN setting and the saved state.
 
-Keep it awake: point a free pinger (cron-job.org) at GET / every 10 minutes.
+Keeps itself awake by calling its own address every 5 minutes (keepalive).
 POST /sync needs RUN_TOKEN, so nobody else can change anything.
 """
 
@@ -53,7 +53,8 @@ kb.load_config()
 kb.load_env()
 RENDER_DRY_RUN = kb.DRY_RUN            # DRY_RUN set in Render's Environment (default true)
 kb.DRY_RUN = True                      # until a sync or the self start says otherwise
-SELF_START_MINUTES = 10                # trade without GitHub if no sync arrives by then
+SELF_START_MINUTES = 3                 # trade without GitHub if no sync arrives by then
+KEEPALIVE_MINUTES = 5                  # free Render sleeps after 15 idle minutes: ping ourselves
 CLIENT = None
 
 
@@ -204,8 +205,25 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+def keepalive():
+    """Free Render instances sleep after 15 minutes without outside requests, which
+    stopped the bot for about half of every hour. Calling our own public address
+    goes through Render's front door, so it counts as a visit and keeps us awake."""
+    url = os.environ.get("RENDER_EXTERNAL_URL")
+    if not url:
+        return
+    import urllib.request
+    while True:
+        time.sleep(KEEPALIVE_MINUTES * 60)
+        try:
+            urllib.request.urlopen(url, timeout=30).read()
+        except Exception as e:
+            print("keepalive failed:", e)
+
+
 if __name__ == "__main__":
     threading.Thread(target=loop, daemon=True).start()
+    threading.Thread(target=keepalive, daemon=True).start()
     port = int(os.environ.get("PORT", "10000"))
     print(f"Listening on {port}; scans every {SCAN_MINUTES} min, stop loss every {STOP_LOSS_MINUTES} min")
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()

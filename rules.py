@@ -59,6 +59,9 @@ import re as _re
 TOUCH = _re.compile(r"(MAXMON|MINMON|MAXM|MINM|MAXMM|MAXY|MINY|MAXW|MINW)$|^KX[A-Z]+(MAX|MIN)$")
 
 
+WEATHER_PREFIXES = ("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP", "KXWIND")
+
+
 def is_touch(series, mtype=""):
     return mtype != "weather" and bool(TOUCH.search(series))
 
@@ -77,7 +80,7 @@ def classify(series, category=""):
     s, c = series.upper(), (category or "").lower()
     if s.endswith("15M") or "15M" in s:
         return "skip"                                     # every tested 15 min bot lost
-    if s.startswith(("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP")) or "weather" in c:
+    if s.startswith(WEATHER_PREFIXES) or "weather" in c:
         return "weather"
     if s.endswith(COMPANY_SERIES_HINTS):
         return "skip"

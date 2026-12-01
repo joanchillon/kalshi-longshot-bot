@@ -4,7 +4,7 @@ Writes data/world_analysis.md.
   * weather: was it a rainy or windy day at the station?
   * gas: were wholesale gasoline futures (RB=F) moving up or down?
 """
-import csv, datetime as dt, json, os, time
+import csv, datetime as dt, os, time
 from collections import defaultdict
 import requests
 import edges, models, subcats

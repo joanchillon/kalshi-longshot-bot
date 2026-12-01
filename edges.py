@@ -399,7 +399,7 @@ HIGH_SERIES = {
     "KXHIGHTTTN": (40.2767, -74.8156, "America/New_York", 0.0, 0.0),    # Trenton
     "KXHIGHTSAN": (32.7336, -117.1831, "America/Los_Angeles", 0.0, 0.0),# San Diego
 }
-WEATHER_PREFIXES = ("KXHIGH", "KXLOW", "KXRAIN", "KXSNOW", "KXTEMP", "KXWIND")
+WEATHER_PREFIXES = rules.WEATHER_PREFIXES
 ENSEMBLE_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
 ENSEMBLE_MODELS = "gfs_seamless,ecmwf_ifs025"   # GFS (31 members) and ECMWF (51 members)
 _points = {}

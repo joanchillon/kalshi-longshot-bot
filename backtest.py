@@ -470,7 +470,6 @@ def summarize(bets, label):
     by = {}
     for b in bets:
         by.setdefault(b["type"], []).append(b)
-    tot = []
     for t, rows in sorted(by.items()) + [("ALL", bets)]:
         if not rows:
             continue
@@ -492,7 +491,7 @@ def main():
     T0 = kb.now() - dt.timedelta(days=FROM_DAYS)
     params = {"status": "settled", "limit": 1000, "mve_filter": "only" if MVE else "exclude",
               "min_close_ts": int(T0.timestamp()), "max_close_ts": int(T1.timestamp())}
-    stats, bets, seen_events = {}, [], set()
+    stats, bets = {}, []
     markets, seen = [], set()
 
     def our_series():

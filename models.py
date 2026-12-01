@@ -12,7 +12,6 @@ Models never trigger bets on their own (other bots' records show that fails).
            conservative day to day error; for gas and diesel markets.
 """
 
-import datetime as dt
 import math
 import re
 import time
