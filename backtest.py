@@ -43,6 +43,8 @@ if WIDE:
         if rules.TYPES.get(_t):
             rules.TYPES[_t] = dict(rules.TYPES[_t], yes=(2, 30), cutoff_h=0.5)
     kb.YES_MIN, kb.YES_MAX, kb.MIN_NET_RETURN = 2, 30, 0.005
+# BT_MAKERFEE=1: also test series that charge makers a fee (the live bot skips them today)
+MAKERFEE = os.environ.get("BT_MAKERFEE") == "1"
 # BT_RULES: JSON overrides for rule types, to test ideas, e.g. {"weather": {"yes": [2, 10]}}
 RULES_OVERRIDE = json.loads(os.environ.get("BT_RULES") or "{}")
 if RULES_OVERRIDE:
@@ -494,7 +496,7 @@ def main():
             cat = str(o.get("category") or "")
             SERIES[tk] = (cat, str(o.get("fee_type") or ""))
             mtype = rules.classify(tk, cat)
-            if rules.TYPES.get(mtype) is None or "maker" in SERIES[tk][1]:
+            if rules.TYPES.get(mtype) is None or ("maker" in SERIES[tk][1] and not MAKERFEE):
                 continue
             if mtype == "sports" and tk not in edges.GAME_SERIES:
                 continue
@@ -588,7 +590,7 @@ def main():
         if rule is None:
             stats["type_" + mtype] = stats.get("type_" + mtype, 0) + 1
             continue
-        if "maker" in fee_type:
+        if "maker" in fee_type and not MAKERFEE:
             stats["maker_fee_series"] = stats.get("maker_fee_series", 0) + 1
             continue
         try:
@@ -631,7 +633,8 @@ def main():
         if MAX_MINUTES and time.time() - STARTED > MAX_MINUTES * 60:
             return None, "out_of_time"           # save what we have instead of losing it
         try:
-            return replay(x[0], x[1], x[2], 0.0)
+            maker = "maker" in SERIES.get(x[2], ("", ""))[1]
+            return replay(x[0], x[1], x[2], kb.MAKER_FEE_RATE if maker else 0.0)
         except Exception as e:                   # one odd market must not kill the slice
             print("replay error", x[0].get("ticker"), str(e)[:120], flush=True)
             return None, "replay_error"
@@ -700,7 +703,7 @@ def combine(paths, title=None):
         seen_events.update({b["event"], key})
         kept.append(b)
     live = [b for b in kept if live_rule(b)]
-    suffix = ("_wide" if WIDE else "") + ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "")
+    suffix = ("_makerfee" if MAKERFEE else "") + ("_wide" if WIDE else "") + ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "")
     with open(os.path.join(OUT, f"backtest_bets{suffix}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS + ["live"])
         w.writeheader()

@@ -33,7 +33,7 @@ for (series, cat), want in cases.items():
     assert got == want, (series, cat, got, want)
 
 assert rules.allows("econ_release", 10) == (False, "type_econ_release_skipped")
-assert rules.allows("politics", 10)[0] is False and rules.allows("mentions", 10)[0] is False
+assert rules.allows("politics", 10, hours_left=24)[0] is False and rules.allows("politics", 10, hours_left=24*10, days_left=10)[0] is True and rules.allows("mentions", 10)[0] is False
 assert rules.allows("elections", 10, hours_left=24, days_left=2)[0] is True
 assert rules.allows("financial", 5)[1] == "type_financial_price"          # 5c too cheap for financial
 assert rules.allows("weather", 5) == (True, "ok")                        # but fine for weather
