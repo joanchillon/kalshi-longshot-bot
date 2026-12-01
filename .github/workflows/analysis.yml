@@ -2,6 +2,10 @@ name: World analysis
 
 on:
   workflow_dispatch:
+    inputs:
+      script:
+        description: "analysis script to run"
+        default: "analyze_world.py"
 
 permissions:
   contents: write
@@ -19,14 +23,14 @@ jobs:
       - name: Join bets with real-world data
         env:
           BOT_DATA_DIR: /tmp/btdata
-        run: mkdir -p /tmp/btdata && python analyze_world.py
+        run: mkdir -p /tmp/btdata && python ${{ github.event.inputs.script || 'analyze_world.py' }}
       - name: Save
         run: |
-          cp data/world_analysis.md /tmp/wa.md
+          mkdir -p /tmp/wa && cp data/world_analysis.md data/forecast_test.md /tmp/wa/ 2>/dev/null || true
           git config user.name "kalshi-bot"
           git config user.email "kalshi-bot@users.noreply.github.com"
           git fetch -q origin main && git reset -q --hard origin/main
-          cp /tmp/wa.md data/world_analysis.md
-          git add data/world_analysis.md
-          git commit -m "World analysis" || exit 0
+          cp /tmp/wa/* data/ 2>/dev/null || true
+          git add data/world_analysis.md data/forecast_test.md 2>/dev/null || true
+          git commit -m "Analysis results" || exit 0
           git push -q
