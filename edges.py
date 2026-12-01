@@ -153,8 +153,15 @@ def type_stats(settlements_path, series_cat=None):
     return out
 
 
+# share of balance per bet for types with a bigger proven edge (set from the walk forward
+# study); every other type uses the flat SIZE_MIN..SIZE_MAX rule below
+TYPE_SIZE = {}
+
+
 def bet_fraction(mtype, no_price_c, stats=None):
     """Half Kelly on the edge we believe after shrinking real results toward the prior."""
+    if mtype in TYPE_SIZE:
+        return TYPE_SIZE[mtype]
     n, total = (stats or {}).get(mtype, [0, 0.0])
     prior = PRIOR_EDGE.get(mtype, 0.01)
     edge = (prior * PRIOR_WEIGHT + total) / (PRIOR_WEIGHT + n)
