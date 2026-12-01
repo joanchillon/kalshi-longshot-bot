@@ -3,7 +3,13 @@ name: Kalshi bot
 on:
   schedule:
     - cron: "7,17,27,37,47,57 * * * *"   # every 10 minutes (public repo: unlimited minutes)
-  workflow_dispatch:          # "Run workflow" button for manual runs
+  workflow_dispatch:          # "Run workflow" button, also in the GitHub phone app
+    inputs:
+      switch:
+        description: "run = normal sync, pause = stop new bets now, resume = start again"
+        type: choice
+        options: [run, pause, resume]
+        default: run
 
 permissions:
   contents: write             # lets the job save data/ back to the repo
@@ -30,6 +36,12 @@ jobs:
       # Bets are placed from the Render server (Oregon) when BOT_URL is set,
       # because GitHub's own servers are in Washington, where Kalshi blocks
       # sports markets. Without BOT_URL it runs here instead.
+      - name: Kill switch
+        if: github.event.inputs.switch == 'pause' || github.event.inputs.switch == 'resume'
+        run: |
+          mkdir -p data
+          if [ "${{ github.event.inputs.switch }}" = "pause" ]; then echo "paused from phone" > data/PAUSED.flag; else rm -f data/PAUSED.flag; fi
+
       - name: Run bot once
         env:
           BOT_URL: ${{ secrets.BOT_URL }}
