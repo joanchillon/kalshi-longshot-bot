@@ -2,7 +2,7 @@ name: Kalshi bot
 
 on:
   schedule:
-    - cron: "17,47 * * * *"   # every 30 minutes (free plan: about 1,440 of 2,000 minutes a month)
+    - cron: "7,17,27,37,47,57 * * * *"   # every 10 minutes (public repo: unlimited minutes)
   workflow_dispatch:          # "Run workflow" button for manual runs
 
 permissions:
