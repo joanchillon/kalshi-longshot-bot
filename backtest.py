@@ -174,6 +174,7 @@ BATCH = {}          # ticker -> candles, filled by fetch_batch
 CACHE_DIR = os.environ.get("BT_CACHE", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".btcache"))
 HIST_LIST_MAX_AGE = 7 * 86400          # re-list a series in Kalshi's archive once a week
 CACHE = {"candles": {}, "lists": {}}
+CACHE_LOCK = threading.Lock()
 
 
 def _cache_path(name):
@@ -192,10 +193,11 @@ def load_cache():
 
 def save_cache():
     os.makedirs(CACHE_DIR, exist_ok=True)
-    with LOCK:
-        for name, data in CACHE.items():
-            with gzip.open(_cache_path(name), "wt") as f:
-                json.dump(data, f, separators=(",", ":"))
+    with CACHE_LOCK:
+        snap = {name: dict(data) for name, data in CACHE.items()}
+    for name, data in snap.items():
+        with gzip.open(_cache_path(name), "wt") as f:
+            json.dump(data, f, separators=(",", ":"))
 
 
 def compact(candles):
@@ -223,10 +225,10 @@ def cached_candles(ticker, a, b):
 def store_candles(ticker, a, b, candles):
     rows = compact(candles)
     mids = [(r[1] + r[2]) / 2 for r in rows if r[1] and r[2]]
-    if not mids or min(mids) > 30 or max(mids) < 2:
-        CACHE["candles"][ticker] = {"w": [a, b], "skip": 1}
-    else:
-        CACHE["candles"][ticker] = {"w": [a, b], "c": rows}
+    entry = {"w": [a, b], "skip": 1} if (not mids or min(mids) > 30 or max(mids) < 2) \
+        else {"w": [a, b], "c": rows}
+    with CACHE_LOCK:
+        CACHE["candles"][ticker] = entry
 
 
 def fetch_batch(group):
@@ -336,6 +338,8 @@ def replay(m, mtype, series, fee_rate):
         candles = [c for c in BATCH.pop(m["ticker"])
                    if params["start_ts"] < int(c["end_period_ts"]) <= params["end_ts"] + 3600]
     try:
+        if candles is None and m.get("_arch"):
+            raise RuntimeError("archived")       # skip the live address, it can't serve these
         if candles is None:
             candles = get(f"/series/{series}/markets/{m['ticker']}/candlesticks", params).get("candlesticks", [])
     except RuntimeError:
@@ -453,7 +457,7 @@ def main():
                         for m in hit["m"]:
                             if T0 <= kb.parse_ts(m["close_time"]) <= T1:
                                 n += 1
-                                yield m
+                                yield dict(m, _arch=1)
                         stats["listed_from_cache"] = stats.get("listed_from_cache", 0) + n
                         continue
                     keep_m = []
@@ -471,7 +475,7 @@ def main():
                                 "strike_type", "floor_strike", "cap_strike")})
                         if T0 <= ct <= T1:
                             n += 1
-                            yield m
+                            yield dict(m, _arch=1) if path == "/historical/markets" else m
                     if path == "/historical/markets":
                         CACHE["lists"][ser] = {"t": time.time(), "m": keep_m}
                 except RuntimeError as e:
@@ -524,18 +528,13 @@ def main():
     stats["replayed"] = len(todo)
     print("replaying", len(todo), "markets", flush=True)
 
-    groups = list(batches([x for x in todo if x[0]["ticker"] not in CACHE["candles"]]))
+    groups = list(batches([x for x in todo if x[0]["ticker"] not in CACHE["candles"]
+                           and not x[0].get("_arch")]))
     print("fetching", len(groups), "batches", flush=True)
     with ThreadPoolExecutor(THREADS) as pool:
         list(pool.map(fetch_batch, groups))
     stats["batched"] = len(BATCH)
-    rest = [x for x in todo if x[0]["ticker"] not in BATCH and x[0]["ticker"] not in CACHE["candles"]]
-    egroups = list(event_batches(rest))
-    print("fetching", len(egroups), "event batches for", len(rest), "markets", flush=True)
-    with ThreadPoolExecutor(THREADS) as pool:
-        list(pool.map(fetch_events, egroups))
-    stats.update({"event_" + k.replace("/", "_"): v for k, v in EVENT_STATS.items()})
-    print("batched", len(BATCH), "of", len(todo), EVENT_STATS, flush=True)
+    print("batched", len(BATCH), "of", len(todo), flush=True)
 
     def work(x):
         if MAX_MINUTES and time.time() - STARTED > MAX_MINUTES * 60:
