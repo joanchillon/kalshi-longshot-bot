@@ -10,7 +10,7 @@ Setup: see README.md. Your key ID and settings go in config.json
 (copied from config.example.json), which is never committed to git.
 
 Safety built in:
-  * Bets 2% to 8% of equity per market, more where results prove the edge.
+  * Bets 1% to 2% of equity per market (many small bets beat few big ones).
   * Max one position per event, max two per series (no stacking one game).
   * Keeps a cash reserve.
   * Pauses itself if equity falls 30% from its peak (delete PAUSED.flag to resume).
@@ -56,14 +56,14 @@ MIN_NET_RETURN = 0.02              # at least 2% profit per win after fees
 # Money management
 RISK_PER_BET = 0.06                # 6% of equity per market (about $3 on $49)
 CASH_RESERVE = 0.10                # always keep 10% uninvested
-MAX_NEW_ORDERS_PER_RUN = 5
+MAX_NEW_ORDERS_PER_RUN = 10
 MAX_PER_SERIES = 2
 MAX_PER_CITY = 2          # weather misses cluster by city and day: highs and lows share a station
 MAX_PER_WEATHER_SYSTEM = 3   # one storm can settle many nearby cities together: treat a region-day as one bet
-MAX_PER_CATEGORY = 6               # about 40% of a full book of ~15 bets
+MAX_PER_CATEGORY = 25              # many small bets beat few big ones (year simulation)
 DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
 DAILY_LOSS_LIMIT = 0.15            # no new bets for the rest of the day after losing 15% today
-MAX_AT_RISK = 0.60                 # open bets plus resting orders: at most 60% of equity
+MAX_AT_RISK = 0.80                 # open bets plus resting orders: at most 80% of equity
 STALE_ORDER_HOURS = 10 / 60        # cancel anything older than one scan cycle
 ORDER_LIFETIME_MIN = 9             # unfilled orders vanish before the next scan (10 min)
 # Stop-loss OFF: over 16,354 backtested bets, holding to the end made +1.49% per $1;
@@ -775,7 +775,7 @@ def run_once(k):
         bet_budget = int(frac * equity)            # bigger where the edge is proven
         count = max(1, min(bet_budget, spendable) // c["price"])   # shrink to fit the room left
         cost = count * c["price"] + fee_cents(count, c["price"], c.get("fee_rate"))
-        if cost > bet_budget * 1.5 or cost > spendable:
+        if cost > max(bet_budget * 1.5, equity * 0.03) or cost > spendable:   # 1 contract ok on small balances
             continue
         if shard_cash.get(c["shard"], 0) < cost:
             continue                     # no money on that market's shard

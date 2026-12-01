@@ -121,7 +121,10 @@ PRIOR_EDGE = {"weather": 0.011, "financial": 0.005, "published": 0.025, "publish
               # new categories start cautious: their samples are small and from one season
               "elections": 0.015, "culture": 0.01, "tech": 0.01}
 PRIOR_WEIGHT = 60
-SIZE_MIN, SIZE_MAX = 0.02, 0.08          # share of equity per bet, floor and cap
+# Year simulation from $250 (maker fills): 2% bets -> $1,235 (19% worst drop), 6% -> $998 (45%),
+# 10% -> $671 (51%). Small bets let more of them run at once; with 80% allowed at risk,
+# 1.5-2% bets reached ~$1,900-2,100 with a ~22-25% worst drop.
+SIZE_MIN, SIZE_MAX = 0.01, 0.02          # share of equity per bet, floor and cap
 
 
 def type_stats(settlements_path, series_cat=None):
