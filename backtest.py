@@ -33,6 +33,13 @@ DEFAULT_RULE = {"yes": (6, 20), "cutoff_h": 4, "max_days": 7}
 LONG = os.environ.get("BT_LONG") == "1"
 # BT_MVE=1: test Kalshi's parlay/combo markets (KXMVE...), which the live bot skips today
 MVE = os.environ.get("BT_MVE") == "1"
+# BT_RULES: JSON overrides for rule types, to test ideas, e.g. {"weather": {"yes": [2, 10]}}
+RULES_OVERRIDE = json.loads(os.environ.get("BT_RULES") or "{}")
+if RULES_OVERRIDE:
+    for _t, _o in RULES_OVERRIDE.items():
+        rules.TYPES[_t] = dict(rules.TYPES.get(_t) or DEFAULT_RULE, **{k: (tuple(v) if k == "yes" else v) for k, v in _o.items()})
+    kb.YES_MIN = min([kb.YES_MIN] + [r["yes"][0] for r in rules.TYPES.values() if r])
+    kb.YES_MAX = max([kb.YES_MAX] + [r["yes"][1] for r in rules.TYPES.values() if r])
 LONG_TYPES = ("elections", "culture", "tech", "politics", "mentions", "other", "skip", "econ_release")
 MAX_MARKETS = int(os.environ.get("BT_MAX_MARKETS", "200000"))
 MAX_SPORTS = int(os.environ.get("BT_MAX_SPORTS", "100000"))
@@ -660,7 +667,7 @@ def combine(paths, title=None):
         seen_events.update({b["event"], key})
         kept.append(b)
     live = [b for b in kept if live_rule(b)]
-    suffix = ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "")
+    suffix = ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "")
     with open(os.path.join(OUT, f"backtest_bets{suffix}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS + ["live"])
         w.writeheader()
