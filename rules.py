@@ -19,20 +19,22 @@ The numbers come from what other Kalshi bots measured (see README):
 TYPES = {
     #               YES range   stop new bets this many   longest
     #               (cents)     hours before it ends      bet (days)
-    "weather":      {"yes": (2, 8.5), "cutoff_h": 1, "max_days": 2},
-    "financial":    {"yes": (6, 20), "cutoff_h": 2, "max_days": 3},
-    "published":    {"yes": (5, 25), "cutoff_h": 0.5, "max_days": 8},
-    "published_wk": {"yes": (6, 20), "cutoff_h": 12, "max_days": 8},
+    "weather":      {"yes": (2, 8.5), "cutoff_h": 1, "max_days": 2},   # filled bets +0.6% (both halves)
+    # Dec 2026 real trade tape test (120 days, only bets that would really have filled):
+    # these lost money once fills were real, because informed YES buyers are the ones who fill us
+    "financial":    None,     # filled bets -2.5% (both halves negative)
+    "published":    None,     # gas: filled bets -3.4% (both halves negative)
+    "published_wk": None,     # too few bets, filled -1.5%
     "sports":       None,     # dropped: no edge in backtest or research (sportsbooks price games well)
-    "crypto":       {"yes": (6, 20), "cutoff_h": 1, "max_days": 3},
+    "crypto":       None,     # filled bets -1.0%
     "other":        None,
     # added from the 120 day all-category backtest (Nov 2026):
-    "elections":    {"yes": (6, 20), "cutoff_h": 6, "max_days": 7},    # 161 bets, NO won 98%, +11.5%
-    "culture":      {"yes": (6, 20), "cutoff_h": 6, "max_days": 7},    # entertainment: 107 bets, +3.6%
-    "tech":         {"yes": (6, 20), "cutoff_h": 6, "max_days": 7},    # science & tech: 44 bets, +6.5%
+    "elections":    {"yes": (6, 20), "cutoff_h": 6, "max_days": 7},    # filled bets +5.1%
+    "culture":      None,     # filled bets -3.7%
+    "tech":         None,     # filled bets -7.7%
     # non-election politics: short-dated loses (under 7 days: -1.6% to -22.7%), but 7-60 days out
     # won 96% (+11.4% at 7-21d, +7.6% at 21-60d, 97 bets): only bet it a week or more ahead
-    "politics":     {"yes": (6, 20), "cutoff_h": 168, "max_days": 14},
+    "politics":     {"yes": (6, 20), "cutoff_h": 168, "max_days": 14},   # filled bets +7.1% (both halves)
     "mentions":     None,     # -0.6%, and resolution disputes are common
     "econ_release": None,     # skip
     "skip":         None,     # skip
