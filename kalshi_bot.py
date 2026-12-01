@@ -753,8 +753,12 @@ def run_once(k):
         raw_cat = (st.get("series_cat", {}).get(c["series"]) or {}).get("c", "")
         frac = edges.bet_fraction(rules.classify(c["series"], raw_cat), c["price"], type_stats)
         if c.get("mtype") == "weather":
+            try:
+                cond = edges.day_conditions(c["series"], ticker_date(c["ticker"]), edges.weather_check.state)
+            except Exception:
+                cond = None
             frac = min(edges.SIZE_MAX, max(edges.SIZE_MIN,
-                       frac * edges.weather_size_mult(c["series"], c["ticker"], c.get("yes_mid"))))
+                       frac * edges.weather_size_mult(c["series"], c["ticker"], c.get("yes_mid"), cond)))
         if c.get("reason") == "weather_impossible_value":
             frac = edges.SIZE_MAX                  # the station can't report a YES value
         bet_budget = int(frac * equity)            # bigger where the edge is proven

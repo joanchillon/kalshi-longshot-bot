@@ -110,6 +110,12 @@ check("below X is never hot", edges.weather_side({"strike_type": "less", "cap_st
 check("dry high above/below 6c sized up", edges.weather_size_mult("KXHIGHTLV", "KXHIGHTLV-26DEC05-T70", 6) == 2.25)
 check("humid range sized down", edges.weather_size_mult("KXHIGHNY", "KXHIGHNY-26DEC05-B55.5", 9) == 0.5)
 
+check("rainy overcast day sized down", edges.conditions_mult({"rain": 0.4, "cloud": 90}) == 0.5)
+check("dry clear day sized up", edges.conditions_mult({"rain": 0.0, "cloud": 10}) == 1.25)
+fake_fc = lambda url, params: {"daily": {"precipitation_sum": [0.3], "cloud_cover_mean": [85]}}
+cond = edges.day_conditions("KXHIGHNY", dt.date(2026, 12, 3), {}, get=fake_fc)
+check("forecast conditions read", cond and cond["rain"] == 0.3 and cond["cloud"] == 85)
+
 # ---- sizing
 check("weather at 92c starts mid size", 0.04 < edges.bet_fraction("weather", 92) <= edges.SIZE_MAX)
 check("sports starts at the floor", abs(edges.bet_fraction("sports", 90) - edges.SIZE_MIN) < 1e-9)
