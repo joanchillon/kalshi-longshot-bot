@@ -1,108 +1,100 @@
 {
-  "time": "2026-12-01T13:52:52+00:00",
+  "time": "2026-12-01T14:23:27+00:00",
   "filters": {
-    "scanned": 44884,
+    "scanned": 43847,
     "parlay": 0,
-    "no_quotes": 11303,
-    "wide_spread": 18041,
-    "not_longshot": 9938,
-    "low_volume": 2066,
+    "no_quotes": 10838,
+    "wide_spread": 17173,
+    "not_longshot": 10120,
+    "low_volume": 2293,
     "low_return": 0,
-    "already_happened": 3205,
-    "passed": 11,
-    "maker_fee_series": 70,
-    "type_sports_skipped": 137,
-    "recent_move": 24,
-    "insider_risk": 1,
-    "type_financial_too_far_ahead": 11,
-    "type_financial_price": 1,
-    "poly_disagrees": 3,
-    "dropped_after_backtest": 7,
-    "type_published_wk_price": 1,
-    "gas_midweek": 1,
+    "already_happened": 3093,
+    "passed": 9,
+    "maker_fee_series": 73,
+    "type_sports_skipped": 134,
+    "recent_move": 25,
+    "insider_risk": 2,
     "type_politics_price": 4,
+    "type_financial_too_far_ahead": 9,
+    "type_financial_price": 2,
+    "poly_disagrees": 3,
+    "dropped_after_backtest": 6,
+    "gas_midweek": 4,
     "type_politics_too_close_to_end": 5,
-    "type_crypto_too_far_ahead": 14,
-    "type_crypto_price": 6,
+    "type_crypto_too_far_ahead": 10,
+    "type_crypto_price": 7,
     "type_econ_release_skipped": 2,
     "type_tech_price": 1,
-    "type_weather_price": 8,
+    "type_weather_price": 11,
     "type_skip_skipped": 1,
+    "weather_reading_in_play": 2,
     "weather_hot_tail": 5,
-    "weather_forecast_veto": 1,
-    "volatile_too_cheap": 9,
-    "rose_since_open": 4,
+    "volatile_too_cheap": 6,
+    "rose_since_open": 5,
     "crypto_not_threshold": 4
   },
   "top_candidates": [
     {
-      "ticker": "KXWTI-26DEC0114-T85.99",
-      "price": 80,
-      "net": 0.25,
+      "ticker": "KXGOLDD-26DEC0117-T3676",
+      "price": 82,
+      "net": 0.21951219512195122,
       "days": 0.5,
-      "title": "Will the WTI crude oil settlement price be above 85.99 USD/Bbl on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXGOLDD-26DEC0117-T3686",
-      "price": 84,
-      "net": 0.19047619047619047,
-      "days": 0.5,
-      "title": "Will the gold close price be above 3686 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+      "title": "Will the gold close price be above 3676 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
     },
     {
       "ticker": "KXSILVERD-26DEC0117-T44.50",
-      "price": 82,
-      "net": 0.21951219512195122,
+      "price": 86,
+      "net": 0.16279069767441862,
       "days": 0.5,
       "title": "Will the silver close price be above 44.50 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
     },
     {
-      "ticker": "KXSOLD-26DEC0117-T74.9999",
-      "price": 88,
-      "net": 0.13636363636363635,
+      "ticker": "KXWTI-26DEC0114-T87.49",
+      "price": 91,
+      "net": 0.0989010989010989,
       "days": 0.5,
-      "title": "SOL price on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXSILVERD-26DEC0117-T44.75",
-      "price": 89,
-      "net": 0.12359550561797752,
-      "days": 0.5,
-      "title": "Will the silver close price be above 44.75 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
-    },
-    {
-      "ticker": "KXWTI-26DEC0114-T86.49",
-      "price": 89,
-      "net": 0.12359550561797752,
-      "days": 0.5,
-      "title": "Will the WTI crude oil settlement price be above 86.49 USD/Bbl on Dec 1, 2026?"
-    },
-    {
-      "ticker": "KXGOLDD-26DEC0117-T3696",
-      "price": 90,
-      "net": 0.1111111111111111,
-      "days": 0.5,
-      "title": "Will the gold close price be above 3696 USD/t.oz on December 01, 2026 at 5:00 PM EST?"
+      "title": "Will the WTI crude oil settlement price be above 87.49 USD/Bbl on Dec 1, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC02-AUS",
       "price": 92,
       "net": 0.08695652173913043,
-      "days": 1.6718377689814814,
+      "days": 1.650762662060185,
       "title": "Will it rain in Austin on Dec 2, 2026?"
     },
     {
       "ticker": "KXOPENSOURCESHARE-26DEC03-T63.4",
       "price": 91,
       "net": 0.0989010989010989,
-      "days": 2.046837768981481,
+      "days": 2.025762662060185,
       "title": "Will Open vs. Closed Token Volume (open weights share) for Dec 2, 2026 be above 63.4%?"
     },
     {
+      "ticker": "KXGOOGSHARE-26DEC07-18.3",
+      "price": 83,
+      "net": 0.20481927710843373,
+      "days": 5.608401550949074,
+      "title": "Google market share this week?"
+    },
+    {
       "ticker": "KXOPENSHARE-26DEC07-17.5",
-      "price": 86,
-      "net": 0.16279069767441862,
-      "days": 5.629476657870371,
+      "price": 85,
+      "net": 0.17647058823529413,
+      "days": 5.608401550949074,
+      "title": "OpenAI market share this week?"
+    },
+    {
+      "ticker": "KXOPENSHARE-26DEC07-17.7",
+      "price": 85,
+      "net": 0.17647058823529413,
+      "days": 5.608401550949074,
+      "title": "OpenAI market share this week?"
+    },
+    {
+      "ticker": "KXOPENSHARE-26DEC07-18.0",
+      "price": 91,
+      "net": 0.0989010989010989,
+      "days": 5.608401550949074,
       "title": "OpenAI market share this week?"
     }
   ],
@@ -112,7 +104,7 @@
     "no_ask_dollars": "1.0000",
     "no_bid_dollars": "0.0100",
     "previous_price_dollars": "0.0000",
-    "previous_yes_ask_dollars": "0.0000",
+    "previous_yes_ask_dollars": "0.9800",
     "previous_yes_bid_dollars": "0.0000",
     "price_level_structure": "linear_cent",
     "price_ranges": [
