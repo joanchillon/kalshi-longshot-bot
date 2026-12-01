@@ -74,7 +74,7 @@ check("too few days means no bias", "gfs" not in few)
 
 # ---- sizing
 check("weather at 92c starts mid size", 0.04 < edges.bet_fraction("weather", 92) <= edges.SIZE_MAX)
-check("crypto prior is small", edges.bet_fraction("crypto", 90) < 0.03)
+check("sports starts at the floor", abs(edges.bet_fraction("sports", 90) - edges.SIZE_MIN) < 1e-9)
 bad = {"sports": [60, -6.0]}           # lost 10c per bet on 60 bets
 check("losing type drops to floor", abs(edges.bet_fraction("sports", 90, bad) - edges.SIZE_MIN) < 1e-9)
 good = {"other": [100, 5.0]}

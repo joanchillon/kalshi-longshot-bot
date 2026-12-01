@@ -115,8 +115,9 @@ def blocked_series(settlements_path, series_cat=None):
 # Starting guess of our edge per bet (win rate minus price paid) for each market
 # type, from the research. Real results pull the number toward what actually happens;
 # PRIOR_WEIGHT is how many bets the guess counts for.
-PRIOR_EDGE = {"weather": 0.01, "financial": 0.01, "published": 0.01, "published_wk": 0.01,
-              "sports": 0.01, "crypto": 0.005, "other": 0.015}
+# starting guesses from the 1 year backtest (profit per $1 at our own price)
+PRIOR_EDGE = {"weather": 0.011, "financial": 0.005, "published": 0.025, "published_wk": 0.0,
+              "sports": 0.0, "crypto": 0.025, "other": 0.0}
 PRIOR_WEIGHT = 60
 SIZE_MIN, SIZE_MAX = 0.02, 0.08          # share of equity per bet, floor and cap
 
@@ -791,6 +792,9 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
         return False, why
     # price models: the bet goes ahead only if the model also says YES is overpriced
     # (the Deribit crypto model was dropped: over a year the 251 bets it blocked won +3.4%)
+    if mtype == "crypto" and not m.get("ticker", "").rsplit("-", 1)[-1].startswith("T"):
+        # year backtest: above/below markets +3.1%, ranges +0.7%, monthly max/min "touch" markets -20%
+        return False, "crypto_not_threshold"
     if models.stock_symbols(series):
         p = models.stock_prob(m, series, hours_left, state, get=check.http_get)
         if p is not None:
