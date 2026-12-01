@@ -33,6 +33,16 @@ DEFAULT_RULE = {"yes": (6, 20), "cutoff_h": 4, "max_days": 7}
 LONG = os.environ.get("BT_LONG") == "1"
 # BT_MVE=1: test Kalshi's parlay/combo markets (KXMVE...), which the live bot skips today
 MVE = os.environ.get("BT_MVE") == "1"
+# BT_WIDE=1: record the first entry in EACH price band (YES 2-4, 5-7, 8-10, 11-15, 16-20, 21-30c)
+# for every market, with take-profit times, so price/timing/sizing ideas can be tested locally
+WIDE = os.environ.get("BT_WIDE") == "1"
+WIDE_BANDS = [(2, 4.5), (5, 7.5), (8, 10.5), (11, 15.5), (16, 20.5), (21, 30)]
+TP_LEVELS = (97, 98, 99)
+if WIDE:
+    for _t in ("weather", "crypto", "financial", "published", "published_wk", "elections", "culture", "tech"):
+        if rules.TYPES.get(_t):
+            rules.TYPES[_t] = dict(rules.TYPES[_t], yes=(2, 30), cutoff_h=0.5)
+    kb.YES_MIN, kb.YES_MAX, kb.MIN_NET_RETURN = 2, 30, 0.005
 # BT_RULES: JSON overrides for rule types, to test ideas, e.g. {"weather": {"yes": [2, 10]}}
 RULES_OVERRIDE = json.loads(os.environ.get("BT_RULES") or "{}")
 if RULES_OVERRIDE:
@@ -368,6 +378,7 @@ def replay(m, mtype, series, fee_rate):
     if not candles:
         return None, "no_history" if not from_cache else "never_qualified"
     vols, mids = [], []
+    found = {}
     for i, c in enumerate(candles):
         vols.append(kb.num(c, "volume"))
         yb, ya = ohlc(c, "yes_bid"), ohlc(c, "yes_ask")
@@ -377,6 +388,9 @@ def replay(m, mtype, series, fee_rate):
             continue
         mid = (yb + ya) / 2
         if not (kb.YES_MIN <= mid <= kb.YES_MAX):
+            continue
+        band = next((f"{lo:g}-{hi:g}" for lo, hi in WIDE_BANDS if lo <= mid <= hi), None)
+        if WIDE and (band is None or band in found):
             continue
         if sum(vols[-24:]) < kb.MIN_VOLUME_24H:
             continue
@@ -398,7 +412,7 @@ def replay(m, mtype, series, fee_rate):
             p = stock_model_prob(m, series, when, hours_left)
             model = "none" if p is None else ("ok" if p * 100 <= mid - 3 else "veto")
         # what happened after we bought: for each stop level, the NO price we could have sold at
-        stops = {}
+        stops, tps = {}, {}
         peak = mid
         for c2 in candles[i + 1:]:
             b2, a2 = ohlc(c2, "yes_bid"), ohlc(c2, "yes_ask")
@@ -408,7 +422,10 @@ def replay(m, mtype, series, fee_rate):
             for lvl in STOP_LEVELS:
                 if lvl not in stops and b2 >= lvl:
                     stops[lvl] = max(0, 100 - a2)
-        return {"ticker": m["ticker"], "event": m.get("event_ticker", ""), "series": series,
+            for lvl in TP_LEVELS:          # NO bid reached lvl: could sell and free the cash early
+                if lvl not in tps and 100 - a2 >= lvl:
+                    tps[lvl] = round((int(c2["end_period_ts"]) - int(c["end_period_ts"])) / 3600, 1)
+        rec = {"ticker": m["ticker"], "event": m.get("event_ticker", ""), "series": series,
                 "type": mtype, "entry": when.isoformat(timespec="minutes"), "yes_mid": mid,
                 "no_price": price, "no_ask": no_ask, "fee": fee,
                 "taker_fee": math.ceil(7 * no_ask * (100 - no_ask) / 10000), "model": model,
@@ -421,7 +438,13 @@ def replay(m, mtype, series, fee_rate):
                 "life_frac": round(max(0.0, min(1.0, (when - kb.parse_ts(m.get("open_time") or m["close_time"]))
                                                 .total_seconds() / max(1, (close - kb.parse_ts(m.get("open_time") or m["close_time"])).total_seconds()))), 3),
                 "event_markets": "", "peak_yes": peak,
-                **{f"stop{lvl}": stops.get(lvl, "") for lvl in STOP_LEVELS}}, "bet"
+                **{f"stop{lvl}": stops.get(lvl, "") for lvl in STOP_LEVELS},
+                **{f"tp{lvl}_h": tps.get(lvl, "") for lvl in TP_LEVELS}, "band": band or ""}
+        if not WIDE:
+            return rec, "bet"
+        found[band] = rec
+    if WIDE and found:
+        return list(found.values()), "bet"
     return None, "never_qualified"
 
 
@@ -610,9 +633,9 @@ def main():
     with ThreadPoolExecutor(THREADS) as pool:
         for i, (bet, why) in enumerate(pool.map(work, todo), 1):
             stats[why] = stats.get(why, 0) + 1
-            if bet:
-                bet["cat"] = SERIES.get(bet["series"], ("",))[0]
-                bets.append(bet)
+            for b in (bet if isinstance(bet, list) else [bet] if bet else []):
+                b["cat"] = SERIES.get(b["series"], ("",))[0]
+                bets.append(b)
             if i % 2000 == 0:
                 save_cache()                     # keep progress even if the job is cut off
             if i % 1000 == 0:
@@ -635,7 +658,8 @@ def main():
 
 FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "no_ask", "fee",
           "taker_fee", "model", "result", "cat", "vol24", "vol_total", "mid_24h_ago", "mid_first",
-          "hours_left", "life_frac", "event_markets", "peak_yes"] + [f"stop{l}" for l in (15, 20, 25, 30, 40, 50, 60)]
+          "hours_left", "life_frac", "event_markets", "peak_yes"] + [f"stop{l}" for l in (15, 20, 25, 30, 40, 50, 60)] \
+         + [f"tp{l}_h" for l in (97, 98, 99)] + ["band"]
 STOP_LEVELS = (15, 20, 25, 30, 40, 50, 60)
 
 
@@ -660,14 +684,17 @@ def combine(paths, title=None):
             b[k2] = int(b[k2])
     bets.sort(key=lambda b: b["entry"])
     kept, seen_events = [], set()
-    for b in bets:                        # one bet per event / game, earliest entry
+    for b in bets:                        # one bet per event / game, earliest entry (all kept in wide mode)
+        if WIDE:
+            kept.append(b)
+            continue
         key = kb.game_key(b["ticker"], b["event"])
         if b["event"] in seen_events or key in seen_events:
             continue
         seen_events.update({b["event"], key})
         kept.append(b)
     live = [b for b in kept if live_rule(b)]
-    suffix = ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "")
+    suffix = ("_wide" if WIDE else "") + ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "")
     with open(os.path.join(OUT, f"backtest_bets{suffix}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS + ["live"])
         w.writeheader()
