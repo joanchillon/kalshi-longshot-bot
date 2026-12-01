@@ -131,7 +131,7 @@ PRIOR_WEIGHT = 60
 # Year simulation from $250 (maker fills): 2% bets -> $1,235 (19% worst drop), 6% -> $998 (45%),
 # 10% -> $671 (51%). Small bets let more of them run at once; with 80% allowed at risk,
 # 1.5-2% bets reached ~$1,900-2,100 with a ~22-25% worst drop.
-SIZE_MIN, SIZE_MAX = 0.02, 0.02          # share of equity per bet, floor and cap
+SIZE_MIN, SIZE_MAX = 0.025, 0.025          # share of equity per bet, floor and cap
 
 
 def type_stats(settlements_path, series_cat=None):

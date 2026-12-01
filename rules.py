@@ -19,18 +19,21 @@ The numbers come from what other Kalshi bots measured (see README):
 TYPES = {
     #               YES range   stop new bets this many   longest
     #               (cents)     hours before it ends      bet (days)
-    "weather":      {"yes": (2, 8.5), "cutoff_h": 6, "max_days": 2},   # filled bets +0.6% (both halves)
+    # full year walk forward (Dec 2026): skipping 5-7c weather, elections only in their last
+    # 3 days, no culture and no stocks, at 2.5% a bet: $100 -> $180 on the unseen half
+    # (current rules $138) and $369 over the year ($286)
+    "weather":      {"yes": (2, 8.5), "skip_yes": (5, 7), "cutoff_h": 6, "max_days": 2},   # filled bets +0.6% (both halves)
     # Dec 2026 real trade tape test (120 days, only bets that would really have filled):
     # these lost money once fills were real, because informed YES buyers are the ones who fill us
-    "financial":    {"yes": (6, 20), "cutoff_h": 2, "max_days": 3},   # single stocks only (edges.py): filled +6.3%, both halves
+    "financial":    None,     # year test: better off (stocks were +6.3% on 34 bets in 120 days only)
     "published":    None,     # gas: filled bets -3.4% (both halves negative)
     "published_wk": None,     # too few bets, filled -1.5%
     "sports":       None,     # dropped: no edge in backtest or research (sportsbooks price games well)
     "crypto":       None,     # filled bets -1.0%
     "other":        None,
     # added from the 120 day all-category backtest (Nov 2026):
-    "elections":    {"yes": (6, 20), "cutoff_h": 6, "max_days": 7},    # filled bets +5.1%
-    "culture":      {"yes": (6, 8.5), "cutoff_h": 6, "max_days": 7},  # cheap tails only: filled +2.4%, both halves (9c+ lost)
+    "elections":    {"yes": (6, 20), "cutoff_h": 6, "max_days": 3},    # last 3 days: +11% filled, both halves
+    "culture":      None,     # year test: better off
     "tech":         None,     # filled bets -7.7%
     # non-election politics: short-dated loses (under 7 days: -1.6% to -22.7%), but 7-60 days out
     # won 96% (+11.4% at 7-21d, +7.6% at 21-60d, 97 bets): only bet it a week or more ahead
@@ -123,6 +126,9 @@ def allows(mtype, yes_mid, hours_left=None, days_left=None):
     lo, hi = rule["yes"]
     if not (lo <= yes_mid <= hi):
         return False, f"type_{mtype}_price"
+    skip = rule.get("skip_yes")
+    if skip and skip[0] <= yes_mid < skip[1]:
+        return False, f"type_{mtype}_price_gap"
     if hours_left is not None and hours_left < rule["cutoff_h"]:
         return False, f"type_{mtype}_too_close_to_end"
     if days_left is not None and days_left > rule["max_days"]:

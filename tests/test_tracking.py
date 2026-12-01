@@ -36,15 +36,15 @@ assert rules.allows("econ_release", 10) == (False, "type_econ_release_skipped")
 assert rules.allows("politics", 10, hours_left=24)[0] is False and rules.allows("politics", 10, hours_left=24*10, days_left=10)[0] is True and rules.allows("mentions", 10)[0] is False
 assert rules.allows("elections", 10, hours_left=24, days_left=2)[0] is True
 assert rules.allows("elections", 5)[1] == "type_elections_price"          # 5c too cheap for elections
-assert rules.allows("weather", 5) == (True, "ok")                        # but fine for weather
+assert rules.allows("weather", 4) == (True, "ok")                        # but fine for weather
+assert rules.allows("weather", 6)[1] == "type_weather_price_gap"         # 5-7c weather skipped
+assert rules.allows("weather", 7.5) == (True, "ok")
 assert rules.allows("elections", 10, hours_left=5)[1] == "type_elections_too_close_to_end"
 assert rules.allows("elections", 10, hours_left=7, days_left=8)[1] == "type_elections_too_far_ahead"
-for dropped in ("crypto", "published", "published_wk", "tech"):
+for dropped in ("crypto", "published", "published_wk", "tech", "culture", "financial"):
     assert rules.allows(dropped, 10)[1] == f"type_{dropped}_skipped"   # lost on real fills
 assert rules.allows("other", 10)[1] == "type_other_skipped"     # lost in the backtest
-assert rules.allows("culture", 9)[1] == "type_culture_price"     # culture: cheap tails only
-assert edges.check({"ticker": "KXINX-30DEC05-B6000", "title": "S&P"}, 10, None, dt.date.today(), {}, set(),
-                   hours_left=10)[1] == "financial_not_single_stock"
+assert rules.allows("elections", 10, hours_left=10, days_left=4)[1] == "type_elections_too_far_ahead"
 
 # edges.check uses the type rules and per type auto blocking
 today = dt.datetime.now(dt.timezone.utc).date()
@@ -52,7 +52,7 @@ edges.check.poly_search = lambda q: {}
 assert edges.check({"ticker": "KXCPI-30DEC-T3", "title": "CPI"}, 10, None, today, {}, set())[1] == \
     "type_econ_release_skipped"
 assert edges.check({"ticker": "KXINX-30DEC05-B6000", "title": "S&P"}, 10, None, today, {}, set(),
-                   hours_left=1.0)[1] == "type_financial_too_close_to_end"
+                   hours_left=1.0)[1] == "type_financial_skipped"
 assert edges.check({"ticker": "KXINX-30DEC05-B6000", "title": "S&P"}, 10, None, today, {},
                    {"TYPE:financial"}, hours_left=10)[1] == "auto_blocked_type_financial"
 tmp = tempfile.mkdtemp()
