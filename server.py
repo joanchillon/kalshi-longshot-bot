@@ -1,7 +1,7 @@
 """
 The bot's home on Render (free, Oregon). Runs on its own:
 
-  * full market scan and new orders every SCAN_MINUTES (10)
+  * full market scan and new orders every SCAN_MINUTES (3)
   * order guard every GUARD_MINUTES (1): pull resting orders where YES is climbing
 
 Render's free disk is wiped on restarts, so the permanent record lives in the
@@ -30,7 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import kalshi_bot as kb
 
 RUN_TOKEN = os.environ.get("RUN_TOKEN", "")
-SCAN_MINUTES = int(os.environ.get("SCAN_MINUTES", "10"))
+SCAN_MINUTES = int(os.environ.get("SCAN_MINUTES", "3"))
 STOP_LOSS_MINUTES = int(os.environ.get("STOP_LOSS_MINUTES", "5"))
 GUARD_MINUTES = int(os.environ.get("GUARD_MINUTES", "1"))
 

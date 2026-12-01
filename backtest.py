@@ -46,6 +46,11 @@ if WIDE:
 # BT_MAKERFEE=1: also test series that charge makers a fee (the live bot skips them today)
 MAKERFEE = os.environ.get("BT_MAKERFEE") == "1"
 # BT_RULES: JSON overrides for rule types, to test ideas, e.g. {"weather": {"yes": [2, 10]}}
+# BT_TRADES=1: check fills against the real trade tape (who bought YES, at what price, when)
+TRADES = os.environ.get("BT_TRADES") == "1"
+# BT_MAX_SPREAD: allow wider bid/ask gaps than the live bot (to test wide-spread markets)
+if os.environ.get("BT_MAX_SPREAD"):
+    kb.MAX_SPREAD = int(os.environ["BT_MAX_SPREAD"])
 RULES_OVERRIDE = json.loads(os.environ.get("BT_RULES") or "{}")
 if RULES_OVERRIDE:
     for _t, _o in RULES_OVERRIDE.items():
@@ -447,7 +452,10 @@ def replay(m, mtype, series, fee_rate):
                 "event_markets": "", "peak_yes": peak,
                 **{f"stop{lvl}": stops.get(lvl, "") for lvl in STOP_LEVELS},
                 **{f"tp{lvl}_h": tps.get(lvl, "") for lvl in TP_LEVELS}, "band": band or "",
-                "fill_h": fill_h}
+                "fill_h": fill_h, "spread": ya - yb}
+        if TRADES:
+            t0 = when.timestamp()
+            rec.update(trade_fills(m["ticker"], t0, min(t0 + 24 * 3600, end.timestamp()), price))
         if not WIDE:
             return rec, "bet"
         found[band] = rec
@@ -668,8 +676,40 @@ def main():
 FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "no_ask", "fee",
           "taker_fee", "model", "result", "cat", "vol24", "vol_total", "mid_24h_ago", "mid_first",
           "hours_left", "life_frac", "event_markets", "peak_yes"] + [f"stop{l}" for l in (15, 20, 25, 30, 40, 50, 60)] \
-         + [f"tp{l}_h" for l in (97, 98, 99)] + ["band", "fill_h"]
+         + [f"tp{l}_h" for l in (97, 98, 99)] + ["band", "fill_h", "spread", "n_trades"] + [f"f{d}_{k}" for d in (0, 1, 2) for k in ("touch", "through")]
 STOP_LEVELS = (15, 20, 25, 30, 40, 50, 60)
+
+
+def trade_fills(ticker, t0, t1, price):
+    """Hours until a resting NO at price, price-1, price-2 would have filled, from real trades.
+    touch: a YES taker paid at least our YES ask. through: paid more (we were surely ahead in line)."""
+    out = {}
+    trades = []
+    for path in ("/markets/trades", "/historical/trades"):
+        try:
+            trades = list(paged(path, "trades", {"ticker": ticker, "min_ts": int(t0), "max_ts": int(t1),
+                                                  "limit": 1000}, 20000))
+        except RuntimeError:
+            trades = []
+        if trades:
+            break
+    trades.sort(key=lambda t: t.get("created_time", ""))
+    for d in (0, 1, 2):
+        ask = 100 - (price - d)
+        for kind in ("touch", "through"):
+            out[f"f{d}_{kind}"] = ""
+            for t in trades:
+                side = t.get("taker_outcome_side") or t.get("taker_side")
+                if side != "yes":
+                    continue
+                yp = t.get("yes_price_dollars")
+                yp = float(yp) * 100 if yp not in (None, "") else float(t.get("yes_price") or 0)
+                if (yp >= ask - 1e-6) if kind == "touch" else (yp > ask + 1e-6):
+                    ts = kb.parse_ts(t["created_time"]).timestamp()
+                    out[f"f{d}_{kind}"] = round((ts - t0) / 3600, 2)
+                    break
+    out["n_trades"] = len(trades)
+    return out
 
 
 def live_rule(b):
@@ -703,7 +743,7 @@ def combine(paths, title=None):
         seen_events.update({b["event"], key})
         kept.append(b)
     live = [b for b in kept if live_rule(b)]
-    suffix = ("_makerfee" if MAKERFEE else "") + ("_wide" if WIDE else "") + ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "")
+    suffix = ("_trades" if TRADES else "") + (f"_spread{kb.MAX_SPREAD}" if os.environ.get("BT_MAX_SPREAD") else "") + ("_makerfee" if MAKERFEE else "") + ("_wide" if WIDE else "") + ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "")
     with open(os.path.join(OUT, f"backtest_bets{suffix}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS + ["live"])
         w.writeheader()

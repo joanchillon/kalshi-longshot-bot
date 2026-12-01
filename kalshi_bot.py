@@ -45,8 +45,10 @@ BASE = "https://api.elections.kalshi.com"
 API = "/trade-api/v2"
 
 # What counts as a longshot (YES price, cents)
-YES_MIN = 5                        # widest range of any market type (rules.py narrows it)
-YES_MAX = 20                       # above ~20c the longshot bias disappears
+# widest range of any market type (rules.py narrows it per type); was a fixed 5c floor,
+# which silently blocked the 2-5c weather bets the backtest liked best
+YES_MIN = min(r["yes"][0] for r in rules.TYPES.values() if r)
+YES_MAX = max(r["yes"][1] for r in rules.TYPES.values() if r)
 MAX_SPREAD = 3                     # skip markets with a wider bid/ask gap (cents)
 MIN_VOLUME_24H = 300               # contracts traded in the last day
 MIN_HOURS_TO_CLOSE = 1             # widest window of any market type (rules.py narrows it)
@@ -55,7 +57,7 @@ MIN_NET_RETURN = 0.02              # at least 2% profit per win after fees
 
 # Money management
 RISK_PER_BET = 0.06                # 6% of equity per market (about $3 on $49)
-CASH_RESERVE = 0.10                # always keep 10% uninvested
+CASH_RESERVE = 0.03                # small buffer for fees and rounding
 MAX_NEW_ORDERS_PER_RUN = 10
 MAX_PER_SERIES = 2
 MAX_PER_CITY = 2          # weather misses cluster by city and day: highs and lows share a station
@@ -63,8 +65,8 @@ MAX_PER_WEATHER_SYSTEM = 3   # one storm can settle many nearby cities together:
 MAX_PER_CATEGORY = 25              # many small bets beat few big ones (year simulation)
 DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
 DAILY_LOSS_LIMIT = 0.15            # no new bets for the rest of the day after losing 15% today
-MAX_AT_RISK = 0.80                 # open bets plus resting orders: at most 80% of equity
-STALE_ORDER_HOURS = 10 / 60        # cancel anything older than one scan cycle
+MAX_AT_RISK = 0.95                 # open bets plus resting orders: at most 95% of equity
+STALE_ORDER_HOURS = 30 / 60        # keep our place in line; the 1-minute guard pulls orders when YES climbs
 ORDER_LIFETIME_MIN = 9             # unfilled orders vanish before the next scan (10 min)
 # Stop-loss OFF: over 16,354 backtested bets, holding to the end made +1.49% per $1;
 # selling at YES 50c made +1.05%, at 30c +0.71%, at 15c -0.16%. Set a number to turn it back on.

@@ -21,6 +21,12 @@ on:
       wide:
         description: "1 = record every price band per market (for fast local tests)"
         default: "0"
+      trades:
+        description: "1 = check fills against the real trade tape"
+        default: "0"
+      spread:
+        description: "Widest bid/ask gap allowed (blank = live bot's 3c)"
+        default: ""
       rules:
         description: "JSON rule overrides to test, e.g. {\"weather\": {\"yes\": [2, 10]}}"
         default: ""
@@ -55,7 +61,7 @@ jobs:
           DAYS: ${{ github.event.inputs.days || '180' }}
         run: |
           mkdir -p /tmp/btdata data
-          export BT_ALL=${{ github.event.inputs.all || '0' }} BT_LONG=${{ github.event.inputs.long || '0' }} BT_MVE=${{ github.event.inputs.mve || '0' }} BT_RULES='${{ github.event.inputs.rules }}' BT_WIDE=${{ github.event.inputs.wide || '0' }} BT_MAKERFEE=${{ github.event.inputs.makerfee || '0' }} BT_MAX_MINUTES=85 BT_FROM=$DAYS BT_TO=0 BT_PART=$PART BT_PARTS=8 BT_DAYS=$DAYS
+          export BT_ALL=${{ github.event.inputs.all || '0' }} BT_LONG=${{ github.event.inputs.long || '0' }} BT_MVE=${{ github.event.inputs.mve || '0' }} BT_RULES='${{ github.event.inputs.rules }}' BT_WIDE=${{ github.event.inputs.wide || '0' }} BT_MAKERFEE=${{ github.event.inputs.makerfee || '0' }} BT_TRADES=${{ github.event.inputs.trades || '0' }} BT_MAX_SPREAD='${{ github.event.inputs.spread }}' BT_MAX_MINUTES=85 BT_FROM=$DAYS BT_TO=0 BT_PART=$PART BT_PARTS=8 BT_DAYS=$DAYS
           python backtest.py
       - name: Save price history for next time
         if: always()
@@ -93,6 +99,8 @@ jobs:
           BT_RULES: ${{ github.event.inputs.rules }}
           BT_WIDE: ${{ github.event.inputs.wide || '0' }}
           BT_MAKERFEE: ${{ github.event.inputs.makerfee || '0' }}
+          BT_TRADES: ${{ github.event.inputs.trades || '0' }}
+          BT_MAX_SPREAD: ${{ github.event.inputs.spread }}
         run: mkdir -p /tmp/btdata && python backtest.py combine /tmp/parts
       - name: Save results
         run: |
