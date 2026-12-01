@@ -37,6 +37,23 @@ PUBLISHED_WEEKLY = ("KXAAAGASW", "KXAAAGASM", "KXDIESELW", "KXTSAW", "KXTSA")
 ECON_RELEASES = ("KXCPI", "KXCORECPI", "KXFED", "KXFEDDECISION", "KXRATECUT", "KXPAYROLLS",
                  "KXNONFARM", "KXUNRATE", "KXUNEMPLOY", "KXJOBLESS", "KXGDP", "KXPCE",
                  "KXPPI", "KXJOLTS", "KXRETAIL", "KXISM", "KXADP")
+# Dropped after the 1 year backtest (Joan's call): company events lost 33%,
+# HYPE daily, diesel and TSA were negative.
+DROPPED = ("KXIPO", "KXACQ", "KXCEO", "KXNVDACEO", "KXCOMPANYACTION", "KXJOIN", "KXPUBLIC",
+           "KXHYPE", "KXDIESEL", "KXTSA")
+
+# "Touch" markets: YES if the price hits a level at ANY point in a period (monthly/yearly
+# max or min). Touching is roughly twice as likely as ending past the level, and the crowd
+# underprices that, so buying NO loses (-21% on crypto). Weather is excluded because
+# series like KXHIGHTMIN are a city (Minneapolis), not a "minimum".
+import re as _re
+TOUCH = _re.compile(r"(MAXMON|MINMON|MAXM|MINM|MAXMM|MAXY|MINY|MAXW|MINW)$|^KX[A-Z]+(MAX|MIN)$")
+
+
+def is_touch(series, mtype=""):
+    return mtype != "weather" and bool(TOUCH.search(series))
+
+
 # the releases that move stocks and crypto hard; day traders sit these out
 BIG_NEWS = ("KXCPI", "KXCORECPI", "KXFED", "KXFEDDECISION", "KXPAYROLLS", "KXNONFARM", "KXPCE")
 NEWS_SENSITIVE = ("financial", "crypto")

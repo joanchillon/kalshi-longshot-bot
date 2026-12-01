@@ -792,6 +792,10 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
         return False, why
     # price models: the bet goes ahead only if the model also says YES is overpriced
     # (the Deribit crypto model was dropped: over a year the 251 bets it blocked won +3.4%)
+    if series.startswith(rules.DROPPED):
+        return False, "dropped_after_backtest"
+    if rules.is_touch(series, mtype):
+        return False, "touch_market"
     if mtype == "crypto" and not m.get("ticker", "").rsplit("-", 1)[-1].startswith("T"):
         # year backtest: above/below markets +3.1%, ranges +0.7%, monthly max/min "touch" markets -20%
         return False, "crypto_not_threshold"
