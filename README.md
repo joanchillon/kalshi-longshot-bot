@@ -44,7 +44,7 @@ A market type with 5+ settled bets and a net loss is switched off automatically.
 | Fresh news | Skips a market if YES jumped 50%+ since yesterday, anything that settles within 4 hours. Sports: never live; with an odds key, same day games are allowed until 2 hours before kickoff, without one same day games are skipped |
 | Fees | Each series' real fee type is read from K. Series where resting orders pay a fee are skipped (the edge is too thin); elsewhere the real fee is used |
 | Daily loss limit | No new bets for the rest of the day (US Eastern) after equity drops 15% from the day's first reading |
-| Money at risk | Open bets plus resting orders never exceed 60% of equity; bets shrink to fit |
+| Money at risk | Open bets plus resting orders never exceed 80% of equity; bets shrink to fit |
 | Insider risk | Skips mentions, political announcements and company news markets |
 | Sports | With an `ODDS_API_KEY`, only game winner markets where K prices the longshot at least 3c above the sportsbooks' fair odds, with the bookmaker's cut removed four ways (multiplicative, additive, power, Shin) and the least favourable result used (Pinnacle's line when available, the sharpest book, otherwise the average of DraftKings, FanDuel and BetMGM) (books updated within the last hour, refreshed hourly on game day) |
 | Weather | Daily high and low brackets follow the base longshot rule. Forecasts (NWS with station bias correction, GFS and ECMWF ensembles) can only veto: if any says the range is at least as likely as K's price, skip. No same day bets after 11am local. Max 2 days ahead. Why: other bots' records show forecast models lose to the market when used as a buy signal |
