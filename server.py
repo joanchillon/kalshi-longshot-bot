@@ -127,7 +127,7 @@ def sync(payload):
         kb.save_state(st)
 
         # pause: deleting PAUSED.flag in GitHub resumes a pause we already reported
-        if not STATUS["synced"] and payload.get("paused"):
+        if payload.get("paused"):          # GitHub's kill switch or the stop rule (was ignored once synced)
             open(kb.PAUSE_FLAG, "w").write("paused")
         elif STATUS["pause_reported"] and not payload.get("paused"):
             if os.path.exists(kb.PAUSE_FLAG):

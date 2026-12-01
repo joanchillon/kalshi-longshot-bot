@@ -34,6 +34,8 @@ ALERT_ACTIONS = {
     "stop_loss": "Stop loss sold a bet",
     "STORM": "Severe weather warning: the bot stopped new weather bets in that city",
     "MARKET_SHOCK": "Big market move: bets keep running (nervous markets tested better), check in",
+    "EDGE_STOP": "Stop rule: 300+ bets under the current rules and still losing money, bot PAUSED. Delete data/PAUSED.flag (or run the workflow with resume) to restart",
+    "FEES": "Kalshi charged fees on our orders: the edge assumes free maker orders, check which markets",
     "RENDER_HOURS": "Render free hours running low: the bot now sleeps between syncs until next month",
 }
 
@@ -58,6 +60,43 @@ def render_hours():
                 if ts.startswith(start.strftime("%Y-%m")):
                     slots.add(ts[:13] + ("a" if ts[14:16] < "30" else "b"))
     return len(slots) / 2, (nxt - now).total_seconds() / 3600
+
+
+# Stop rule, decided in advance: judge the rules live since JUDGE_FROM once there are
+# STOP_AFTER_BETS settled bets; if they are losing money overall, pause and email.
+JUDGE_FROM = "2026-12-01T16:00"
+STOP_AFTER_BETS = 300
+
+
+def stop_rule():
+    """(should_pause, n, profit_usd) for bets settled under the current rules."""
+    path = os.path.join(DATA, "settlements.csv")
+    if not os.path.exists(path):
+        return False, 0, 0.0
+    import csv
+    with open(path) as f:
+        rows = [r for r in csv.DictReader(f) if (r.get("settled_time") or "") >= JUDGE_FROM]
+    profit = sum(int(r.get("profit_c") or 0) for r in rows) / 100
+    return len(rows) >= STOP_AFTER_BETS and profit < 0, len(rows), profit
+
+
+def new_fees(rows_before):
+    """Settled bets beyond the first rows_before that paid a fee."""
+    path = os.path.join(DATA, "settlements.csv")
+    if not os.path.exists(path):
+        return []
+    import csv
+    with open(path) as f:
+        rows = list(csv.DictReader(f))[rows_before:]
+    return [r for r in rows if int(float(r.get("fee_c") or 0)) > 0]
+
+
+def settled_count():
+    path = os.path.join(DATA, "settlements.csv")
+    if not os.path.exists(path):
+        return 0
+    with open(path) as f:
+        return max(0, sum(1 for _ in f) - 1)
 
 
 def keepalive_ok():
@@ -98,7 +137,7 @@ def write_alerts(rows):
         lines.append("")
     headline = next(ALERT_ACTIONS.get(a, "Repeated order errors") for a in found
                     if a != "self_start")
-    with open(ALERT_FILE, "w") as f:
+    with open(ALERT_FILE, "a") as f:          # append: fee alerts come after the log alerts
         f.write(headline + "\n" + "\n".join(lines) + "\n")
 
 
@@ -132,6 +171,12 @@ def main():
             for row in csv.DictReader(f):
                 if row.get("action") == "buy_no":
                     bot_tickers.add(row["ticker"])
+    stop, n_judged, judged_profit = stop_rule()
+    print(f"Stop rule: {n_judged} bets since {JUDGE_FROM}, profit ${judged_profit:+.2f}, pause = {stop}")
+    stop_new = stop and not os.path.exists(PAUSE)
+    if stop_new:
+        open(PAUSE, "w").write("stop rule")
+    before = settled_count()
     payload = {"state": state, "paused": os.path.exists(PAUSE), "dry_run": dry,
                "blocked": blocked, "type_stats": type_stats, "bot_tickers": sorted(bot_tickers),
                "keepalive": keepalive_ok()}
@@ -148,6 +193,9 @@ def main():
     if not payload["keepalive"] and not already:          # email once a month, not every sync
         out["log_rows"].append(f"{time.strftime('%Y-%m-%dT%H:%M:%S')},RENDER_HOURS,,,,,,"
                                f"sleeping between syncs to stay under {FREE_HOURS:g} free hours")
+    if stop_new:
+        out["log_rows"].append(f"{time.strftime('%Y-%m-%dT%H:%M:%S')},EDGE_STOP,,,,,,"
+                               f"{n_judged} bets, ${judged_profit:+.2f}")
     write_alerts(out["log_rows"])
     for row in out["log_rows"]:
         print(row)
@@ -172,6 +220,10 @@ def main():
         import kalshi_bot as kb
         added = kb.merge_settlements(os.path.join(DATA, "settlements.csv"), out["settlements"])
         print(f"Saved {added} newly settled bets.")
+        fees = new_fees(before)
+        if fees:
+            write_alerts([f"{time.strftime('%Y-%m-%dT%H:%M:%S')},FEES,{r['ticker']},,,,,fee {r.get('fee_c')}c"
+                          for r in fees])
     import kalshi_bot as kb2
     kb2.append_rows(os.path.join(DATA, "fill_quality.csv"), kb2.FILL_FIELDS, out.get("fill_rows") or [])
     kb2.append_rows(os.path.join(DATA, "clv.csv"), kb2.CLV_FIELDS, out.get("clv_rows") or [])

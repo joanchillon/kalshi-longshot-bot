@@ -139,6 +139,45 @@ def clv_line(rows):
     return f"**Sports vs closing line:** {avg:+.1f} pts on average over {len(vals)} bets ({verdict})"
 
 
+# What the real trade tape backtest said each type should earn per $1 bet (Dec 2026)
+EXPECTED = {"weather": (95.9, 0.6), "politics": (94.5, 7.1), "elections": (91.7, 5.1),
+            "culture": (94.1, 1.9), "financial": (91.2, 6.3)}
+JUDGE_FROM = "2026-12-01T16:00"          # when the current rules went live
+
+
+def expected_table(rows):
+    """Real results per type since the current rules went live, next to the backtest."""
+    import json
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import rules
+    try:
+        cats = json.load(open(os.path.join(DATA, "state.json"))).get("series_cat", {})
+    except (OSError, ValueError):
+        cats = {}
+    by = defaultdict(list)
+    for r in rows:
+        if (r.get("settled_time") or "") < JUDGE_FROM:
+            continue
+        s = r["ticker"].split("-")[0]
+        by[rules.classify(s, (cats.get(s) or {}).get("c", ""))].append(r)
+    if not by:
+        return []
+    out = ["", "**Real vs backtest, since the current rules went live**", "",
+           "| type | bets | won | expected won | profit | expected profit |", "|---|---|---|---|---|---|"]
+    for t, rs in sorted(by.items(), key=lambda kv: -len(kv[1])):
+        won = sum(r["outcome"] == "win" for r in rs) / len(rs) * 100
+        cost = sum(int(r["cost_c"]) for r in rs)
+        prof = sum(int(r["profit_c"]) for r in rs) / cost * 100 if cost else 0
+        ew, ep = EXPECTED.get(t, (None, None))
+        out.append(f"| {t} | {len(rs)} | {won:.1f}% | {f'{ew:.1f}%' if ew else 'n/a'} | {prof:+.1f}% | "
+                   f"{f'{ep:+.1f}%' if ep is not None else 'n/a'} |")
+    n = sum(len(v) for v in by.values())
+    out.append("")
+    out.append(f"Under 100 bets per type this is mostly luck. Stop rule: at 300 bets ({n} so far), "
+               "if overall profit is below zero the bot pauses itself and emails you.")
+    return out
+
+
 def main():
     rows = []
     if os.path.exists(SETTLE):
@@ -188,6 +227,7 @@ def main():
                  clv_line(recent(read_csv("clv.csv"), "game_start", cutoff))):
         if line:
             body.append(line)
+    body += expected_table(rows)
     owner = os.environ.get("REPORT_MENTION", "")
     if owner:
         body.append(f"\n@{owner}")
