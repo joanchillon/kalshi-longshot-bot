@@ -576,6 +576,22 @@ def bracket_prob(m, mean, sigma):
 #  * humid range markets ~+0.4%
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 DRY_CITIES = ("LV", "PHX", "DEN", "LAX", "SFO", "SAN")
+# cities that usually share a weather system on the same day
+WEATHER_REGION = {
+    "NY": "northeast", "NYC": "northeast", "BOS": "northeast", "PHIL": "northeast", "DC": "northeast",
+    "EWR": "northeast", "TTN": "northeast",
+    "ATL": "southeast", "MIA": "southeast",
+    "NOLA": "gulf", "HOU": "gulf",
+    "AUS": "plains", "DAL": "plains", "SATX": "plains", "OKC": "plains",
+    "CHI": "midwest", "MIN": "midwest",
+    "DEN": "mountain", "LV": "desert", "PHX": "desert",
+    "LAX": "california", "SFO": "california", "SAN": "california", "SEA": "northwest",
+}
+
+
+def weather_region(series):
+    c = city_of(series)
+    return WEATHER_REGION.get(c, c) if c else None
 HOT_TAIL_F = 1.0            # YES values all more than 1F above normal = hot side
 
 

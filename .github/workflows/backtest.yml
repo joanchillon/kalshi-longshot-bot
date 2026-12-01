@@ -9,6 +9,9 @@ on:
       all:
         description: "1 = test every category, even ones the bot skips"
         default: "0"
+      long:
+        description: "1 = let event categories bet up to 60 days before the end"
+        default: "0"
 
 permissions:
   contents: write
@@ -40,7 +43,7 @@ jobs:
           DAYS: ${{ github.event.inputs.days || '180' }}
         run: |
           mkdir -p /tmp/btdata data
-          export BT_ALL=${{ github.event.inputs.all || '0' }} BT_MAX_MINUTES=85 BT_FROM=$DAYS BT_TO=0 BT_PART=$PART BT_PARTS=8 BT_DAYS=$DAYS
+          export BT_ALL=${{ github.event.inputs.all || '0' }} BT_LONG=${{ github.event.inputs.long || '0' }} BT_MAX_MINUTES=85 BT_FROM=$DAYS BT_TO=0 BT_PART=$PART BT_PARTS=8 BT_DAYS=$DAYS
           python backtest.py
       - name: Save price history for next time
         if: always()
@@ -73,6 +76,7 @@ jobs:
           BOT_DATA_DIR: /tmp/btdata
           BT_DAYS: ${{ github.event.inputs.days || '180' }}
           BT_ALL: ${{ github.event.inputs.all || '0' }}
+          BT_LONG: ${{ github.event.inputs.long || '0' }}
         run: mkdir -p /tmp/btdata && python backtest.py combine /tmp/parts
       - name: Save results
         run: |

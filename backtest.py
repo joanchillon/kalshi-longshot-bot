@@ -29,6 +29,9 @@ STARTED = time.time()
 ALL = os.environ.get("BT_ALL") == "1"
 PER_CAT = int(os.environ.get("BT_PER_CAT", "2500"))
 DEFAULT_RULE = {"yes": (6, 20), "cutoff_h": 4, "max_days": 7}
+# BT_LONG=1: let event categories (elections, culture, tech, politics, other) bet up to 60 days out
+LONG = os.environ.get("BT_LONG") == "1"
+LONG_TYPES = ("elections", "culture", "tech", "politics", "mentions", "other", "skip", "econ_release")
 MAX_MARKETS = int(os.environ.get("BT_MAX_MARKETS", "200000"))
 MAX_SPORTS = int(os.environ.get("BT_MAX_SPORTS", "100000"))
 THREADS = int(os.environ.get("BT_THREADS", "12"))
@@ -540,7 +543,9 @@ def main():
         cat, fee_type = series_info(series)
         mtype = rules.classify(series, cat)
         if ALL and rules.TYPES.get(mtype) is None:
-            rules.TYPES[mtype] = DEFAULT_RULE      # test what the live bot skips
+            rules.TYPES[mtype] = dict(DEFAULT_RULE)    # test what the live bot skips
+        if LONG and mtype in LONG_TYPES and rules.TYPES.get(mtype):
+            rules.TYPES[mtype] = dict(rules.TYPES[mtype], max_days=60)
         rule = rules.TYPES.get(mtype)
         if rule is None:
             stats["type_" + mtype] = stats.get("type_" + mtype, 0) + 1
@@ -653,7 +658,7 @@ def combine(paths, title=None):
         seen_events.update({b["event"], key})
         kept.append(b)
     live = [b for b in kept if live_rule(b)]
-    suffix = "_all" if ALL else ""
+    suffix = ("_all" if ALL else "") + ("_long" if LONG else "")
     with open(os.path.join(OUT, f"backtest_bets{suffix}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS + ["live"])
         w.writeheader()

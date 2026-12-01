@@ -59,6 +59,7 @@ CASH_RESERVE = 0.10                # always keep 10% uninvested
 MAX_NEW_ORDERS_PER_RUN = 5
 MAX_PER_SERIES = 2
 MAX_PER_CITY = 2          # weather misses cluster by city and day: highs and lows share a station
+MAX_PER_WEATHER_SYSTEM = 3   # one storm can settle many nearby cities together: treat a region-day as one bet
 MAX_PER_CATEGORY = 6               # about 40% of a full book of ~15 bets
 DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
 DAILY_LOSS_LIMIT = 0.15            # no new bets for the rest of the day after losing 15% today
@@ -705,6 +706,7 @@ def run_once(k):
     held_events = set()
     series_count = {}
     city_count = {}
+    region_count = {}
     for t in held_tickers:
         held_events.add(t.rsplit("-", 1)[0])
         held_events.add(game_key(t))
@@ -712,6 +714,8 @@ def run_once(k):
         city = edges.city_of(series_of(t))
         if city:
             city_count[city] = city_count.get(city, 0) + 1
+            rk = (edges.weather_region(series_of(t)), ticker_date(t))
+            region_count[rk] = region_count.get(rk, 0) + 1
 
     def cat_of(ticker):
         hit = st.get("series_cat", {}).get(series_of(ticker))
@@ -747,6 +751,9 @@ def run_once(k):
         city = edges.city_of(c["series"])
         if city and city_count.get(city, 0) >= MAX_PER_CITY:
             continue                             # same weather station already carries 2 bets
+        rk = (edges.weather_region(c["series"]), ticker_date(c["ticker"])) if city else None
+        if rk and region_count.get(rk, 0) >= MAX_PER_WEATHER_SYSTEM:
+            continue                             # same region, same day: one weather system
         cat = cat_of(c["ticker"])
         if cat_count.get(cat, 0) >= MAX_PER_CATEGORY:
             continue                     # too much riding on one category
@@ -807,6 +814,7 @@ def run_once(k):
         series_count[c["series"]] = series_count.get(c["series"], 0) + 1
         if city:
             city_count[city] = city_count.get(city, 0) + 1
+            region_count[rk] = region_count.get(rk, 0) + 1
         cat_count[cat] = cat_count.get(cat, 0) + 1
         placed += 1
 
