@@ -151,6 +151,60 @@ def stock_model_prob(m, series, when, hours_left):
 
 
 # ---- replay one market
+def window(m, mtype):
+    close = kb.parse_ts(m["close_time"])
+    ends = [close]
+    for key in ("expected_expiration_time", "expiration_time"):
+        if m.get(key):
+            try:
+                ends.append(kb.parse_ts(m[key]))
+            except ValueError:
+                pass
+    rule = rules.TYPES[mtype]
+    start = max(kb.parse_ts(m.get("open_time") or m["close_time"]),
+                close - dt.timedelta(days=rule["max_days"] + 1))
+    return start, min(ends)
+
+
+BATCH = {}          # ticker -> candles, filled by fetch_batch
+
+
+def fetch_batch(group):
+    """One call for up to 100 markets (Kalshi's batch candlestick endpoint)."""
+    if not group:
+        return
+    wins = [window(m, t) for m, t, _ in group]
+    params = {"market_tickers": ",".join(m["ticker"] for m, _, _ in group),
+              "start_ts": int(min(w[0] for w in wins).timestamp()),
+              "end_ts": int(max(w[1] for w in wins).timestamp()), "period_interval": 60}
+    try:
+        d = get("/markets/candlesticks", params)
+    except RuntimeError as e:
+        print("batch failed:", str(e)[:120], flush=True)
+        return
+    for row in d.get("markets", []) or []:
+        tk = row.get("market_ticker") or row.get("ticker")
+        if tk:
+            BATCH[tk] = row.get("candlesticks") or []
+
+
+def batches(todo):
+    """Groups of markets whose windows overlap, under 100 markets and 9,000 candles."""
+    todo = sorted(todo, key=lambda x: x[0]["close_time"])
+    group, lo, hi = [], None, None
+    for x in todo:
+        a, b = window(x[0], x[1])
+        nlo, nhi = min(lo or a, a), max(hi or b, b)
+        hours = (nhi - nlo).total_seconds() / 3600 + 1
+        if group and (len(group) >= 100 or hours * (len(group) + 1) > 9000):
+            yield group
+            group, nlo, nhi = [], a, b
+        group.append(x)
+        lo, hi = nlo, nhi
+    if group:
+        yield group
+
+
 def replay(m, mtype, series, fee_rate):
     close = kb.parse_ts(m["close_time"])
     ends = [close]
@@ -164,8 +218,14 @@ def replay(m, mtype, series, fee_rate):
     rule = rules.TYPES[mtype]
     start = max(kb.parse_ts(m.get("open_time") or m["close_time"]), close - dt.timedelta(days=rule["max_days"] + 1))
     params = {"start_ts": int(start.timestamp()), "end_ts": int(end.timestamp()), "period_interval": 60}
+    if m["ticker"] in BATCH:
+        candles = [c for c in BATCH.pop(m["ticker"])
+                   if params["start_ts"] < int(c["end_period_ts"]) <= params["end_ts"] + 3600]
+    else:
+        candles = None
     try:
-        candles = get(f"/series/{series}/markets/{m['ticker']}/candlesticks", params).get("candlesticks", [])
+        if candles is None:
+            candles = get(f"/series/{series}/markets/{m['ticker']}/candlesticks", params).get("candlesticks", [])
     except RuntimeError:
         try:
             candles = get(f"/historical/markets/{m['ticker']}/candlesticks", params).get("candlesticks", [])
@@ -329,6 +389,13 @@ def main():
     todo = (rest + sports)[:MAX_MARKETS]
     stats["replayed"] = len(todo)
     print("replaying", len(todo), "markets", flush=True)
+
+    groups = list(batches(todo))
+    print("fetching", len(groups), "batches", flush=True)
+    with ThreadPoolExecutor(THREADS) as pool:
+        list(pool.map(fetch_batch, groups))
+    stats["batched"] = len(BATCH)
+    print("batched", len(BATCH), "of", len(todo), flush=True)
 
     def work(x):
         try:
