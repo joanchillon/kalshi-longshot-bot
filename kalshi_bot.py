@@ -358,8 +358,8 @@ def account_snapshot(k):
     cash = int(bal.get("balance", 0))
     positions = [p for p in k.paged("/portfolio/positions", "market_positions",
                                     {"limit": 200})
-                 if int(p.get("position", 0) or 0) != 0]
-    exposure = sum(int(p.get("market_exposure", 0) or 0) for p in positions)
+                 if num(p, "position") != 0]       # Kalshi may send position_fp (fractional) only
+    exposure = sum(abs(money_c(p, "market_exposure")) for p in positions)
     equity = int(bal.get("portfolio_value", 0) or 0) + cash if "portfolio_value" in bal \
         else cash + exposure
     resting = list(k.paged("/portfolio/orders", "orders",
