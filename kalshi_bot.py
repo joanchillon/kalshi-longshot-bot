@@ -600,8 +600,12 @@ def find_candidates(k, st=None, blocked=frozenset()):
         stats["passed"] += 1
         clv_info = st.pop("last_sports_match", None) if reason == "sports_ok" else None
         days = max((parse_ts(m["close_time"]) - t0).total_seconds() / 86400, 0.5)
-        # prefer: decent return, money back soon, liquid market
-        score = (net / days) * math.log10(vol + 10)
+        # rank by expected profit per dollar per day held (real fill backtest edge for this
+        # kind of bet, divided by how long the money is locked), so when cash or the
+        # 10-orders-a-run limit is tight the fastest, best paying bets go first.
+        # The old score (payout / days) favoured pricier longshots, which lose more often.
+        held_days = max(hours_left / 24 + (0.5 if mtype_now == "weather" else 0.125), 0.25)
+        score = edges.expected_edge(mtype_now, yes_mid) / held_days + math.log10(vol + 10) * 1e-6
         out.append({"ticker": t, "event": m.get("event_ticker", t),
                     "shard": int(m.get("exchange_index", 0) or 0),
                     "game": game_key(t, m.get("event_ticker")),
@@ -797,6 +801,29 @@ def stop_loss(k):
     return sold
 
 
+def make_room(k, st, resting, cand, need_c):
+    """Cash is short for a better bet: cancel our unfilled resting orders that rank
+    lower (expected profit per dollar per day) until enough is free. Returns cents freed."""
+    scores = st.get("order_score", {})
+    worse = sorted((o for o in resting
+                    if o.get("ticker") in scores and scores[o["ticker"]] < cand["score"] * 0.8),
+                   key=lambda o: scores[o["ticker"]])
+    freed = 0
+    for o in worse:
+        if freed >= need_c:
+            break
+        try:
+            k.req("DELETE", f"/portfolio/events/orders/{o['order_id']}", params={"market_ticker": o["ticker"]})
+        except Exception:
+            continue
+        cost = int(num(o, "remaining_count") * (cents(o, "no_price") or 0))
+        freed += cost
+        resting.remove(o)
+        log(["cancel", o["ticker"], cents(o, "no_price"), "", "", "",
+             f"made room for a better bet ({cand['ticker']})"])
+    return freed
+
+
 def run_once(k):
     st = load_state()
     if os.path.exists(PAUSE_FLAG):
@@ -920,6 +947,8 @@ def run_once(k):
         bet_budget = int(frac * equity)            # bigger where the edge is proven
         count = max(1, min(bet_budget, spendable) // c["price"])   # shrink to fit the room left
         cost = count * c["price"] + fee_cents(count, c["price"], c.get("fee_rate"))
+        if cost > spendable and not DRY_RUN:
+            spendable += make_room(k, st, resting, c, cost - spendable)
         if cost > max(bet_budget * 1.5, equity * 0.03) or cost > spendable:   # 1 contract ok on small balances
             continue
         if shard_cash.get(c["shard"], 0) < cost:
@@ -944,6 +973,9 @@ def run_once(k):
                         c["clv"], yes_c=100 - c["price"])
                 pm = st.setdefault("placed_mid", {})
                 pm[c["ticker"]] = c.get("yes_mid")     # what YES cost when we posted, for the guard
+                st.setdefault("order_score", {})[c["ticker"]] = c["score"]
+                for old in list(st["order_score"])[:-300]:
+                    st["order_score"].pop(old, None)
                 if len(pm) > 300:
                     for old in list(pm)[:-300]:
                         pm.pop(old, None)

@@ -158,6 +158,17 @@ def type_stats(settlements_path, series_cat=None):
     return out
 
 
+# Expected profit per $1 bet on real fills (Dec 2026 trade tape backtest), used to rank
+# candidates by profit per dollar per day
+EXPECTED_EDGE = {"politics": 0.07, "elections": 0.10}
+
+
+def expected_edge(mtype, yes_mid):
+    if mtype == "weather":
+        return 0.005 if (yes_mid or 0) < 5 else 0.015      # 2-5c: +0.5%, 7-8.5c: +1.5%
+    return EXPECTED_EDGE.get(mtype, 0.005)
+
+
 # share of balance per bet for types with a bigger proven edge (set from the walk forward
 # study); every other type uses the flat SIZE_MIN..SIZE_MAX rule below
 TYPE_SIZE = {}   # full year walk forward: flat 2% ended higher on the unseen half than 3%, 4% or 5%

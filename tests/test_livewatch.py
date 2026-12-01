@@ -47,3 +47,17 @@ g._on_message(None, json.dumps({"type": "ticker", "msg": {"market_ticker": "KXZ-
                                 "yes_bid_dollars": "0.50", "yes_ask_dollars": "0.60"}}))
 assert len(deleted) == 1
 print("All live guard checks passed.")
+
+# --- make_room: cancel weaker unfilled orders when cash is short for a better bet
+kb.log = lambda row: logged.append(row)
+deleted.clear()
+st = {"order_score": {"KXW-1": 0.002, "KXW-2": 0.01, "KXP-1": 0.05}}
+resting = [{"ticker": "KXW-1", "order_id": "a", "remaining_count": 5, "no_price": 96},
+           {"ticker": "KXW-2", "order_id": "b", "remaining_count": 5, "no_price": 95},
+           {"ticker": "KXP-1", "order_id": "c", "remaining_count": 3, "no_price": 88}]
+freed = kb.make_room(FakeClient(), st, resting, {"ticker": "KXE-9", "score": 0.04}, 300)
+assert freed == 480 and deleted == ["/portfolio/events/orders/a"], (freed, deleted)   # weakest first, stop when enough
+assert [o["ticker"] for o in resting] == ["KXW-2", "KXP-1"]
+freed = kb.make_room(FakeClient(), st, resting, {"ticker": "KXE-9", "score": 0.04}, 10_000)
+assert "KXP-1" in [o["ticker"] for o in resting]        # never cancels a bet that ranks close to or above it
+print("All live guard checks passed.")
