@@ -998,6 +998,34 @@ def poly_check(m, yes_mid, state, search=None):
 
 
 # ---------------------------------------------------------------- entry point
+NASDAQ_EARNINGS = "https://api.nasdaq.com/api/calendar/earnings"
+
+
+def reports_today(series, state, today=None, get=None):
+    """True/False: does this company report earnings today (or reported last night after
+    the close)? None if the calendar can't be read. Cached per day."""
+    today = today or dt.datetime.now(dt.timezone.utc).astimezone(
+        __import__("zoneinfo").ZoneInfo("America/New_York")).date()
+    sym = series[2:] if series.startswith("KX") else series
+    cache = state.setdefault("earnings_cal", {})
+    get = get or (lambda d: requests.get(NASDAQ_EARNINGS, params={"date": d}, timeout=20,
+                                         headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}).json())
+    days = {}
+    for d in (today, today - dt.timedelta(days=1)):
+        key = d.isoformat()
+        if key not in cache:
+            try:
+                rows = (get(key).get("data") or {}).get("rows") or []
+            except Exception:
+                return None
+            cache[key] = {r.get("symbol", ""): r.get("time", "") for r in rows}
+            for old in sorted(cache)[:-6]:
+                cache.pop(old, None)
+        days[d] = cache[key]
+    t, t_prev = days[today].get(sym), days[today - dt.timedelta(days=1)].get(sym)
+    return (t is not None and "after" not in t) or (t_prev is not None and "after" in t_prev)
+
+
 def single_stock(series):
     import subcats
     return subcats.label(series, "financial")[1].startswith("Single stocks")
@@ -1104,6 +1132,12 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
         # real trade tape: indexes -3.5%, currencies -2.3%, yields -5.8% once fills are real;
         # single stocks +6.3% in both halves
         return False, "financial_not_single_stock"
+    if mtype == "financial":
+        # these company markets (daily users, store counts, sales) settle on the earnings report.
+        # Full year real fills: on the report day 11 bets, 0 lost, +17.5%; other days -16.9%
+        reports = reports_today(series, state)
+        if not reports:
+            return False, "stock_not_earnings_day" if reports is False else "stock_earnings_unknown"
     if mtype == "financial" and subcats_group(series) == "Stocks" and ticker_date and today \
             and (ticker_date - today).days >= 1:
         # stocks overnight can gap on news: 1 day ahead -5.2% (both halves), same day +2.6%

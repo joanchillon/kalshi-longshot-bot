@@ -228,3 +228,16 @@ print("All edge checks passed.")
 assert edges.check({"ticker": "KXTRUTHSOCIAL-30DEC-X", "title": "x"}, 10, None, today, {}, set(),
                    fetch_category=lambda s: "Politics")[1] == "insider_risk"
 print("All edge checks passed.")
+
+# --- company (single stock) markets only on their earnings day
+import datetime as _dt  # noqa: E402
+_d = _dt.date(2026, 11, 5)
+_cal = {"2026-11-05": {"data": {"rows": [{"symbol": "MNST", "time": "time-not-supplied"}]}},
+        "2026-11-04": {"data": {"rows": [{"symbol": "HOOD", "time": "time-after-hours"},
+                                         {"symbol": "SBUX", "time": "time-pre-market"}]}}}
+_st = {}
+assert edges.reports_today("KXMNST", _st, _d, get=lambda d: _cal[d]) is True     # reports today
+assert edges.reports_today("KXHOOD", _st, _d, get=lambda d: _cal[d]) is True     # reported last night
+assert edges.reports_today("KXSBUX", _st, _d, get=lambda d: _cal[d]) is False    # reported yesterday morning
+assert edges.reports_today("KXAMZN", {}, _d, get=lambda d: (_ for _ in ()).throw(OSError())) is None
+print("All edge checks passed.")
