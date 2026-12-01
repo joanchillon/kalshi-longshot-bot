@@ -18,6 +18,10 @@ import kalshi_bot as kb
 import rules
 
 
+if os.environ.get("KALSHI_BASE"):
+    kb.BASE = os.environ["KALSHI_BASE"]      # e.g. https://external-api.kalshi.com
+
+
 class PublicKalshi:
     """Read only: public market data needs no key."""
 
@@ -26,7 +30,7 @@ class PublicKalshi:
 
     def req(self, method, path, params=None, body=None):
         assert method == "GET", "self check never writes"
-        for attempt in range(4):
+        for attempt in range(7):
             r = self.s.get(kb.BASE + kb.API + path, params=params, timeout=20)
             if r.status_code == 429 or r.status_code >= 500:
                 import time
