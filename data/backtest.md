@@ -1,4 +1,4 @@
-# Backtest, last 30 days (run 2026-12-01 00:25 UTC)
+# Backtest, last 30 days (run 2026-12-01 01:04 UTC)
 
 Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather, sports, gas show the plain longshot rule; the live bot adds forecast, sharp odds and model checks on top.
 
@@ -7,14 +7,13 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
 
 | type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
-| crypto | 24 | 92% | 88c | +3.7% | +0.9% |
+| crypto | 25 | 92% | 88c | +4.1% | +1.2% |
 | financial | 3 | 100% | 86c | +15.8% | +12.4% |
-| other | 13 | 85% | 89c | -4.8% | -7.3% |
 | published | 3 | 100% | 81c | +23.5% | +19.0% |
 | published_wk | 3 | 100% | 87c | +14.9% | +11.5% |
-| sports | 114 | 82% | 88c | -7.4% | -9.9% |
-| weather | 56 | 84% | 90c | -6.3% | -8.7% |
-| ALL | 216 | 84% | 88c | -4.7% | -7.2% |
+| sports | 2 | 100% | 91c | +9.9% | +7.5% |
+| weather | 39 | 87% | 92c | -5.6% | -7.8% |
+| ALL | 75 | 91% | 90c | +0.7% | -1.9% |
 
 ### Crypto with the Deribit model (what the bot does now)
 
@@ -44,16 +43,17 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
 
 ```
 {
- "low_volume": 165620,
- "settled_markets": 32891,
- "too_short_lived": 6492,
- "type_skip": 3688,
- "maker_fee_series": 2973,
- "type_econ_release": 3,
- "sports_sampled_out": 11894,
- "replayed": 7841,
- "never_qualified": 7131,
- "bet": 699,
- "no_history": 11
+ "low_volume": 165958,
+ "settled_markets": 32540,
+ "too_short_lived": 6491,
+ "sports_no_odds_check": 17716,
+ "type_skip": 3725,
+ "type_econ_release": 8,
+ "type_other": 257,
+ "maker_fee_series": 2809,
+ "replayed": 1534,
+ "never_qualified": 1297,
+ "bet": 236,
+ "no_history": 1
 }
 ```
