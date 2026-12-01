@@ -790,13 +790,7 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
     if not ok:
         return False, why
     # price models: the bet goes ahead only if the model also says YES is overpriced
-    if mtype == "crypto" and models.crypto_currency(series):
-        p = models.crypto_prob(m, series, hours_left, state, get=check.http_get)
-        if p is None:
-            return False, "crypto_no_model"
-        if p * 100 <= yes_mid - CRYPTO_MARGIN_C:
-            return True, "crypto_model_ok"
-        return False, "crypto_model_veto"
+    # (the Deribit crypto model was dropped: over a year the 251 bets it blocked won +3.4%)
     if models.stock_symbols(series):
         p = models.stock_prob(m, series, hours_left, state, get=check.http_get)
         if p is not None:

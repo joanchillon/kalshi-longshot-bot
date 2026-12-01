@@ -74,6 +74,9 @@ jobs:
         run: |
           git config user.name "kalshi-bot"
           git config user.email "kalshi-bot@users.noreply.github.com"
+          mkdir -p /tmp/res && cp data/backtest.md data/backtest_bets.csv /tmp/res/
+          git fetch -q origin main && git reset -q --hard origin/main   # bot commits land meanwhile
+          cp /tmp/res/* data/
           git add data/backtest.md data/backtest_bets.csv
           git commit -m "Backtest results" || exit 0
-          git pull --rebase -q && git push -q
+          git push -q

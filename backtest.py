@@ -576,10 +576,8 @@ FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "
 
 def live_rule(b):
     """Would today's live bot have taken it, as far as history can tell?"""
-    if b["type"] in ("crypto", "financial") and b["model"] == "veto":
-        return False
-    if b["type"] == "crypto" and b["model"] == "none":
-        return False                      # BTC/ETH with no model data: live bot skips
+    if b["type"] == "financial" and b["model"] == "veto":
+        return False                      # stock model still gates; crypto model was dropped
     return True
 
 
