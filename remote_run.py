@@ -250,6 +250,10 @@ def main():
             _csv.writer(f).writerows(rows)
     except Exception as e:
         print("bets sheet:", e)
+    try:                                   # charts and headline numbers for the Info tab
+        subprocess.run([sys.executable, os.path.join(os.path.dirname(DATA), "info_data.py")], check=True)
+    except Exception as e:
+        print("info data:", e)
     kb2.append_rows(os.path.join(DATA, "clv.csv"), kb2.CLV_FIELDS, out.get("clv_rows") or [])
     if out["scan"]:
         with open(os.path.join(DATA, "last_scan.json"), "w") as f:
