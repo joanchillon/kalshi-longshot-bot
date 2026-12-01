@@ -380,7 +380,7 @@ def cancel_stale(k, resting):
     return keep
 
 
-WEATHER_MAX_VOLUME_24H = 10000
+WEATHER_MAX_VOLUME_24H = 2000   # busy weather markets lose: 2000+ contracts a day -2.7% (both halves); sweep best at 2000
 WEATHER_PREFIXES = rules.WEATHER_PREFIXES
 GUARD_MOVE_C = 2        # pull a resting order once YES has risen this much since we posted it
 ROSE_SINCE_OPEN_C = 3   # skip markets whose YES is more than this above its first hour's price
