@@ -23,16 +23,17 @@ assert edges.insider_risk({"ticker": "KXTRUMPMENTION-30DEC01-X", "title": ""})
 assert edges.insider_risk({"ticker": "KXFOO-1", "title": "Will the CEO announce a merger?"})
 assert not edges.insider_risk({"ticker": "KXNFLGAME-30DEC01KCLAR-KC", "title": "Kansas City wins"})
 
-# --- auto block
+# --- auto block (thresholds shrunk so a small file can trigger it)
+edges.AUTO_BLOCK_MIN_BETS = edges.AUTO_BLOCK_MIN_GROUP_BETS = 5
 tmp = tempfile.mkdtemp()
 path = os.path.join(tmp, "s.csv")
 with open(path, "w", newline="") as f:
     w = csv.writer(f)
-    w.writerow(["ticker", "profit_c"])
+    w.writerow(["ticker", "profit_c", "cost_c"])
     for i in range(5):
-        w.writerow([f"KXBAD-{i}", "-50" if i < 2 else "10"])     # 5 bets, -70 net
+        w.writerow([f"KXBAD-{i}", "-50" if i < 2 else "10", "100"])     # 5 bets, -70 net
     for i in range(4):
-        w.writerow([f"KXFEW-{i}", "-300"])                       # too few to judge
+        w.writerow([f"KXFEW-{i}", "-300", "300"])                       # too few to judge
 blocked = edges.blocked_series(path)
 assert blocked == {"KXBAD", "TYPE:other"}, blocked        # all 9 bets are type "other", net loss
 assert edges.check({"ticker": "KXBAD-9", "title": ""}, 10, None, today, {}, blocked)[1] == "auto_blocked"
@@ -126,7 +127,7 @@ assert edges.check(cup, 15, today + dt.timedelta(days=3), today, {}, set(),
                    fetch_category=lambda s: "Sports")[1] == "sports_unverifiable"
 # Kalshi says Politics -> insider filter
 assert edges.check({"ticker": "KXFOO-1", "title": "x"}, 10, None, today, {}, set(),
-                   fetch_category=lambda s: "Politics")[0] is False             # blocked (type or insider rule)
+                   fetch_category=lambda s: "Politics")[1] != "insider_risk"    # politics is traded now
 # category is cached: second call doesn't fetch
 st = {}
 calls = []
@@ -164,7 +165,7 @@ with open(path2, "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["ticker", "profit_c", "cost_c", "no_count"])
     for i in range(15):                      # 15 bets bought at NO 95 (YES 5): net loss
-        w.writerow([f"KXS{i}-1", "-100" if i < 2 else "10", "276", "3"])
+        w.writerow([f"KXS{i}-1", "-276" if i < 2 else "10", "276", "3"])
 b = edges.blocked_series(path2, {f"KXS{i}": {"c": "Economics"} for i in range(15)})
 assert "BAND:6-10" in b and "CAT:Economics" in b, b
 assert edges.check({"ticker": "KXZZ-1", "title": "x"}, 8, None, today, {}, b) == (False, "auto_blocked_price_band")
@@ -195,4 +196,18 @@ for f in (edges._devig_multiplicative, edges._devig_additive, edges._devig_power
     assert abs(sum(f(q)) - 1) < 1e-6, f
 
 rules.TYPES["other"] = _saved_other
+print("All edge checks passed.")
+
+# --- real thresholds: one early loss must not block a series or type
+edges.AUTO_BLOCK_MIN_BETS, edges.AUTO_BLOCK_MIN_GROUP_BETS = 100, 300
+p3 = os.path.join(tmp, "s3.csv")
+with open(p3, "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["ticker", "profit_c", "cost_c", "no_count"])
+    for i in range(20):
+        w.writerow([f"KXHIGHNY-{i}", "-470" if i == 0 else "30", "470", "5"])
+assert edges.blocked_series(p3) == set()
+# politics and elections are not "insider" markets any more
+assert edges.check({"ticker": "KXSENATE-30DEC-X", "title": "Will the Senate pass X?"}, 10, None, today, {}, set(),
+                   fetch_category=lambda s: "Politics")[1] != "insider_risk"
 print("All edge checks passed.")

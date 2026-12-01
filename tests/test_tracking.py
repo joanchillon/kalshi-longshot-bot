@@ -60,6 +60,7 @@ with open(sp, "w", newline="") as f:
     w.writerow(["ticker", "profit_c", "cost_c", "no_count"])
     for i in range(5):
         w.writerow([f"KXINX{i}-1", "-90", "270", "3"])
+edges.AUTO_BLOCK_MIN_BETS = edges.AUTO_BLOCK_MIN_GROUP_BETS = 5
 assert "TYPE:financial" in edges.blocked_series(sp, {f"KXINX{i}": {"c": "Financials"} for i in range(5)})
 
 # ---------------------------------------------------------------- fill quality

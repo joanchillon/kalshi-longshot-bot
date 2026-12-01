@@ -37,7 +37,11 @@ SHARP_BOOK = "pinnacle"         # sharpest line; used alone when available
 SPORTS_MIN_EDGE_C = 5           # Kalshi YES must be 5c above the books' (worst case) fair price
 PREGAME_CUTOFF_H = 2            # stop betting a game this long before kickoff (never live)
 WEATHER_MAX_DAYS_AHEAD = 2
-AUTO_BLOCK_MIN_BETS = 5         # need this many settled bets before judging a series or category
+# Auto block needs real evidence. Each loss costs about 10 wins, so with 5 bets a single
+# loss used to block a whole series, category or even every weather bet.
+AUTO_BLOCK_MIN_BETS = 100       # settled bets before judging a series
+AUTO_BLOCK_MIN_GROUP_BETS = 300 # ... a category, market type or price band
+AUTO_BLOCK_MAX_LOSS = -0.03     # and only if it lost more than 3% of the money staked
 
 UA = {"User-Agent": "kalshi-longshot-bot (personal project)"}
 
@@ -49,7 +53,10 @@ INSIDER_WORDS = [
     "FIRED", "ACQUIRE", "MERGER", "EARNINGS CALL", " CEO ", "VETO", "CABINET",
 ]
 INSIDER_SERIES_WORDS = ["MENTION", "TRUMP", "SAY", "ANNOUNCE", "ENDORSE", "POTUS"]
-INSIDER_CATEGORIES = {"politics", "mentions", "elections", "companies"}
+INSIDER_CATEGORIES = {"mentions", "companies"}
+# politics and elections are traded on purpose now (backtest: +8.8% and +5.5%), and their
+# titles are full of words like SENATE or CONGRESS, so the word check skips them
+INSIDER_EXEMPT_TYPES = ("politics", "elections")
 
 
 def insider_risk(m):
@@ -64,7 +71,6 @@ def insider_risk(m):
 
 # ---------------------------------------------------------------- 4. auto tuning
 PRICE_BANDS = [(6, 10), (11, 15), (16, 20)]  # YES price ranges, cents
-AUTO_BLOCK_MIN_BAND_BETS = 15
 
 
 def band_of(yes_c):
@@ -84,29 +90,25 @@ def blocked_series(settlements_path, series_cat=None):
     with open(settlements_path) as f:
         for r in csv.DictReader(f):
             profit = int(r["profit_c"])
+            cost = int(r.get("cost_c") or 0)
             s = r["ticker"].split("-")[0]
-            n, p = stats.get(s, (0, 0))
-            stats[s] = (n + 1, p + profit)
             cat = (series_cat.get(s) or {}).get("c")
-            if cat:
-                n, p = stats.get("CAT:" + cat, (0, 0))
-                stats["CAT:" + cat] = (n + 1, p + profit)
-            mtype = "TYPE:" + rules.classify(s, cat or "")
-            n, p = stats.get(mtype, (0, 0))
-            stats[mtype] = (n + 1, p + profit)
+            keys = [s, "TYPE:" + rules.classify(s, cat or "")] + (["CAT:" + cat] if cat else [])
             try:                               # entry YES price = 100 - NO price paid
                 no_count = float(r.get("no_count") or 0)
                 if no_count > 0:
                     band = band_of(100 - int(r["cost_c"]) / no_count)
                     if band:
-                        n, p = stats.get(band, (0, 0))
-                        stats[band] = (n + 1, p + profit)
+                        keys.append(band)
             except (ValueError, ZeroDivisionError):
                 pass
+            for key in keys:
+                n, p, c = stats.get(key, (0, 0, 0))
+                stats[key] = (n + 1, p + profit, c + cost)
     out = set()
-    for key, (n, p) in stats.items():
-        need = AUTO_BLOCK_MIN_BAND_BETS if key.startswith("BAND:") else AUTO_BLOCK_MIN_BETS
-        if n >= need and p < 0:
+    for key, (n, p, c) in stats.items():
+        need = AUTO_BLOCK_MIN_BETS if ":" not in key else AUTO_BLOCK_MIN_GROUP_BETS
+        if n >= need and c > 0 and p / c < AUTO_BLOCK_MAX_LOSS:
             out.add(key)
     return out
 
@@ -1083,7 +1085,7 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
             if p * 100 <= yes_mid - GAS_MARGIN_C:
                 return True, "gas_model_ok"
             return False, "gas_model_veto"
-    if insider_risk(m):
+    if mtype not in INSIDER_EXEMPT_TYPES and insider_risk(m):
         return False, "insider_risk"
     if category.lower() == "sports" and not is_weather(series):
         if ticker_date is not None and ticker_date <= today and not ODDS_API_KEY:
