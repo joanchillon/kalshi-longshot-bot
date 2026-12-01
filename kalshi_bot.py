@@ -811,6 +811,56 @@ def track_clv(st):
     return len(rows)
 
 
+ADD_ON_YES_C = 15        # weather bet going against us: YES bid first reaches this...
+ADD_ON_FRAC = 0.02       # ...buy NO once more with 2% of equity (backtest: the cheap NO after a spike won
+                         # 76% at ~75c, +8% to +12% per $1 on both halves last year, +6.5% the year before)
+TAKER_FEE_RATE = 0.07
+
+
+def add_on_spikes(k, st, positions, resting, cash, equity):
+    """Once per market, when YES on one of our weather NO bets climbs to ADD_ON_YES_C or more,
+    buy more NO at the current NO ask (immediate or cancel). Returns cents spent."""
+    mine = set(st.get("bot_tickers", []))
+    done = st.setdefault("added_on", [])
+    busy = {o["ticker"] for o in resting}
+    resting_cost = sum(int(num(o, "remaining_count") * (cents(o, "no_price") or 0)) for o in resting)
+    exposure = sum(abs(money_c(p, "market_exposure")) for p in positions)
+    room = min(cash - resting_cost - int(CASH_RESERVE * equity),
+               int(MAX_AT_RISK * equity) - exposure - resting_cost)
+    spent = 0
+    for p in positions:
+        t = p.get("ticker", "")
+        if num(p, "position") >= 0 or t not in mine or t in done or t in busy \
+                or not t.startswith(WEATHER_PREFIXES):
+            continue
+        m = k.req("GET", f"/markets/{t}").get("market", {})
+        yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
+        if not yb or not ya or yb < ADD_ON_YES_C or yb >= 99:
+            continue
+        price = 100 - yb                                  # NO ask
+        count = max(1, int(ADD_ON_FRAC * equity) // price)
+        cost = count * price + fee_cents(count, price, TAKER_FEE_RATE)
+        if cost > room - spent or cost > equity * 0.03:
+            continue
+        body = {"ticker": t, "side": "ask", "count": f"{count}.00", "price": f"{yb / 100:.4f}",
+                "time_in_force": "immediate_or_cancel",
+                "self_trade_prevention_type": "taker_at_cross", "client_order_id": str(uuid.uuid4())}
+        if DRY_RUN:
+            log(["would_add_no", t, price, count, f"{cost / 100:.2f}", "", f"YES at {yb}c"])
+        else:
+            try:
+                r = k.req("POST", "/portfolio/events/orders", body=body)
+                log(["add_no", t, price, count, f"{cost / 100:.2f}", "",
+                     f"YES at {yb}c, filled {r.get('fill_count', '?')}"])
+            except RuntimeError as e:
+                log(["error", t, price, count, "", "", "add on: " + str(e)[:150]])
+                continue
+        done.append(t)
+        del done[:-500]
+        spent += cost
+    return spent
+
+
 def stop_loss(k):
     """Sell NO bets the bot made once YES reaches STOP_LOSS_YES_C (the longshot
     is now the favourite). Never touches positions the bot did not open."""
@@ -951,6 +1001,13 @@ def run_once(k):
             log(["warn", "", "", "", "", "", f"fill tracking: {str(e)[:150]}"])
 
     resting = cancel_stale(k, resting)
+    if not day_stop:
+        try:
+            spent = add_on_spikes(k, st, positions, resting, cash, equity)
+            cash -= spent
+            save_state(st)
+        except Exception as e:
+            log(["warn", "", "", "", "", "", f"add on: {str(e)[:150]}"])
     if day_stop:
         print("Daily loss limit reached: no new bets today.")
         return
