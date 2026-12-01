@@ -155,7 +155,7 @@ def type_stats(settlements_path, series_cat=None):
 
 # share of balance per bet for types with a bigger proven edge (set from the walk forward
 # study); every other type uses the flat SIZE_MIN..SIZE_MAX rule below
-TYPE_SIZE = {}
+TYPE_SIZE = {"politics": 0.03, "elections": 0.03, "financial": 0.03}   # 3% beat 2%, 4%, 5% (120 day real fills)
 
 
 def bet_fraction(mtype, no_price_c, stats=None):
