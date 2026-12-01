@@ -632,6 +632,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
     with open(os.path.join(DATA_DIR, "last_scan.json"), "w") as f:
         json.dump(report, f, indent=2, default=str)
     print("Scan:", stats)
+    find_candidates.last_stats = stats
     return out
 
 
