@@ -66,7 +66,9 @@ DAILY_LOSS_LIMIT = 0.15            # no new bets for the rest of the day after l
 MAX_AT_RISK = 0.60                 # open bets plus resting orders: at most 60% of equity
 STALE_ORDER_HOURS = 10 / 60        # cancel anything older than one scan cycle
 ORDER_LIFETIME_MIN = 9             # unfilled orders vanish before the next scan (10 min)
-STOP_LOSS_YES_C = 50               # sell a NO bet once YES reaches this price
+# Stop-loss OFF: over 16,354 backtested bets, holding to the end made +1.49% per $1;
+# selling at YES 50c made +1.05%, at 30c +0.71%, at 15c -0.16%. Set a number to turn it back on.
+STOP_LOSS_YES_C = None
 MAX_RECENT_MOVE = 0.5              # skip if YES rose 50%+ since yesterday (news)
 MAKER_FEE_RATE = 0.0175            # assumed until the series' real fee type is known
 LOOP_MINUTES = 30
@@ -615,6 +617,8 @@ def track_clv(st):
 def stop_loss(k):
     """Sell NO bets the bot made once YES reaches STOP_LOSS_YES_C (the longshot
     is now the favourite). Never touches positions the bot did not open."""
+    if STOP_LOSS_YES_C is None:
+        return 0                          # hold every bet to settlement
     st = load_state()
     mine = set(st.get("bot_tickers", []))
     if not mine:
