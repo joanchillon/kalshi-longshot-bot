@@ -40,7 +40,7 @@ assert rules.allows("weather", 4) == (True, "ok")                        # but f
 assert rules.allows("weather", 6)[1] == "type_weather_price"             # weather is 2-4.5c only
 assert rules.allows("elections", 10, hours_left=1.5)[1] == "type_elections_too_close_to_end"
 assert rules.allows("elections", 10, hours_left=7, days_left=8)[1] == "type_elections_too_far_ahead"
-for dropped in ("crypto", "published", "published_wk", "tech", "culture", "financial"):
+for dropped in ("crypto", "published", "published_wk", "tech", "culture"):
     assert rules.allows(dropped, 10)[1] == f"type_{dropped}_skipped"   # lost on real fills
 assert rules.allows("other", 10)[1] == "type_other_skipped"     # lost in the backtest
 assert rules.allows("elections", 10, hours_left=10, days_left=4)[1] == "type_elections_too_far_ahead"
@@ -51,7 +51,7 @@ edges.check.poly_search = lambda q: {}
 assert edges.check({"ticker": "KXCPI-30DEC-T3", "title": "CPI"}, 10, None, today, {}, set())[1] == \
     "type_econ_release_skipped"
 assert edges.check({"ticker": "KXINX-30DEC05-B6000", "title": "S&P"}, 10, None, today, {}, set(),
-                   hours_left=1.0)[1] == "type_financial_skipped"
+                   hours_left=10)[1] == "financial_not_single_stock"
 assert edges.check({"ticker": "KXINX-30DEC05-B6000", "title": "S&P"}, 10, None, today, {},
                    {"TYPE:financial"}, hours_left=10)[1] == "auto_blocked_type_financial"
 tmp = tempfile.mkdtemp()

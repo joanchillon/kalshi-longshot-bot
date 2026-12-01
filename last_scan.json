@@ -1,23 +1,79 @@
 {
-  "time": "2026-12-01T00:17:32+00:00",
+  "time": "2026-12-01T18:42:53+00:00",
   "filters": {
-    "scanned": 2,
+    "scanned": 49852,
     "parlay": 0,
-    "no_quotes": 0,
-    "wide_spread": 0,
-    "not_longshot": 1,
-    "low_volume": 0,
+    "no_quotes": 12461,
+    "wide_spread": 18400,
+    "not_longshot": 10198,
+    "low_volume": 3903,
     "low_return": 0,
-    "already_happened": 0,
-    "passed": 0,
-    "news_release_ahead": 1
+    "already_happened": 4132,
+    "passed": 3,
+    "type_sports_skipped": 400,
+    "type_mentions_skipped": 4,
+    "type_politics_price": 10,
+    "maker_fee_series": 138,
+    "type_financial_skipped": 33,
+    "type_econ_release_skipped": 7,
+    "type_politics_too_close_to_end": 15,
+    "recent_move": 44,
+    "type_culture_skipped": 4,
+    "type_tech_skipped": 8,
+    "type_published_wk_skipped": 3,
+    "type_crypto_skipped": 47,
+    "type_weather_price": 20,
+    "type_skip_skipped": 11,
+    "weather_same_day_cutoff": 2,
+    "weather_heavy_trading": 3,
+    "weather_reading_in_play": 3,
+    "type_published_skipped": 3
   },
-  "top_candidates": [],
+  "top_candidates": [
+    {
+      "ticker": "KXRAIN-26DEC02-TPA",
+      "price": 97,
+      "net": 0.030927835051546393,
+      "days": 1.429955732824074,
+      "title": "Will it rain in Tampa on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXRAIN-26DEC02-DAL",
+      "price": 98,
+      "net": 0.02040816326530612,
+      "days": 1.4716223994907407,
+      "title": "Will it rain in Dallas on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXHIGHNY-26DEC02-B52.5",
+      "price": 95,
+      "net": 0.05263157894736842,
+      "days": 1.4716223994907407,
+      "title": "Will the maximum temperature be 52-53\u00b0 on Dec 2, 2026?"
+    }
+  ],
   "sample_market_fields": {
-    "close_time": "2026-12-02T06:17:32.807699+00:00",
-    "ticker": "KXINX-26DEC04H1600-B6000",
-    "volume_24h": 5000,
-    "yes_ask": 11,
-    "yes_bid": 9
+    "close_time": "2026-12-15T18:40:00Z",
+    "last_price_dollars": "0.0000",
+    "no_ask_dollars": "0.9900",
+    "no_bid_dollars": "0.0200",
+    "previous_price_dollars": "0.0000",
+    "previous_yes_ask_dollars": "0.0000",
+    "previous_yes_bid_dollars": "0.0000",
+    "price_level_structure": "linear_cent",
+    "price_ranges": [
+      {
+        "end": "1.0000",
+        "start": "0.0000",
+        "step": "0.0100"
+      }
+    ],
+    "ticker": "KXWTACHALLENGERSETWINNER-26DEC01TUBDOD-2-TUB",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "0.00",
+    "yes_ask_dollars": "0.9800",
+    "yes_ask_size_fp": "102.00",
+    "yes_bid_dollars": "0.0100",
+    "yes_bid_size_fp": "100.00"
   }
 }

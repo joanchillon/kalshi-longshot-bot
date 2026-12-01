@@ -28,7 +28,9 @@ TYPES = {
     "weather":      {"yes": (2, 4.5), "cutoff_h": 6, "max_days": 2},   # filled bets +0.6% (both halves)
     # Dec 2026 real trade tape test (120 days, only bets that would really have filled):
     # these lost money once fills were real, because informed YES buyers are the ones who fill us
-    "financial":    None,     # year test: better off (stocks were +6.3% on 34 bets in 120 days only)
+    # single stocks only (edges.py), same day only: full year real fills $100 -> $216 unseen
+    # half (without: $211), $641 over the year ($569). Small sample (about 18 bets a year).
+    "financial":    {"yes": (6, 20), "cutoff_h": 1, "max_days": 1},
     "published":    None,     # gas: filled bets -3.4% (both halves negative)
     "published_wk": None,     # too few bets, filled -1.5%
     "sports":       None,     # dropped: no edge in backtest or research (sportsbooks price games well)
