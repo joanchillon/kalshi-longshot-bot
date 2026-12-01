@@ -116,6 +116,18 @@ fake_fc = lambda url, params: {"daily": {"precipitation_sum": [0.3], "cloud_cove
 cond = edges.day_conditions("KXHIGHNY", dt.date(2026, 12, 3), {}, get=fake_fc)
 check("forecast conditions read", cond and cond["rain"] == 0.3 and cond["cloud"] == 85)
 
+# ---- being faster
+check("model update window", edges.in_news_window("weather", "KXHIGHNY", dt.datetime(2026, 12, 1, 15, 40, tzinfo=dt.timezone.utc)) is not None)
+check("quiet otherwise", edges.in_news_window("weather", "KXHIGHNY", dt.datetime(2026, 12, 1, 13, 0, tzinfo=dt.timezone.utc)) is None)
+check("YES pressure seen", edges.yes_pressure({"orderbook": {"yes": [[9, 300]], "no": [[90, 50]]}}))
+check("no pressure", not edges.yes_pressure({"orderbook": {"yes": [[9, 100]], "no": [[90, 500]]}}))
+_real = edges.high_so_far
+import zoneinfo
+today_lv = dt.datetime.now(dt.timezone.utc).astimezone(zoneinfo.ZoneInfo("America/Los_Angeles")).date()
+edges.high_so_far = lambda series, state, get=None: 75.0
+check("high already past bracket", edges.same_day_reading_check({"strike_type": "between", "floor_strike": 70, "cap_strike": 71}, "KXHIGHTLV", today_lv, {}) == "certain_no")
+edges.high_so_far = _real
+
 # ---- sizing
 check("weather at 92c sizes within the cap", edges.SIZE_MIN <= edges.bet_fraction("weather", 92) <= edges.SIZE_MAX)
 check("sports starts at the floor", abs(edges.bet_fraction("sports", 90) - edges.SIZE_MIN) < 1e-9)

@@ -427,13 +427,22 @@ def guard(k):
         yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
         if not yb or not ya:
             continue
+        why = None
         if (yb + ya) / 2 - float(placed[t]) >= GUARD_MOVE_C:
+            why = "guard: YES rising"
+        else:
+            mtype = edges.last_mtype(t, st)
+            why = edges.in_news_window(mtype, series_of(t))
+            if not why and mtype == "weather":
+                seen = edges.same_day_reading_check(m, series_of(t), ticker_date(t), edges.weather_check.state)
+                why = "guard: temperature heading in" if seen == "in_play" else None
+        if why:
             if DRY_RUN:
-                log(["would_cancel", t, cents(o, "no_price"), "", "", "", "guard: YES rising"])
+                log(["would_cancel", t, cents(o, "no_price"), "", "", "", why])
             else:
                 try:
                     k.req("DELETE", f"/portfolio/events/orders/{o['order_id']}", params={"market_ticker": t})
-                    log(["cancel", t, cents(o, "no_price"), "", "", "", "guard: YES rising"])
+                    log(["cancel", t, cents(o, "no_price"), "", "", "", why])
                     pulled += 1
                 except Exception:
                     pass
@@ -526,6 +535,18 @@ def find_candidates(k, st=None, blocked=frozenset()):
         first = opening_mid(k, m, st)
         if first is not None and yes_mid - first > ROSE_SINCE_OPEN_C:
             stats["rose_since_open"] = stats.get("rose_since_open", 0) + 1
+            continue
+        mtype_now = edges.last_mtype(t, st)
+        quiet = edges.in_news_window(mtype_now, series_of(t))
+        if quiet:
+            stats[quiet] = stats.get(quiet, 0) + 1      # new information landing: stand aside
+            continue
+        try:
+            book = k.req("GET", f"/markets/{t}/orderbook")
+        except Exception:
+            book = None
+        if book and edges.yes_pressure(book):
+            stats["yes_pressure"] = stats.get("yes_pressure", 0) + 1
             continue
         # now that the series' real fee type is known, redo the profit math with it
         rate = edges.maker_fee_rate(series_of(t), st)

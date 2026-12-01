@@ -818,6 +818,11 @@ def weather_check(m, series, yes_mid, ticker_date, today):
         return False, "weather_too_far"
     station = HIGH_SERIES.get(series)
     if ahead == 0:
+        seen = same_day_reading_check(m, series, ticker_date, weather_check.state)
+        if seen == "certain_no":
+            return True, "weather_reading_certain_no"   # today's high already passed every YES value
+        if seen == "in_play":
+            return False, "weather_reading_in_play"     # temperature heading into the YES range
         hour = _local_hour(station[2]) if station else None
         if hour is None or hour >= WEATHER_SAME_DAY_CUTOFF_HOUR:
             return False, "weather_same_day_cutoff"
@@ -1097,3 +1102,120 @@ check.aaa_fetch = None          # tests can plug in a fake AAA page
 CRYPTO_MARGIN_C = 3             # crypto model must say YES is at least 3c overpriced
 GAS_MARGIN_C = 2
 STOCK_MARGIN_C = 3               # stock model must say YES is at least 3c overpriced
+
+
+# ================================================================ being faster than other YES buyers
+# 1. Live station readings for same-day weather (aviationweather.gov, free, every ~hour)
+METAR_URL = "https://aviationweather.gov/api/data/metar"
+STATION_ICAO = {
+    "NY": "KNYC", "NYC": "KNYC", "CHI": "KMDW", "MIA": "KMIA", "AUS": "KAUS", "DEN": "KDEN",
+    "PHIL": "KPHL", "LAX": "KLAX", "ATL": "KATL", "BOS": "KBOS", "DAL": "KDFW", "OKC": "KOKC",
+    "NOLA": "KMSY", "LV": "KLAS", "PHX": "KPHX", "SFO": "KSFO", "SATX": "KSAT", "HOU": "KHOU",
+    "DC": "KDCA", "SEA": "KSEA", "EWR": "KEWR", "MIN": "KMSP", "TTN": "KTTN", "SAN": "KSAN",
+}
+APPROACH_F = 2          # a high-temp bracket within 2F above today's high so far is in play
+PEAK_HOUR = 16          # highs usually set by 4pm local
+
+
+def high_so_far(series, state, get=None):
+    """Highest reading today (local standard-time day) at the settlement station, in F."""
+    city = city_of(series)
+    icao = STATION_ICAO.get(city or "")
+    st_ = station_for(series)
+    if not icao or not st_:
+        return None
+    cache = state.setdefault("metar", {})
+    hit = cache.get(icao)
+    if hit and time.time() - hit["t"] < 600:
+        return hit["high"]
+    get = get or (lambda url, params: requests.get(url, params=params, headers=UA, timeout=15).json())
+    obs = get(METAR_URL, {"ids": icao, "format": "json", "hours": 30})
+    off = _std_offset_hours(st_[2])
+    now_std = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=off)
+    day0 = dt.datetime(now_std.year, now_std.month, now_std.day, tzinfo=dt.timezone.utc) - dt.timedelta(hours=off)
+    temps = []
+    for o in obs if isinstance(obs, list) else []:
+        try:
+            t = dt.datetime.fromtimestamp(int(o["obsTime"]), dt.timezone.utc)
+            c = float(o["temp"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if t >= day0:
+            temps.append(c * 9 / 5 + 32)
+    high = round(max(temps), 1) if temps else None
+    cache[icao] = {"t": time.time(), "high": high}
+    return high
+
+
+def same_day_reading_check(m, series, ticker_date, state):
+    """('certain_no' | 'in_play' | None) for a same-day high-temperature market."""
+    if not series.startswith("KXHIGH") or ticker_date is None:
+        return None
+    st_ = station_for(series)
+    if not st_:
+        return None
+    local = dt.datetime.now(dt.timezone.utc).astimezone(__import__("zoneinfo").ZoneInfo(st_[2]))
+    if local.date() != ticker_date:
+        return None
+    try:
+        h = high_so_far(series, state)
+    except Exception:
+        return None
+    ys = yes_values(m)
+    if h is None or not ys:
+        return None
+    if h >= max(ys) + 1.5:
+        return "certain_no"         # the high is already past every YES value
+    if local.hour < PEAK_HOUR and min(ys) - APPROACH_F <= h < max(ys) + 1.5:
+        return "in_play"            # temperature is heading into the YES range
+    return None
+
+
+# 2. Stand aside when new information lands
+# GFS/GEFS runs land about 3.5h after 00/06/12/18Z; NWS point forecasts refresh around them.
+MODEL_DROPS_UTC = [(3, 30), (9, 30), (15, 30), (21, 30)]
+QUIET_BEFORE_MIN, QUIET_AFTER_MIN = 10, 25
+
+
+def in_news_window(mtype, series, when=None):
+    when = when or dt.datetime.now(dt.timezone.utc)
+    mins = when.hour * 60 + when.minute
+    if mtype == "weather":
+        for h, mi in MODEL_DROPS_UTC:
+            d = (mins - (h * 60 + mi)) % 1440
+            if d <= QUIET_AFTER_MIN or d >= 1440 - QUIET_BEFORE_MIN:
+                return "weather_model_update"
+    if series.startswith(("KXAAAGAS", "KXGAS")):
+        et = when.astimezone(__import__("zoneinfo").ZoneInfo("America/New_York"))
+        if 0 <= et.hour < 4:
+            return "gas_daily_update"            # AAA posts the new average overnight
+    return None
+
+
+# 3. Read the order book before posting: stacked YES buyers = pressure building
+YES_PRESSURE_RATIO = 3.0
+YES_PRESSURE_MIN = 200
+
+
+def _levels(side):
+    out = []
+    for lv in side or []:
+        try:
+            p, q = float(lv[0]), float(lv[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        out.append((p * 100 if p < 1 else p, q))
+    return out
+
+
+def yes_pressure(orderbook):
+    """True when YES bids near the top outweigh NO bids near the top by 3x or more."""
+    ob = orderbook.get("orderbook", orderbook) or {}
+    yes = _levels(ob.get("yes") or ob.get("yes_dollars"))
+    no = _levels(ob.get("no") or ob.get("no_dollars"))
+    if not yes or not no:
+        return False
+    by, bn = max(p for p, _ in yes), max(p for p, _ in no)
+    dy = sum(q for p, q in yes if p >= by - 3)
+    dn = sum(q for p, q in no if p >= bn - 3)
+    return dy >= YES_PRESSURE_MIN and dy >= YES_PRESSURE_RATIO * max(dn, 1)
