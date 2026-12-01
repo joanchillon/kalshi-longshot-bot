@@ -469,7 +469,7 @@ def replay(m, mtype, series, fee_rate):
                     "vol_prev_6h": int(sum(vols[-12:-6]))})
         if TRADES:
             t0 = when.timestamp()
-            rec.update(trade_fills(m["ticker"], t0, min(t0 + 24 * 3600, end.timestamp()), price))
+            rec.update(trade_fills(m["ticker"], t0, min(t0 + 24 * 3600, end.timestamp()), price, yb + 1))
         if not WIDE:
             return rec, "bet"
         found[band] = rec
@@ -692,7 +692,7 @@ FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "
          + [f"tp{l}_h" for l in (97, 98, 99)] + ["band", "fill_h", "spread", "n_trades"] + [f"f{d}_{k}" for d in (0, 1, 2) for k in ("touch", "through")] \
          + [f"pre_{a}_{h}h" for h in (1, 6) for a in ("yes", "no", "yes_trades", "big_yes")] \
          + [f"mid_m{h}h" for h in (1, 3, 6, 12)] + [f"mid_p{h}h" for h in (1, 3, 6, 12)] \
-         + ["vol_1h", "vol_6h", "vol_prev_6h"]
+         + ["vol_1h", "vol_6h", "vol_prev_6h", "fy_touch", "yes_bid_c"]
 STOP_LEVELS = (15, 20, 25, 30, 40, 50, 60)
 
 
@@ -723,7 +723,7 @@ def tape(ticker, a, b):
     return rows
 
 
-def trade_fills(ticker, t0, t1, price):
+def trade_fills(ticker, t0, t1, price, yes_bid=None):
     """Hours until a resting NO at price, price-1, price-2 would have filled, from real trades.
     touch: a YES taker paid at least our YES ask. through: paid more (we were surely ahead in line).
     Also who was trading in the 6 hours BEFORE we bet."""
@@ -739,6 +739,14 @@ def trade_fills(ticker, t0, t1, price):
                     out[f"f{d}_{kind}"] = round((ts - t0) / 3600, 2)
                     break
     out["n_trades"] = len(after)
+    # the other side: a resting YES bid at yes_bid fills when a NO taker sells YES at or under it
+    out["fy_touch"] = ""
+    if yes_bid:
+        for ts, yp, q, yes in after:
+            if not yes and yp <= yes_bid + 1e-6:
+                out["fy_touch"] = round((ts - t0) / 3600, 2)
+                break
+    out["yes_bid_c"] = yes_bid or ""
     for hrs in (1, 6):
         win = [r for r in rows if t0 - hrs * 3600 <= r[0] < t0]
         ys = [r[2] for r in win if r[3]]
