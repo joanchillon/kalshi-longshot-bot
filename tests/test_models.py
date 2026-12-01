@@ -128,6 +128,11 @@ edges.high_so_far = lambda series, state, get=None: 75.0
 check("high already past bracket", edges.same_day_reading_check({"strike_type": "between", "floor_strike": 70, "cap_strike": 71}, "KXHIGHTLV", today_lv, {}) == "certain_no")
 edges.high_so_far = _real
 
+# ---- alarms
+fake_alert = lambda url, params: {"features": [{"properties": {"event": "Severe Thunderstorm Warning"}}]}
+check("storm warning seen", edges.severe_weather("KXHIGHTATL", {}, get=fake_alert) == "Severe Thunderstorm Warning")
+check("minor alert ignored", edges.severe_weather("KXHIGHTATL", {}, get=lambda u, p: {"features": [{"properties": {"event": "Frost Advisory"}}]}) is None)
+
 # ---- sizing
 check("weather at 92c sizes within the cap", edges.SIZE_MIN <= edges.bet_fraction("weather", 92) <= edges.SIZE_MAX)
 check("sports starts at the floor", abs(edges.bet_fraction("sports", 90) - edges.SIZE_MIN) < 1e-9)

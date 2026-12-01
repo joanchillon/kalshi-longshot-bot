@@ -449,8 +449,26 @@ def guard(k):
     return pulled
 
 
+def raise_alarms(st):
+    """Log STORM / MARKET_SHOCK once per day per cause; GitHub turns these into an email."""
+    seen = st.setdefault("alarms_sent", {})
+    today = now().date().isoformat()
+    for city, event in list(edges.weather_check.storms.items()):
+        key = f"storm:{city}:{event}:{today}"
+        if key not in seen:
+            log(["STORM", city, "", "", "", "", f"{event}: no new weather bets there while it lasts"])
+            seen[key] = 1
+    shock = edges.market_shock(edges.weather_check.state)
+    if shock and f"shock:{today}" not in seen:
+        log(["MARKET_SHOCK", "", "", "", "", "", shock])
+        seen[f"shock:{today}"] = 1
+    for old in [k2 for k2 in seen if not k2.endswith(today)]:
+        seen.pop(old, None)
+
+
 def find_candidates(k, st=None, blocked=frozenset()):
     st = st if st is not None else {}
+    edges.weather_check.storms = {}
     edges.weather_check.kget = lambda path, params: k.req("GET", path, params=params)
     t0 = now()
     today_et = (t0 - dt.timedelta(hours=5)).date()
@@ -578,6 +596,10 @@ def find_candidates(k, st=None, blocked=frozenset()):
             continue
         kept.append(c)
     out = kept
+    try:
+        raise_alarms(st)
+    except Exception:
+        pass
     out.sort(key=lambda c: c["score"], reverse=True)
     report = {"time": now().isoformat(timespec="seconds"), "filters": stats,
               "top_candidates": [{k2: c[k2] for k2 in ("ticker", "price", "net", "days", "title")}

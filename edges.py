@@ -811,6 +811,13 @@ def weather_check(m, series, yes_mid, ticker_date, today):
     market when used as a signal (leosb16's 373 graded picks, Neel-Sh's backtest)."""
     if not series.startswith(("KXHIGH", "KXLOW")):
         return True, "weather_other"
+    try:
+        storm = severe_weather(series, weather_check.state)
+    except Exception:
+        storm = None
+    if storm:
+        weather_check.storms[city_of(series)] = storm
+        return False, "weather_severe_warning"
     if ticker_date is None:
         return False, "weather_no_date"
     ahead = (ticker_date - today).days
@@ -874,6 +881,7 @@ def weather_check(m, series, yes_mid, ticker_date, today):
 weather_check.state = {}
 weather_check.kget = None       # Kalshi GET (path, params) -> json, set by the bot
 weather_check.profile = None    # station rounding profile for the market being checked
+weather_check.storms = {}       # city -> active severe warning seen this scan (for alerts)
 
 
 # ---------------------------------------------------------------- 5. Polymarket
@@ -1219,3 +1227,56 @@ def yes_pressure(orderbook):
     dy = sum(q for p, q in yes if p >= by - 3)
     dn = sum(q for p, q in no if p >= bn - 3)
     return dy >= YES_PRESSURE_MIN and dy >= YES_PRESSURE_RATIO * max(dn, 1)
+
+
+# ================================================================ alarms
+# Severe weather: the National Weather Service's active warnings at the station.
+# Backtest: rainy and stormy days were our worst weather days (-0.8%), so skip them.
+NWS_ALERTS = "https://api.weather.gov/alerts/active"
+SEVERE_EVENTS = ("Hurricane", "Tropical Storm", "Tornado", "Severe Thunderstorm", "Blizzard",
+                 "Winter Storm Warning", "Ice Storm", "Extreme Heat", "Excessive Heat", "High Wind Warning",
+                 "Storm Surge", "Extreme Cold")
+
+
+def severe_weather(series, state, get=None):
+    """Name of an active severe warning at this city's station, or None. Cached 30 min."""
+    st_ = station_for(series)
+    if not st_:
+        return None
+    cache = state.setdefault("nws_alerts", {})
+    key = city_of(series)
+    hit = cache.get(key)
+    if hit and time.time() - hit["t"] < 1800:
+        return hit["event"]
+    get = get or (lambda url, params: requests.get(url, params=params, headers=UA, timeout=15).json())
+    d = get(NWS_ALERTS, {"point": f"{st_[0]:.4f},{st_[1]:.4f}"})
+    event = None
+    for f in d.get("features", []):
+        name = (f.get("properties") or {}).get("event", "")
+        if any(x.lower() in name.lower() for x in SEVERE_EVENTS):
+            event = name
+            break
+    cache[key] = {"t": time.time(), "event": event}
+    return event
+
+
+def market_shock(state, get=None):
+    """'BTC -9% in 24h' style text when crypto or stocks just moved a lot, else None.
+    Alert only: our tests found nervous markets were BETTER for these bets (+3.2% vs +1.3%)."""
+    cache = state.setdefault("shock", {})
+    if cache and time.time() - cache.get("t", 0) < 1800:
+        return cache.get("msg")
+    msg = None
+    try:
+        rows = models.yahoo_series("BTC-USD", get, rng="5d")
+        if len(rows) > 25:
+            chg = rows[-1][1] / rows[-25][1] - 1
+            if abs(chg) >= 0.08:
+                msg = f"Bitcoin {chg:+.0%} in 24h"
+        vix = models.yahoo_series("^VIX", get, rng="5d")
+        if not msg and len(vix) > 8 and vix[-1][1] >= 30 and vix[-1][1] / vix[0][1] >= 1.3:
+            msg = f"VIX jumped to {vix[-1][1]:.0f}"
+    except Exception:
+        pass
+    state["shock"] = {"t": time.time(), "msg": msg}
+    return msg

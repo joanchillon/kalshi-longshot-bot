@@ -32,6 +32,8 @@ ALERT_ACTIONS = {
     "crash": "The bot crashed during a scan",
     "self_start": "The server restarted and started without GitHub (normal after a deploy)",
     "stop_loss": "Stop loss sold a bet",
+    "STORM": "Severe weather warning: the bot stopped new weather bets in that city",
+    "MARKET_SHOCK": "Big market move: bets keep running (nervous markets tested better), check in",
 }
 
 
