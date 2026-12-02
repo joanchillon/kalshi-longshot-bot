@@ -3,7 +3,7 @@ import os as _os, tempfile as _tf; _os.environ.setdefault("BOT_DATA_DIR", _tf.mk
 fills, price spikes, a restart and a drawdown. Checks the money rules hold at every step
 instead of testing one function at a time.
 Run:  python tests/test_e2e.py"""
-import ast, csv, datetime as dt, json, os, sys, tempfile, uuid
+import ast, csv, datetime as dt, os, sys, tempfile, uuid
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import requests as _rq  # noqa: E402
@@ -17,7 +17,6 @@ _rq.get = _rq.post = _offline
 _rq.Session.request = lambda self, *a, **k: _offline()
 import kalshi_bot as kb  # noqa: E402
 import edges  # noqa: E402
-import rules  # noqa: E402
 
 tmp = tempfile.mkdtemp()
 for name in ("LOG_FILE", "EQUITY_FILE", "STATE_FILE", "PAUSE_FLAG", "SETTLE_FILE", "FILL_FILE",
