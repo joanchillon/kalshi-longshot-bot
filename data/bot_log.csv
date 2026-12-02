@@ -568,3 +568,8 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-02T01:18:15+00:00,buy_no,KXHIGHPHIL-26DEC02-B51.5,32,22,7.04,212.5%,"filled 0.00 | Will the maximum temperature be 51-52° on Dec 2, 2"
 2026-12-02T01:18:15+00:00,buy_no,KXHIGHTDC-26DEC02-B54.5,32,22,7.04,212.5%,"filled 0.00 | Will the maximum temperature be 54-55° on Dec 2, 2"
 2026-12-02T01:31:10+00:00,buy_no,KXHIGHTDAL-26DEC02-B73.5,45,15,6.75,122.2%,"filled 0.00 | Will the maximum temperature be 73-74° on Dec 2, 2"
+2026-12-02T01:34:43+00:00,buy_no,KXHIGHTSATX-26DEC02-B77.5,58,12,6.96,72.4%,"filled 0.00 | Will the maximum temperature be 77-78° on Dec 2, 2"
+2026-12-02T01:38:23+00:00,buy_no,KXHIGHTBOS-26DEC02-B42.5,96,7,6.72,4.2%,"filled 0.00 | Will the maximum temperature be 42-43° on Dec 2, 2"
+2026-12-02T01:38:23+00:00,buy_no,KXHIGHNY-26DEC02-T48,97,7,6.79,3.1%,"filled 0.00 | Will the maximum temperature be <48° on Dec 2, 202"
+2026-12-02T01:45:27+00:00,buy_no,KXHIGHTSEA-26DEC02-B49.5,47,15,7.05,112.8%,"filled 0.00 | Will the maximum temperature be 49-50° on Dec 2, 2"
+2026-12-02T01:55:47+00:00,buy_no,KXHIGHAUS-26DEC02-B77.5,43,16,6.88,132.6%,"filled 0.00 | Will the maximum temperature be 77-78° on Dec 2, 2"

@@ -1,113 +1,112 @@
 {
-  "time": "2026-12-02T01:31:10+00:00",
+  "time": "2026-12-02T01:59:08+00:00",
   "filters": {
-    "scanned": 58920,
+    "scanned": 58180,
     "parlay": 0,
-    "no_quotes": 15521,
-    "wide_spread": 24781,
-    "not_longshot": 4793,
-    "low_volume": 6942,
+    "no_quotes": 15572,
+    "wide_spread": 23832,
+    "not_longshot": 5302,
+    "low_volume": 6774,
     "low_return": 0,
-    "already_happened": 4065,
-    "passed": 20,
-    "maker_fee_series": 1118,
-    "type_sports_skipped": 1220,
-    "type_econ_release_skipped": 25,
-    "recent_move": 213,
+    "already_happened": 4063,
+    "passed": 22,
+    "type_sports_skipped": 1231,
+    "maker_fee_series": 988,
+    "type_econ_release_skipped": 27,
+    "recent_move": 144,
     "type_mentions_skipped": 1,
-    "type_politics_price": 22,
-    "type_tech_skipped": 14,
-    "type_culture_skipped": 12,
+    "type_politics_price": 21,
+    "type_tech_skipped": 15,
+    "type_culture_skipped": 15,
     "type_financial_too_far_ahead": 11,
-    "type_financial_price": 19,
-    "type_politics_too_close_to_end": 10,
+    "type_financial_price": 18,
+    "type_politics_too_close_to_end": 12,
     "type_published_wk_skipped": 4,
-    "type_crypto_skipped": 78,
-    "type_weather_price_gap": 16,
-    "weather_heavy_trading": 8,
+    "type_crypto_skipped": 83,
+    "type_weather_price_gap": 15,
+    "weather_heavy_trading": 7,
     "weather_hot_tail": 2,
     "type_skip_skipped": 14,
-    "weather_same_day_cutoff": 1,
-    "type_weather_too_close_to_end": 6,
+    "type_weather_too_close_to_end": 3,
     "type_published_skipped": 4
   },
   "top_candidates": [
     {
       "ticker": "KXRAIN-26DEC02-WPB",
-      "price": 38,
-      "net": 1.631578947368421,
-      "days": 1.1457348666435185,
+      "price": 40,
+      "net": 1.5,
+      "days": 1.1257695968981483,
       "title": "Will it rain in West Palm Beach on Dec 2, 2026?"
     },
     {
+      "ticker": "KXRAIN-26DEC02-MIA",
+      "price": 67,
+      "net": 0.4925373134328358,
+      "days": 1.1257695968981483,
+      "title": "Will it rain in Miami on Dec 2, 2026?"
+    },
+    {
       "ticker": "KXHIGHNY-26DEC02-B48.5",
-      "price": 57,
-      "net": 0.7543859649122807,
-      "days": 1.1874015333101853,
+      "price": 53,
+      "net": 0.8867924528301887,
+      "days": 1.1674362635648148,
       "title": "Will the maximum temperature be 48-49\u00b0 on Dec 2, 2026?"
     },
     {
       "ticker": "KXHIGHTBOS-26DEC02-B44.5",
-      "price": 55,
-      "net": 0.8181818181818182,
-      "days": 1.1874015333101853,
+      "price": 54,
+      "net": 0.8518518518518519,
+      "days": 1.1674362635648148,
       "title": "Will the maximum temperature be 44-45\u00b0 on Dec 2, 2026?"
     },
     {
       "ticker": "KXHIGHMIA-26DEC02-B86.5",
-      "price": 67,
-      "net": 0.4925373134328358,
-      "days": 1.1874015333101853,
+      "price": 60,
+      "net": 0.6666666666666666,
+      "days": 1.1674362635648148,
       "title": "Will the maximum temperature be 86-87\u00b0 on Dec 2, 2026?"
     },
     {
       "ticker": "KXHIGHNY-26DEC02-B50.5",
-      "price": 48,
-      "net": 1.0833333333333333,
-      "days": 1.1874015333101853,
+      "price": 52,
+      "net": 0.9230769230769231,
+      "days": 1.1674362635648148,
       "title": "Will the maximum temperature be 50-51\u00b0 on Dec 2, 2026?"
     },
     {
       "ticker": "KXHIGHMIA-26DEC02-B84.5",
-      "price": 38,
-      "net": 1.631578947368421,
-      "days": 1.1874015333101853,
+      "price": 45,
+      "net": 1.2222222222222223,
+      "days": 1.1674362635648148,
       "title": "Will the maximum temperature be 84-85\u00b0 on Dec 2, 2026?"
     },
     {
-      "ticker": "KXHIGHTBOS-26DEC02-B46.5",
-      "price": 55,
-      "net": 0.8181818181818182,
-      "days": 1.1874015333101853,
-      "title": "Will the maximum temperature be 46-47\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHPHIL-26DEC02-B51.5",
-      "price": 31,
-      "net": 2.225806451612903,
-      "days": 1.1874015333101853,
-      "title": "Will the maximum temperature be 51-52\u00b0 on Dec 2, 2026?"
-    },
-    {
       "ticker": "KXHIGHTATL-26DEC02-B65.5",
-      "price": 61,
-      "net": 0.639344262295082,
-      "days": 1.1874015333101853,
+      "price": 58,
+      "net": 0.7241379310344828,
+      "days": 1.1674362635648148,
       "title": "Will the maximum temperature be 65-66\u00b0 on Dec 2, 2026?"
     },
     {
-      "ticker": "KXHIGHTDC-26DEC02-B54.5",
-      "price": 31,
-      "net": 2.225806451612903,
-      "days": 1.1874015333101853,
-      "title": "Will the maximum temperature be 54-55\u00b0 on Dec 2, 2026?"
+      "ticker": "KXRAIN-26DEC02-DEN",
+      "price": 57,
+      "net": 0.7543859649122807,
+      "days": 1.2091029302314815,
+      "title": "Will it rain in Denver on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXHIGHCHI-26DEC02-B55.5",
+      "price": 47,
+      "net": 1.127659574468085,
+      "days": 1.2091029302314815,
+      "title": "Will the maximum temperature be 55-56\u00b0 on Dec 2, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-16T01:30:00Z",
-    "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.8400",
-    "no_bid_dollars": "0.8200",
+    "close_time": "2026-12-16T01:56:00Z",
+    "last_price_dollars": "0.1000",
+    "no_ask_dollars": "0.9200",
+    "no_bid_dollars": "0.9100",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -119,12 +118,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC012030NINJMANT-TIE",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "0.00",
-    "yes_ask_dollars": "0.1800",
+    "ticker": "KXESOCCERGAME-26DEC012056MAVIMANT-TIE",
+    "volume_24h_fp": "8.00",
+    "volume_fp": "14.00",
+    "yes_ask_dollars": "0.0900",
     "yes_ask_size_fp": "0.01",
-    "yes_bid_dollars": "0.1600",
-    "yes_bid_size_fp": "2633.43"
+    "yes_bid_dollars": "0.0800",
+    "yes_bid_size_fp": "2582.94"
   }
 }
