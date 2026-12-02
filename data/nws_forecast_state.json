@@ -1,0 +1,28 @@
+{
+ "urls": {
+  "KXHIGHNY": "https://api.weather.gov/gridpoints/OKX/34,45/forecast",
+  "KXHIGHCHI": "https://api.weather.gov/gridpoints/LOT/72,69/forecast",
+  "KXHIGHMIA": "https://api.weather.gov/gridpoints/MFL/105,51/forecast",
+  "KXHIGHAUS": "https://api.weather.gov/gridpoints/EWX/158,87/forecast",
+  "KXHIGHDEN": "https://api.weather.gov/gridpoints/BOU/75,66/forecast",
+  "KXHIGHPHIL": "https://api.weather.gov/gridpoints/PHI/48,75/forecast",
+  "KXHIGHLAX": "https://api.weather.gov/gridpoints/LOX/149,41/forecast",
+  "KXHIGHTATL": "https://api.weather.gov/gridpoints/FFC/49,81/forecast",
+  "KXHIGHTBOS": "https://api.weather.gov/gridpoints/BOX/73,101/forecast",
+  "KXHIGHTDAL": "https://api.weather.gov/gridpoints/FWD/80,109/forecast",
+  "KXHIGHTOKC": "https://api.weather.gov/gridpoints/OUN/94,90/forecast",
+  "KXHIGHTNOLA": "https://api.weather.gov/gridpoints/LIX/60,90/forecast",
+  "KXHIGHTLV": "https://api.weather.gov/gridpoints/VEF/121,94/forecast",
+  "KXHIGHTPHX": "https://api.weather.gov/gridpoints/PSR/161,57/forecast",
+  "KXHIGHTSFO": "https://api.weather.gov/gridpoints/MTR/85,98/forecast",
+  "KXHIGHTSATX": "https://api.weather.gov/gridpoints/EWX/127,60/forecast",
+  "KXHIGHTHOU": "https://api.weather.gov/gridpoints/HGX/66,89/forecast",
+  "KXHIGHTDC": "https://api.weather.gov/gridpoints/LWX/97,69/forecast",
+  "KXHIGHTSEA": "https://api.weather.gov/gridpoints/SEW/124,60/forecast",
+  "KXHIGHTEWR": "https://api.weather.gov/gridpoints/OKX/28,40/forecast",
+  "KXHIGHTMIN": "https://api.weather.gov/gridpoints/MPX/110,68/forecast",
+  "KXHIGHTTTN": "https://api.weather.gov/gridpoints/PHI/60,95/forecast",
+  "KXHIGHTSAN": "https://api.weather.gov/gridpoints/SGX/56,15/forecast"
+ },
+ "last": 1796236490.3141603
+}
