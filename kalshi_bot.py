@@ -1237,6 +1237,15 @@ def run_once(k):
                        frac * edges.weather_size_mult(c["series"], c["ticker"], c.get("yes_mid"), cond)))
         if c.get("reason") == "weather_impossible_value":
             frac = edges.SIZE_MAX                  # the station can't report a YES value
+        c["gap"] = None
+        if c.get("mtype") == "weather" and (c.get("yes_mid") or 0) >= edges.WEATHER_MID_C:
+            try:
+                c["gap"] = edges.model_gap(c["series"], c["ticker"], ticker_date(c["ticker"]),
+                                           c.get("yes_mid"), edges.weather_check.state)
+            except Exception:
+                c["gap"] = None
+            if c["gap"] is not None and c["gap"] >= edges.MID_BOOST_GAP:
+                frac = edges.MID_BOOST_FRAC        # market far above the model: double size
         bet_budget = int(frac * equity)            # bigger where the edge is proven
         count = max(1, min(bet_budget, spendable) // c["price"])   # shrink to fit the room left
         cost = count * c["price"] + fee_cents(count, c["price"], c.get("fee_rate"))
@@ -1287,7 +1296,8 @@ def run_once(k):
                     pass
                 log(["buy_no", c["ticker"], c["price"], count, f"{cost / 100:.2f}",
                      f"{c['net']:.1%}",
-                     f"filled {resp.get('fill_count', '?')} | {c['title'][:50]}"])
+                     f"filled {resp.get('fill_count', '?')} | {c['title'][:50]}"
+                     + (f" | model gap {c['gap']:.0f}" if c.get("gap") is not None else "")])
             except RuntimeError as e:
                 log(["error", c["ticker"], c["price"], count, "", "", str(e)[:200]])
                 errors += 1

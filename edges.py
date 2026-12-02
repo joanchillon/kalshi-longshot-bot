@@ -725,6 +725,51 @@ def conditions_mult(cond):
     return 0.75 if (wet or grey) else 1.0
 
 
+# Model check for weather middle brackets (Dec 2026 test, two years, 7,700 middle bets with a
+# day-before forecast): where the market's YES price is 30+ points above the model's chance for
+# the bracket, NO made +23%/+38%/+20% per $1; doubling those bets added +43%/+55%/+74% in the
+# $100 sim, vs +20%/+29%/+44% for doubling a random set of the same size.
+FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+MODEL_SIGMA_F = 3.7          # forecast miss size, fitted on the first half
+MID_BOOST_GAP = 30           # YES price minus model chance, in points
+MID_BOOST_FRAC = 0.06        # bet size for those (others 3%)
+
+
+def model_high(series, day, state, get=None):
+    """Day's high (F, local standard time day) from the Open-Meteo best forecast, cached 1h."""
+    cache = state.setdefault("om_high", {})
+    key = f"{series}:{day.isoformat()}"
+    hit = cache.get(key)
+    if hit and time.time() - hit["t"] < 3600:
+        return hit["high"]
+    lat, lon, tz = HIGH_SERIES[series][:3]
+    import zoneinfo
+    off = dt.datetime(2026, 1, 15, tzinfo=zoneinfo.ZoneInfo(tz)).utcoffset()
+    get = get or (lambda url, params: requests.get(url, params=params, headers=UA, timeout=20).json())
+    h = get(FORECAST_URL, {"latitude": lat, "longitude": lon, "hourly": "temperature_2m",
+                           "temperature_unit": "fahrenheit", "timezone": "GMT", "forecast_days": 4})["hourly"]
+    vals = [v for t, v in zip(h["time"], h["temperature_2m"])
+            if v is not None and (dt.datetime.fromisoformat(t) + off).date() == day]
+    high = max(vals) if len(vals) >= 20 else None
+    cache[key] = {"t": time.time(), "high": high}
+    for k in [k for k, v in cache.items() if time.time() - v["t"] > 2 * 86400]:
+        cache.pop(k, None)
+    return high
+
+
+def model_gap(series, ticker, day, yes_mid, state, get=None):
+    """Market YES price minus the model's chance for a 1F bracket (B tickers), or None."""
+    m = re.search(r"-B(-?\d+(?:\.\d+)?)$", ticker or "")
+    if not m or series not in HIGH_SERIES or yes_mid is None:
+        return None
+    f = model_high(series, day, state, get)
+    if f is None:
+        return None
+    b = float(m.group(1))
+    chance = (_cdf((b + 0.5 - f) / MODEL_SIGMA_F) - _cdf((b - 0.5 - f) / MODEL_SIGMA_F)) * 100
+    return yes_mid - chance
+
+
 def weather_size_mult(series, ticker, yes_mid, cond=None):
     """Bigger where weather has proven better, smaller where it's thin."""
     mult = conditions_mult(cond)

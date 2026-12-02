@@ -17,6 +17,7 @@ _rq.get = _rq.post = _offline
 _rq.Session.request = lambda self, *a, **k: _offline()
 import kalshi_bot as kb  # noqa: E402
 import edges  # noqa: E402
+edges.MODEL_DROPS_UTC = ()   # the quiet window around model updates depends on the clock; off in tests
 
 tmp = tempfile.mkdtemp()
 for name in ("LOG_FILE", "EQUITY_FILE", "STATE_FILE", "PAUSE_FLAG", "SETTLE_FILE", "FILL_FILE",
