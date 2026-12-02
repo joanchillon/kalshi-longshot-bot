@@ -589,3 +589,6 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-02T06:09:38+00:00,STORM,PHX,,,,,Severe Thunderstorm Warning: no new weather bets there while it lasts
 2026-12-02T10:52:48+00:00,buy_no,KXHIGHTPHX-26DEC02-B64.5,50,1,0.50,100.0%,"filled 0.00 | Will the maximum temperature be 64-65° on Dec 2, 2"
 2026-12-02T10:59:45+00:00,buy_no,KXHIGHTPHX-26DEC02-B68.5,95,1,0.95,5.3%,"filled 0.00 | Will the maximum temperature be 68-69° on Dec 2, 2"
+2026-12-02T11:24:56+00:00,cancel,KXHIGHTPHX-26DEC02-B68.5,95,,,,made room for a better bet (KXHIGHTPHX-26DEC02-B64.5)
+2026-12-02T11:24:56+00:00,buy_no,KXHIGHTPHX-26DEC02-B64.5,52,1,0.52,92.3%,"filled 0.00 | Will the maximum temperature be 64-65° on Dec 2, 2"
+2026-12-02T11:28:19+00:00,buy_no,KXHIGHDEN-26DEC02-B54.5,68,1,0.68,47.1%,"filled 0.00 | Will the maximum temperature be 54-55° on Dec 2, 2"
