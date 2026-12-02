@@ -11,7 +11,9 @@ import csv, datetime as dt, io, os, sys, time, collections
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+os.chdir(ROOT)
 import edges
 import kalshi_bot as kb
 
@@ -67,14 +69,17 @@ def asos(icao, d0, d1):
            f"station={sid}&data=tmpf&year1={d0.year}&month1={d0.month}&day1={d0.day}"
            f"&year2={d1.year}&month2={d1.month}&day2={d1.day}&tz=Etc/UTC&format=onlycomma"
            "&latlon=no&missing=M&trace=T&report_type=3&report_type=4")
-    for i in range(5):
+    txt = ""
+    for i in range(8):                     # the archive rate limits: wait and retry until data comes
         try:
-            txt = requests.get(url, timeout=120).text
-            break
+            r = requests.get(url, timeout=180)
+            txt = r.text if r.status_code == 200 else ""
         except Exception:
-            time.sleep(5 * (i + 1))
-    else:
-        return []
+            txt = ""
+        if txt.count("\n") > 100:
+            break
+        time.sleep(20 * (i + 1))
+    time.sleep(5)
     out = []
     for r in csv.DictReader(io.StringIO(txt)):
         try:
@@ -109,6 +114,9 @@ def main():
     for c, (icao, off) in cities.items():
         obs[c] = days(asos(icao, d0, d1), off)
         print(c, icao, len(obs[c]), "days", flush=True)
+    missing = [c for c in obs if not obs[c]]
+    if missing:
+        print("NO STATION DATA for", missing, flush=True)
     # learn how far the high can still rise (low still fall) after each local hour, before START
     rise = collections.defaultdict(collections.Counter)
     fall = collections.defaultdict(collections.Counter)
@@ -206,7 +214,9 @@ def main():
                 if th in sold:
                     r[f"n{th}"] += 1
                     r[f"w{th}"] += (x["result"] == "no")     # sold a bet that would have won
+    have = sorted(c for c in obs if obs[c])
     lines = ["# Selling weather bets when our own readings say they are lost", "",
+             f"Stations with readings: {len(have)} of {len(obs)} ({', '.join(have)}). Bets in cities without readings are held.", "",
              f"Bets from {START} (current rules, filled), high and low temperature markets. "
              "Profit per $1 staked. 'sold' = bets sold at that certainty, 'wrongly' = sold but would have won.", "",
              "| Bets | Half | Count | Hold | Sell at 75% | Sell at 85% | Sell at 95% |", "|---|---|---|---|---|---|---|"]
