@@ -1,4 +1,5 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
+2026-12-02 14:07,KXHIGHTMIN-26DEC02-B56.5,"Will the maximum temperature be 56-57° on Dec 2, 2",Weather,15.0,47.0,7.05,Open,,,
 2026-12-02 13:43,KXHIGHAUS-26DEC02-B77.5,"Will the maximum temperature be 77-78° on Dec 2, 2",Weather,17.0,41.0,6.97,Open,,,
 2026-12-02 11:59,KXHIGHTPHX-26DEC02-B64.5,"Will the maximum temperature be 64-65° on Dec 2, 2",Weather,6.0,53.0,3.18,Open,,,
 2026-12-02 11:56,KXHIGHDEN-26DEC02-B54.5,"Will the maximum temperature be 54-55° on Dec 2, 2",Weather,1.0,68.0,0.68,Open,,,
@@ -33,6 +34,6 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-01 02:31,KXRAINLAXM-26NOV-3,Rain in Los Angeles in Nov 2026?,Weather,24.0,94.5,22.68,Won,2026-12-01 16:13,1.32,0.0582
 2026-11-30 23:53,KXRAIN-26NOV30-MIA,"Will it rain in Miami on Nov 30, 2026?",Weather,40.0,92.2,36.9,Won,2026-12-01 12:41,3.1,0.084
 2026-11-30 22:31,KXDFBPOKALADVANCE-26DEC01BMUBSC-BSC,Hertha To Advance,Sports,3.0,85.0,2.55,Won,2026-12-01 21:46,0.45,0.1765
-2026-11-30 22:22,KXHIGHDEN-26DEC01-T61,"Will the maximum temperature be >61° on Dec 1, 202",Weather,32.0,91.9,29.42,Open,,,
+2026-11-30 22:22,KXHIGHDEN-26DEC01-T61,"Will the maximum temperature be >61° on Dec 1, 202",Weather,32.0,91.9,29.42,Won,2026-12-02 14:06,2.58,0.0877
 2026-11-30 21:46,KXLIGAPORTUGALBTTS-26NOV30BENFAM-BTTS,Both Teams To Score,Other,3.0,85.0,2.55,Won,2026-11-30 22:13,0.45,0.1765
 2026-11-30 21:46,KXLIGAPORTUGALSPREAD-26NOV30BENFAM-BEN4,SL Benfica wins by more than 3.5 goals?,Other,3.0,87.0,2.61,Lost,2026-11-30 22:09,-2.61,-1.0
