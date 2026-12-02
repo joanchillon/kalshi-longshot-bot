@@ -190,5 +190,10 @@ for b in sorted({x["_band"] for x in allr}):
         if g.startswith("a"):
             out.append(f"| {g[2:]} | YES | " + " | ".join(ystat([x for x in v if sel(x)]) for v in W.values()) + " |")
     out.append("")
+out += ["", "## Raw forecasts (series,date,f1,f2)", "```"]
+for ser, m in sorted(F.items()):
+    for d, (a, b) in sorted(m.items()):
+        out.append(f"{ser},{d},{'' if a is None else round(a, 1)},{'' if b is None else round(b, 1)}")
+out.append("```")
 open(D + "forecast_test.md", "w").write("\n".join(out) + "\n")
-print("\n".join(out))
+print("\n".join(out[:60]))
