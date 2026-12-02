@@ -47,7 +47,7 @@ assert rules.allows("elections", 10, hours_left=24, days_left=2)[0] is True
 assert rules.allows("elections", 5)[1] == "type_elections_price"          # 5c too cheap for elections
 assert rules.allows("weather", 4) == (True, "ok")                        # but fine for weather
 assert rules.allows("weather", 6)[1] == "type_weather_price_gap"         # weather is 2-4.5c and 30-70c
-assert rules.allows("weather", 45, 20, 1)[0] and not rules.allows("weather", 75)[0]
+assert rules.allows("weather", 45, 20, 1)[0] and rules.allows("weather", 75, 20, 1)[0] and not rules.allows("weather", 85)[0]
 assert rules.allows("elections", 10, hours_left=1.5)[1] == "type_elections_too_close_to_end"
 assert rules.allows("elections", 10, hours_left=7, days_left=8)[1] == "type_elections_too_far_ahead"
 for dropped in ("crypto", "published", "published_wk", "tech", "culture"):

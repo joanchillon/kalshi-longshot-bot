@@ -28,7 +28,9 @@ TYPES = {
     # weather: cheap tails 2-4.5c (+0.6%, both halves) and the middle brackets 30-70c, which
     # the crowd prices too high (2F brackets at 34-54c won ~27%): resting NO there made +10%/+20%
     # last year (through-only fills, every quarter positive) and +8%/+7% the year before
-    "weather":      {"yes": (2, 70), "skip_yes": (4.6, 30), "cutoff_h": 6, "max_days": 2},
+    # 70-80c (cheap NO on a shaky favorite) made money in all four half-years of two years
+    # (+38% last year, +53% the year before); 80-98c lost, so the band stops at 80
+    "weather":      {"yes": (2, 80), "skip_yes": (4.6, 30), "cutoff_h": 6, "max_days": 2},
     # Dec 2026 real trade tape test (120 days, only bets that would really have filled):
     # these lost money once fills were real, because informed YES buyers are the ones who fill us
     # single stocks only (edges.py), same day only: full year real fills $100 -> $216 unseen
