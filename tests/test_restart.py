@@ -18,7 +18,7 @@ assert merge(saved, live2)["day_start_equity_c"] == 23400
 print("All restart checks passed.")
 
 # restore_from_github: pause flag and saved state come back before trading
-import json, tempfile, types, threading
+import tempfile, types, threading
 fn2 = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "restore_from_github")
 d = tempfile.mkdtemp()
 store = {"st": {"peak_equity_c": 100}}
