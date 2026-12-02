@@ -1,0 +1,2 @@
+order_id,ticker,placed,ended,no_price_c,count,filled,status,touch_trades,through_trades,touch_contracts,first_touch_min
+01a23796-9080-74a2-891e-0ff7326ebc08,KXHIGHTOKC-26DEC02-B70.5,2026-12-02T16:29:04+00:00,2026-12-02T16:59:04.000116Z,50,13,0.0,canceled,1,0,48.3,26.7
