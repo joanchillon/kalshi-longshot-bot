@@ -13,8 +13,28 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 import edges
 
 D = "data/"
-LY = ["backtest_bets_trades_spread3_rules.csv", "backtest_bets_trades_spread4_rules.csv"]
-PY = ["backtest_bets_oos365_trades_spread3_rules.csv", "backtest_bets_oos365_trades_spread4_rules.csv"]
+LY = ["backtest_bets_trades_rules.csv", "backtest_bets_trades_spread3_rules.csv", "backtest_bets_trades_spread4_rules.csv",
+      "backtest_bets_trades_spread5_rules.csv"]
+PY = ["backtest_bets_oos365_trades.csv", "backtest_bets_oos365_trades_spread3_rules.csv",
+      "backtest_bets_oos365_trades_spread4_rules.csv", "backtest_bets_oos365_trades_spread5_rules.csv",
+      "backtest_bets_oos365_trades_spread8_rules.csv"]
+ALLF = sorted(f for f in os.listdir(D) if f.startswith("backtest_bets") and f.endswith(".csv"))
+
+
+def strikes():
+    """B bracket centers per event, from every backtest file (tells us which way a T market points)"""
+    ev = collections.defaultdict(set)
+    for f in ALLF:
+        for x in csv.DictReader(open(D + f)):
+            m = re.search(r"-B(-?\d+(?:\.\d+)?)$", x["ticker"])
+            if m:
+                ev[x["event"]].add(float(m.group(1)))
+    return ev
+EV = strikes()
+
+
+def band(y):
+    return "tails 2-5c (we bet 2-4.6)" if y < 5 else "5-30c (we skip)" if y < 30 else "middles 30-80c (we bet)" if y <= 80 else "80-98c (we skip)"
 URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
 
 
@@ -26,20 +46,30 @@ def rows(files):
         for x in csv.DictReader(open(D + f)):
             if x["type"] != "weather" or x["f0_through"] == "" or float(x["spread"] or 9) > 3:
                 continue
-            if not (30 <= float(x["yes_mid"]) <= 80) or x["series"] not in edges.HIGH_SERIES:
+            if not (2 <= float(x["yes_mid"]) <= 98) or x["series"] not in edges.HIGH_SERIES:
                 continue
             m = re.search(r"-B(-?\d+(?:\.\d+)?)$", x["ticker"])
-            if not m:
+            t = re.search(r"-T(-?\d+(?:\.\d+)?)$", x["ticker"])
+            if m:
+                x["_lo"], x["_hi"] = float(m.group(1)) - 0.5, float(m.group(1)) + 0.5
+            elif t and EV.get(x["event"]):
+                v = float(t.group(1))
+                if v < min(EV[x["event"]]):
+                    x["_lo"], x["_hi"] = -999, v - 0.5        # bottom bracket: below v
+                elif v > max(EV[x["event"]]):
+                    x["_lo"], x["_hi"] = v + 0.5, 999         # top bracket: above v
+                else:
+                    continue
+            else:
                 continue
-            x["_lo"] = float(m.group(1)) - 0.5
-            x["_hi"] = float(m.group(1)) + 0.5
+            x["_band"] = band(float(x["yes_mid"]))
             out.append(x)
     out.sort(key=lambda x: x["entry"])
     keep = []
-    for x in out:                                   # live bot: one middle bet per event
-        if x["event"] in seen:
+    for x in out:                                   # one row per market
+        if x["ticker"] in seen:
             continue
-        seen.add(x["event"]); keep.append(x)
+        seen.add(x["ticker"]); keep.append(x)
     return keep
 
 
@@ -129,31 +159,36 @@ fit = {}
 for key in ("_f1", "_f2"):
     fit[key] = max((ll(s / 10, W["first half"], key), s / 10) for s in range(10, 80))[1]
 
-out = ["# Weather middle bets vs model forecasts (Open-Meteo previous runs)", "",
-       f"Bets with a forecast: {cov}. Spread of forecast error fitted on the first half: "
-       f"1 day ahead {fit['_f1']:.1f}F, 2 days ahead {fit['_f2']:.1f}F.", ""]
-for key, label in (("_f1", "forecast made 1 day before"), ("_f2", "forecast made 2 days before")):
-    out += [f"## Using the {label}", "", "Profit per $1 of our NO bet, by how far the bracket is from the forecast high:", "",
-            "| Bracket vs forecast | " + " | ".join(W) + " |", "|---|" + "---|" * len(W)]
-    def dist(x):
-        f = x[key]
-        if f is None: return None
-        c = (x["_lo"] + x["_hi"]) / 2; d = abs(c - f)
-        return "a contains forecast (<1F)" if d < 1 else "b 1-2F away" if d < 2 else "c 2-4F away" if d < 4 else "d 4F+ away"
-    for b in sorted({dist(x) for x in allr} - {None}):
-        out.append(f"| {b[2:]} | " + " | ".join(stat([x for x in v if dist(x) == b]) for v in W.values()) + " |")
-    sig = fit[key]
-    def edge(x):
-        f = x[key]
-        if f is None: return None
-        p = (cdf((x["_hi"] - f) / sig) - cdf((x["_lo"] - f) / sig)) * 100
-        e = float(x["yes_mid"]) - p            # market YES price minus model chance, in points
-        return "a model says YES is cheap (market under model)" if e < 0 else "b overpriced 0-15 pts" if e < 15 else "c overpriced 15-30 pts" if e < 30 else "d overpriced 30+ pts"
-    out += ["", "By how much the market's YES price is above the model's chance:", "",
-            "| Market vs model | " + " | ".join(W) + " |", "|---|" + "---|" * len(W)]
-    for b in sorted({edge(x) for x in allr} - {None}):
-        out.append(f"| {b[2:]} | " + " | ".join(stat([x for x in v if edge(x) == b]) for v in W.values()) + " |")
+def ystat(rs):
+    """buying YES with a resting order at the YES bid instead"""
+    c = p = n = 0
+    for x in rs:
+        if x.get("fy_touch", "") in ("", None) or x.get("yes_bid_c", "") in ("", "0", "0.0"): continue
+        k = float(x["yes_bid_c"]) + float(x["fee"]); c += k; p += (100 if x["result"] == "yes" else 0) - k; n += 1
+    return f"{p / c:+.0%} ({n})" if n >= 40 else f"few ({n})"
+
+sig = fit["_f1"]
+def chance(x):
+    f = x["_f1"]
+    if f is None: return None
+    return (cdf((x["_hi"] - f) / sig) - cdf((x["_lo"] - f) / sig)) * 100
+def gap(x):
+    p = chance(x)
+    if p is None: return None
+    e = float(x["yes_mid"]) - p
+    return ("a YES cheap: market 10+ pts under model" if e <= -10 else "b YES fair: within 10 pts" if e < 10
+            else "c YES overpriced 10-30 pts" if e < 30 else "d YES overpriced 30+ pts")
+out = ["# Weather high-temperature markets vs model forecasts (Open-Meteo, forecast made 1 day before)", "",
+       f"Markets with a forecast: {cov}. Forecast error spread fitted on the first half: {sig:.1f}F.",
+       "Profit per $1, cautious fills. NO = our usual resting NO order; YES = resting order at the YES bid.", ""]
+for b in sorted({x["_band"] for x in allr}):
+    out += [f"## {b}", "", "| Market vs model | side | " + " | ".join(W) + " |", "|---|---|" + "---|" * len(W)]
+    out.append("| all | NO | " + " | ".join(stat([x for x in v if x["_band"] == b]) for v in W.values()) + " |")
+    for g in sorted({gap(x) for x in allr if x["_band"] == b} - {None}):
+        sel = lambda x: x["_band"] == b and gap(x) == g
+        out.append(f"| {g[2:]} | NO | " + " | ".join(stat([x for x in v if sel(x)]) for v in W.values()) + " |")
+        if g.startswith("a"):
+            out.append(f"| {g[2:]} | YES | " + " | ".join(ystat([x for x in v if sel(x)]) for v in W.values()) + " |")
     out.append("")
-out += ["All bets: " + " | ".join(f"{k} {stat(v)}" for k, v in W.items())]
 open(D + "forecast_test.md", "w").write("\n".join(out) + "\n")
 print("\n".join(out))
