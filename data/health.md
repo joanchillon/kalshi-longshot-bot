@@ -1,3 +1,3 @@
-# Bot health, 2026-12-02 18:47 UTC
+# Bot health, 2026-12-02 19:00 UTC
 
-All checks passed.
+- 1 duplicate rows in data/fill_quality.csv
