@@ -1,4 +1,4 @@
-import os, sys, tempfile, csv, time
+import os, sys, tempfile, csv
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import kalshi_bot as kb
 d = tempfile.mkdtemp()

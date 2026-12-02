@@ -140,7 +140,7 @@ def clv_line(rows):
 
 
 # What the real trade tape backtest said each type should earn per $1 bet (Dec 2026)
-EXPECTED = {"weather": (95.9, 0.6), "politics": (94.5, 7.1), "elections": (91.7, 5.1),
+EXPECTED = {"weather": (95.9, 0.6), "weather middle": (70.0, 10.0), "politics": (94.5, 7.1), "elections": (91.7, 5.1),
             "culture": (94.1, 1.9), "financial": (91.2, 6.3)}
 JUDGE_FROM = "2026-12-01T16:00"          # when the current rules went live
 # the owner's Google Sheet (only opens for accounts it is shared with)
@@ -166,7 +166,13 @@ def expected_table(rows):
         if r["ticker"] not in new:
             continue
         s = r["ticker"].split("-")[0]
-        by[rules.classify(s, (cats.get(s) or {}).get("c", ""))].append(r)
+        t = rules.classify(s, (cats.get(s) or {}).get("c", ""))
+        try:                                   # middle brackets: NO bought under 85c a contract
+            if t == "weather" and int(r["cost_c"]) < 85 * float(r["no_count"]):
+                t = "weather middle"
+        except (KeyError, ValueError):
+            pass
+        by[t].append(r)
     if not by:
         return []
     out = ["", "**Real vs backtest, since the current rules went live**", "",

@@ -64,6 +64,7 @@ MAX_PER_SERIES = 2
 MAX_PER_CITY = 5          # sweep: a cap of 2 cost money over the year; 5 is about the same as none
 MAX_PER_WEATHER_SYSTEM = 99  # was 3; full year real fills: no cap $641 vs $538 (cap 3), same worst drop
 MAX_PER_CATEGORY = 25              # many small bets beat few big ones (year simulation)
+MAX_PER_WEATHER = 50               # weather tails and middle brackets were each simulated with 25
 DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
 DAILY_LOSS_LIMIT = 0.15            # no new bets for the rest of the day after losing 15% today
 MAX_AT_RISK = 0.95                 # open bets plus resting orders: at most 95% of equity
@@ -1212,7 +1213,8 @@ def run_once(k):
         if rk and region_count.get(rk, 0) >= MAX_PER_WEATHER_SYSTEM:
             continue                             # same region, same day: one weather system
         cat = cat_of(c["ticker"])
-        if cat_count.get(cat, 0) >= MAX_PER_CATEGORY:
+        cap = MAX_PER_WEATHER if c["series"].startswith(WEATHER_PREFIXES) else MAX_PER_CATEGORY
+        if cat_count.get(cat, 0) >= cap:
             continue                     # too much riding on one category
         raw_cat = (st.get("series_cat", {}).get(c["series"]) or {}).get("c", "")
         frac = edges.bet_fraction(rules.classify(c["series"], raw_cat), c["price"], type_stats)
