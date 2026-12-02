@@ -43,8 +43,9 @@ jobs:
     timeout-minutes: 100
     strategy:
       fail-fast: false
+      max-parallel: 4                     # leave GitHub runner slots free so the bot sync never queues
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]       # 8 jobs at once, each takes 1/8 of the series
+        part: [0, 1, 2, 3, 4, 5, 6, 7]       # 8 parts, each takes 1/8 of the series
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
