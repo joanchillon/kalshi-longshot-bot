@@ -1,4 +1,7 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
+2026-12-02 01:21,KXHIGHTDC-26DEC02-B54.5,"Will the maximum temperature be 54-55° on Dec 2, 2",Weather,22.0,32.0,7.04,Open,,,
+2026-12-02 01:21,KXHIGHPHIL-26DEC02-B51.5,"Will the maximum temperature be 51-52° on Dec 2, 2",Weather,22.0,32.0,7.04,Open,,,
+2026-12-02 01:14,KXGOVTSHUTDOWN-26DEC12,"Will the US government be shut down on Dec 12, 202",Politics,8.0,80.0,6.4,Open,,,
 2026-12-02 00:55,KXHIGHTBOS-26DEC02-B44.5,"Will the maximum temperature be 44-45° on Dec 2, 2",Weather,13.0,55.0,7.15,Open,,,
 2026-12-02 00:16,KXHIGHTATL-26DEC02-B65.5,"Will the maximum temperature be 65-66° on Dec 2, 2",Weather,11.0,63.0,6.93,Open,,,
 2026-12-02 00:12,KXHIGHNY-26DEC02-B48.5,"Will the maximum temperature be 48-49° on Dec 2, 2",Weather,12.0,57.0,6.84,Open,,,
