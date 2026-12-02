@@ -1,4 +1,4 @@
-# Backtest, last 365 days (run 2026-12-02 18:47 UTC)
+# Backtest, last 365 days (run 2026-12-02 22:33 UTC)
 
 Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live bot adds forecast and sharp odds checks on top.
 
