@@ -66,13 +66,15 @@ def problems_for(c, st):
     lo, hi = rule["yes"]
     if y is None or not (lo <= y <= hi):
         out.append(f"YES {y} outside {lo}-{hi}")
+    elif rule.get("skip_yes") and rule["skip_yes"][0] <= y < rule["skip_yes"][1]:
+        out.append(f"YES {y} inside the skipped gap {rule['skip_yes']}")
     if series.startswith(rules.DROPPED):
         out.append("dropped series")
     if rules.is_touch(series, mtype):
         out.append("touch market")
     if mtype == "financial" and not edges.single_stock(series):
         out.append("financial but not a single stock")
-    if c.get("price") is None or not (50 <= c["price"] <= 99):
+    if c.get("price") is None or not (100 - hi - 1 <= c["price"] <= 99):   # NO = 100 - YES
         out.append(f"odd NO price {c.get('price')}")
     if c.get("net") is not None and c["net"] < kb.MIN_NET_RETURN:
         out.append(f"net {c['net']:.3f} under minimum")
