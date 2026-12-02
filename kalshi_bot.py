@@ -60,7 +60,7 @@ MIN_NET_RETURN = 0.02              # at least 2% profit per win after fees
 # Money management
 CASH_RESERVE = 0.03                # small buffer for fees and rounding
 MAX_NEW_ORDERS_PER_RUN = 10
-MAX_PER_SERIES = 2
+MAX_PER_SERIES = 4                 # 4 vs 2 (year, real fills): same money on the unseen half, +7% on the year, worst drop 29% -> 15%
 MAX_PER_CITY = 5          # sweep: a cap of 2 cost money over the year; 5 is about the same as none
 MAX_PER_WEATHER_SYSTEM = 99  # was 3; full year real fills: no cap $641 vs $538 (cap 3), same worst drop
 MAX_PER_CATEGORY = 25              # many small bets beat few big ones (year simulation)
