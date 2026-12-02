@@ -61,6 +61,27 @@ jobs:
             python kalshi_bot.py
           fi
 
+      # GitHub's own schedules never fire in this repo, so the weekly email rides on the
+      # sync: the first sync after 6pm Sunday (Pacific) sends it, once per week.
+      - name: Weekly report (Sunday evening)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPORT_MENTION: ${{ github.repository_owner }}
+          REPORT_TITLE_FILE: /tmp/title.txt
+          REPORT_BODY_FILE: /tmp/body.md
+        run: |
+          week=$(TZ=America/Los_Angeles date +%G-W%V)
+          dow=$(TZ=America/Los_Angeles date +%u); hour=$(TZ=America/Los_Angeles date +%H)
+          last=$(cat data/weekly_last.txt 2>/dev/null || true)
+          if [ "$dow" = "7" ] && [ "$hour" -ge 18 ] && [ "$last" != "$week" ]; then
+            python weekly_report.py && \
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$(cat /tmp/title.txt)" --body-file /tmp/body.md && \
+            echo "$week" > data/weekly_last.txt
+          else
+            echo "Not report time ($week, day $dow, hour $hour, last sent $last)"
+          fi
+
       - name: Email an alert if something happened
         if: always()
         env:
