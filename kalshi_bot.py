@@ -709,6 +709,9 @@ def find_candidates(k, st=None, blocked=frozenset()):
         price = no_bid + 1                 # improve best NO bid by 1c
         if price >= no_ask:                # would cross, stay maker
             price = no_bid
+        if t.startswith(WEATHER_PREFIXES) and yes_mid < edges.WEATHER_MID_C:
+            price = no_bid                 # weather tails: join the best bid instead (year test:
+                                           # +4% on the unseen half with cautious fills, smaller drop)
         # first pass without fees (most series charge makers nothing); the real fee
         # check comes below once the series' fee type is known. Assuming the fee here
         # wrongly threw out the cheapest weather bets.
