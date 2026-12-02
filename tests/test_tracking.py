@@ -90,7 +90,7 @@ class FillK:
             {"fill_id": "f2", "ticker": "KXMINE-2", "outcome_side": "no",
              "yes_price_dollars": "0.1000", "created_time": ten_min_ago},       # too new: wait
             {"fill_id": "f3", "ticker": "KXNOTMINE-1", "side": "no", "action": "buy",
-             "no_price": 90, "created_time": two_h_ago},                       # not the bot's
+             "no_price": 90, "created_time": two_h_ago},                       # forgotten after a restart: still logged
             {"fill_id": "f4", "ticker": "KXMINE-3", "side": "yes", "action": "buy",
              "yes_price": 55, "created_time": two_h_ago},                      # stop loss buy: skip
         ])
@@ -100,12 +100,13 @@ class FillK:
 
 
 st = {"bot_tickers": ["KXMINE-1", "KXMINE-2", "KXMINE-3"]}
-assert kb.track_fills(FillK(), st) == 1
+assert kb.track_fills(FillK(), st) == 2
 rows = list(csv.DictReader(open(kb.FILL_FILE)))
 assert rows[0]["ticker"] == "KXMINE-1" and float(rows[0]["move_c"]) == -9.0, rows   # 79 - 88
+assert rows[1]["ticker"] == "KXNOTMINE-1"
 assert list(st["fills_pending"]) == ["f2"]
 assert kb.track_fills(FillK(), st) == 0                                   # no duplicates
-assert len(list(csv.DictReader(open(kb.FILL_FILE)))) == 1
+assert len(list(csv.DictReader(open(kb.FILL_FILE)))) == 2
 
 # ---------------------------------------------------------------- closing line value
 edges.ODDS_API_KEY = "test"

@@ -85,6 +85,31 @@ def dedupe_file(path):
             w.writerows(keep)
 
 
+def equity_marks():
+    """Peak equity and today's first reading, from the full equity history, so a server
+    restart (which can lose the bot's memory) never resets the drawdown or daily limits."""
+    import csv as _csv, datetime as _dt
+    path = os.path.join(DATA, "equity.csv")
+    if not os.path.exists(path):
+        return {}
+    day = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(hours=5)).date().isoformat()
+    peak, first = 0, None
+    with open(path) as f:
+        for row in _csv.reader(f):
+            try:
+                t = _dt.datetime.fromisoformat(row[0])
+                c = int(round(float(row[1]) * 100))
+            except (ValueError, IndexError):
+                continue
+            peak = max(peak, c)
+            if first is None and (t - _dt.timedelta(hours=5)).date().isoformat() == day:
+                first = c
+    out = {"peak_equity_c": peak, "day": day}
+    if first is not None:
+        out["day_start_equity_c"] = first
+    return out
+
+
 def render_hours():
     """(hours awake so far this month, hours left in the month), counted from the
     balance rows the bot writes every scan: each half hour with a row = awake."""
@@ -233,6 +258,7 @@ def main():
         open(PAUSE, "w").write("stop rule")
     before = settled_count()
     payload = {"state": state, "paused": os.path.exists(PAUSE), "dry_run": dry,
+               "equity_marks": equity_marks(),
                "blocked": blocked, "type_stats": type_stats, "bot_tickers": sorted(bot_tickers),
                "keepalive": keepalive_ok()}
 

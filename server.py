@@ -120,6 +120,27 @@ def loop():
 
 
 # ---------------------------------------------------------------- sync
+def merge_state(saved, live):
+    """After a restart the bot may trade a few minutes (self start) before GitHub's saved
+    state arrives. Keep both: lists are joined, dicts merged (newer wins), and for the fill
+    clock the later time wins, so nothing done since the restart is forgotten."""
+    out = dict(saved)
+    for key, val in (live or {}).items():
+        old = out.get(key)
+        if isinstance(val, list) and isinstance(old, list):
+            out[key] = old + [v for v in val if v not in old]
+        elif isinstance(val, dict) and isinstance(old, dict):
+            out[key] = {**old, **val}
+        elif key in ("fills_ts", "peak_equity_c") and old:
+            out[key] = max(old, val)
+        elif key in ("day_start_equity_c", "day_stopped") and old is not None \
+                and saved.get("day") == (live or {}).get("day"):
+            out[key] = old if key == "day_start_equity_c" else (old or val)
+        else:
+            out[key] = val
+    return out
+
+
 def sync(payload):
     with LOCK:
         kb.DRY_RUN = bool(payload.get("dry_run", True))
@@ -127,9 +148,19 @@ def sync(payload):
         kb.EXTRA_TYPE_STATS = payload.get("type_stats") or {}
         STATUS["keepalive"] = bool(payload.get("keepalive", True))
 
-        st = kb.load_state() if STATUS["synced"] else (payload.get("state") or {})
-        known = set(st.get("bot_tickers", [])) | set(payload.get("bot_tickers") or [])
-        st["bot_tickers"] = sorted(known)[-500:]
+        if STATUS["synced"]:
+            st = kb.load_state()
+        else:                              # first sync after a restart: GitHub's saved state, plus
+            st = merge_state(payload.get("state") or {}, kb.load_state())   # anything done since
+        marks = payload.get("equity_marks") or {}
+        if marks.get("peak_equity_c"):
+            st["peak_equity_c"] = max(st.get("peak_equity_c", 0), marks["peak_equity_c"])
+        if marks.get("day_start_equity_c") and marks.get("day") == st.get("day", marks.get("day")):
+            st["day"] = marks["day"]
+            st["day_start_equity_c"] = marks["day_start_equity_c"]
+        known = list(st.get("bot_tickers", []))
+        known += [t for t in (payload.get("bot_tickers") or []) if t not in known]
+        st["bot_tickers"] = known[-500:]
         kb.save_state(st)
 
         # pause: deleting PAUSED.flag in GitHub resumes a pause we already reported

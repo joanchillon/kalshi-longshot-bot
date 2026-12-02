@@ -864,14 +864,13 @@ def track_fills(k, st):
     """Fill quality: record what each NO bet the bot bought is worth one hour
     after it filled. If prices keep moving against us right after fills, the
     orders are being picked off by better informed traders."""
-    mine = set(st.get("bot_tickers", []))
     pend = st.setdefault("fills_pending", {})
     since = int(st.get("fills_ts") or (time.time() - 86400))
     newest = since
     for f in k.paged("/portfolio/fills", "fills", {"limit": 200, "min_ts": since}):
         t = f.get("ticker") or f.get("market_ticker") or ""
-        if t not in mine or not _is_no_buy(f):
-            continue
+        if not _is_no_buy(f):            # every NO buy is logged: the owner doesn't trade by hand,
+            continue                     # and a restart can briefly forget which tickers are ours
         key = str(f.get("fill_id") or f.get("trade_id") or f"{t}:{f.get('created_time')}")
         if key in pend or key in st.get("fills_done", []):
             continue
