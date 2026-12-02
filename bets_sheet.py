@@ -75,7 +75,10 @@ def main():
             ret = round(profit / cost, 4) if cost else ""
         else:
             profit, status, ret = "", "Open", ""
-        rows.append([short_time(b["time"]), t, titles.get(t, ""), NAMES.get(mtype, mtype), qty or "", price,
+        label = NAMES.get(mtype, mtype)
+        if label == "Weather" and price != "" and float(price) < 85:
+            label = "Weather middle"
+        rows.append([short_time(b["time"]), t, titles.get(t, ""), label, qty or "", price,
                      round(cost, 2) if cost else "", status, short_time(s["settled_time"]) if s else "",
                      profit, ret])
     rows.sort(key=lambda r: r[0], reverse=True)

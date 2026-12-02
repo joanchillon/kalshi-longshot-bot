@@ -72,6 +72,11 @@ def main():
         day[d][3] += p
         s = r["ticker"].split("-")[0]
         mt = NAMES.get(rules.classify(s, (cats.get(s) or {}).get("c", "")), "Other")
+        try:                               # middle brackets win less often but pay more: own row
+            if mt == "Weather" and int(r.get("cost_c") or 0) < 85 * float(r.get("no_count") or 0):
+                mt = "Weather middle"
+        except ValueError:
+            pass
         bt = by_type[mt]
         bt[0] += 1
         bt[1 if won else 2] += 1
