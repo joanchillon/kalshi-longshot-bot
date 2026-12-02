@@ -28,7 +28,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-01 11:50,KXRAIN-26DEC02-AUS,"Will it rain in Austin on Dec 2, 2026?",Weather,30.0,92.0,27.6,Open,,,
 2026-12-01 05:00,KXDIESELW-26DEC07-T5.52,"Will Diesel Price on December 7, 2026 be above $5.",Gas/diesel weekly,6.0,86.0,5.16,Open,,,
 2026-12-01 04:47,KXAAAGASW-26DEC07-3.4600,Will average **gas prices** be above $3.4600?,Gas/diesel weekly,4.0,80.0,3.2,Open,,,
-2026-12-01 04:21,KXHIGHTATL-26DEC01-T63,"Will the maximum temperature be >63° on Dec 1, 202",Weather,8.0,92.0,7.36,Open,,,
+2026-12-01 04:21,KXHIGHTATL-26DEC01-T63,"Will the maximum temperature be >63° on Dec 1, 202",Weather,8.0,92.0,7.36,Won,2026-12-02 13:08,0.64,0.087
 2026-12-01 02:31,KXRAINLAXM-26NOV-3,Rain in Los Angeles in Nov 2026?,Weather,24.0,94.5,22.68,Won,2026-12-01 16:13,1.32,0.0582
 2026-11-30 23:53,KXRAIN-26NOV30-MIA,"Will it rain in Miami on Nov 30, 2026?",Weather,40.0,92.2,36.9,Won,2026-12-01 12:41,3.1,0.084
 2026-11-30 22:31,KXDFBPOKALADVANCE-26DEC01BMUBSC-BSC,Hertha To Advance,Sports,3.0,85.0,2.55,Won,2026-12-01 21:46,0.45,0.1765
