@@ -87,7 +87,18 @@ PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
 SETTLE_FILE = os.path.join(DATA_DIR, "settlements.csv")
 FILL_FILE = os.path.join(DATA_DIR, "fill_quality.csv")
 FEATURE_FILE = os.path.join(DATA_DIR, "bet_features.csv")
-CERTAIN_FILE = os.path.join(DATA_DIR, "certain_no.csv")   # live log of "result already known" markets
+CERTAIN_FILE = os.path.join(DATA_DIR, "certain_no.csv")
+# data accuracy logs (no bets): what the market looked like when we decided, what really
+# happened to every order we posted, and the raw station readings weather bets settle on
+SCANLOG_FILE = os.path.join(DATA_DIR, "scan_log.csv")
+SCANLOG_FIELDS = ["time", "ticker", "yes_bid_c", "yes_ask_c", "volume_24h", "hours_left", "decision",
+                  "yes_depth3", "no_depth3"]
+ORDERS_FILE = os.path.join(DATA_DIR, "order_outcomes.csv")
+ORDERS_FIELDS = ["order_id", "ticker", "placed", "ended", "no_price_c", "count", "filled", "status",
+                 "touch_trades", "through_trades", "touch_contracts", "first_touch_min"]
+METAR_FILE = os.path.join(DATA_DIR, "metar.csv")
+METAR_FIELDS = ["station", "obs_time", "temp_c"]
+SCANLOG_TYPES = ("politics", "elections", "financial")   # live log of "result already known" markets
 CERTAIN_FIELDS = ["time", "ticker", "yes_bid_c", "yes_ask_c", "no_ask_c", "volume_24h", "high_so_far_f",
                   "yes_min_f", "hours_to_close"]
 BET_FILE = os.path.join(DATA_DIR, "bets.csv")          # every fill the bot gets, for the Bets sheet
@@ -528,6 +539,99 @@ def watch_certain_no(m, st):
         "hours_to_close": round((parse_ts(m["close_time"]) - now()).total_seconds() / 3600, 1)}])
 
 
+def scan_note(st, t, yb, ya, vol, hours_left, decision, book=None):
+    """Remember what a market in our price range looked like and what we decided. Logged
+    when the decision changes, when the price changes (at most every 30 min) or every 2 h."""
+    if not (t.startswith(WEATHER_PREFIXES) or edges.last_mtype(t, st) in SCANLOG_TYPES):
+        return
+    seen = st.setdefault("scanlog", {})
+    nowt = time.time()
+    last = seen.get(t)
+    if last:
+        changed = last[1] != decision
+        moved = (last[2], last[3]) != (yb, ya) and nowt - last[0] >= 1800
+        if not (changed or moved or nowt - last[0] >= 7200):
+            return
+    seen[t] = [nowt, decision, yb, ya]
+    if len(seen) > 3000:
+        for old in sorted(seen, key=lambda x: seen[x][0])[:500]:
+            seen.pop(old, None)
+    f = edges.book_features(book) if book else {}
+    scan_note.rows.append({"time": now().isoformat(timespec="seconds"), "ticker": t, "yes_bid_c": yb,
+                           "yes_ask_c": ya, "volume_24h": int(vol or 0),
+                           "hours_left": round(hours_left, 1) if hours_left is not None else "",
+                           "decision": decision, "yes_depth3": f.get("book_yes_top3", ""),
+                           "no_depth3": f.get("book_no_top3", "")})
+
+
+scan_note.rows = []
+
+
+def track_orders(k, st, resting, limit=20):
+    """For every order we posted that is no longer resting: did it fill, and how many trades
+    happened at our price while it waited? Shows how close the backtest's fill rule is."""
+    open_ = st.setdefault("orders_open", {})
+    live = {o.get("order_id") for o in resting}
+    rows = []
+    for oid in [o for o in list(open_) if o not in live][:limit]:
+        info = open_.pop(oid)
+        try:
+            o = k.req("GET", f"/portfolio/orders/{oid}").get("order", {})
+        except Exception:
+            o = {}
+        ended = o.get("last_update_time") or now().isoformat()
+        try:
+            a, b = parse_ts(info["placed"]), parse_ts(ended)
+        except (ValueError, TypeError):
+            a = b = now()
+        yes_ask = 100 - info["price"]
+        touch = through = 0
+        tc, first = 0.0, ""
+        try:
+            for tr in k.paged("/markets/trades", "trades", {"ticker": info["ticker"], "limit": 1000,
+                                                             "min_ts": int(a.timestamp()),
+                                                             "max_ts": int(b.timestamp()) + 1}):
+                side = tr.get("taker_outcome_side") or tr.get("taker_side")
+                yp = cents(tr, "yes_price")
+                if side != "yes" or yp is None or yp < yes_ask:
+                    continue
+                touch += 1
+                tc += num(tr, "count")
+                through += yp > yes_ask
+                m = (parse_ts(tr["created_time"]) - a).total_seconds() / 60
+                first = round(m, 1) if first == "" or m < first else first
+        except Exception:
+            pass
+        rows.append({"order_id": oid, "ticker": info["ticker"], "placed": info["placed"], "ended": ended,
+                     "no_price_c": info["price"], "count": info["count"],
+                     "filled": num(o, "fill_count") if o else "", "status": o.get("status", "unknown"),
+                     "touch_trades": touch, "through_trades": through, "touch_contracts": round(tc, 2),
+                     "first_touch_min": first})
+    for oid in list(open_)[:-400]:
+        open_.pop(oid, None)
+    append_rows(ORDERS_FILE, ORDERS_FIELDS, rows)
+
+
+def log_metar(st, get=None):
+    """Once an hour, save new readings from every weather settlement station."""
+    if time.time() - st.get("metar_logged", 0) < 3600:
+        return
+    st["metar_logged"] = time.time()
+    get = get or (lambda url, params: requests.get(url, params=params, headers=edges.UA, timeout=20).json())
+    ids = sorted(set(edges.STATION_ICAO.values()))
+    obs = get(edges.METAR_URL, {"ids": ",".join(ids), "format": "json", "hours": 3})
+    last = st.setdefault("metar_last", {})
+    rows = []
+    for o in sorted(obs if isinstance(obs, list) else [], key=lambda o: o.get("obsTime", 0)):
+        sid, ot = o.get("icaoId"), o.get("obsTime")
+        if not sid or ot is None or o.get("temp") is None or ot <= last.get(sid, 0):
+            continue
+        last[sid] = ot
+        rows.append({"station": sid, "obs_time": dt.datetime.fromtimestamp(int(ot), dt.timezone.utc)
+                     .isoformat(timespec="minutes"), "temp_c": o["temp"]})
+    append_rows(METAR_FILE, METAR_FIELDS, rows)
+
+
 def find_candidates(k, st=None, blocked=frozenset()):
     st = st if st is not None else {}
     edges.weather_check.storms = {}
@@ -581,13 +685,24 @@ def find_candidates(k, st=None, blocked=frozenset()):
         if not (YES_MIN <= yes_mid <= YES_MAX):
             stats["not_longshot"] += 1
             continue
+        try:
+            hl0 = (parse_ts(m["close_time"]) - t0).total_seconds() / 3600
+        except (KeyError, ValueError):
+            hl0 = None
+
+        def skip(why, _t=t, _yb=yb, _ya=ya, _m=m, _hl=hl0):
+            stats[why] = stats.get(why, 0) + 1
+            try:
+                scan_note(st, _t, _yb, _ya, num(_m, "volume_24h"), _hl, why)
+            except Exception:
+                pass
         vol = num(m, "volume_24h")
         if vol < MIN_VOLUME_24H:
-            stats["low_volume"] += 1
+            skip("low_volume")
             continue
         weather_mid = t.startswith(WEATHER_PREFIXES) and yes_mid >= edges.WEATHER_MID_C
         if vol >= WEATHER_MAX_VOLUME_24H and t.startswith(WEATHER_PREFIXES) and not weather_mid:
-            stats["weather_heavy_trading"] = stats.get("weather_heavy_trading", 0) + 1
+            skip("weather_heavy_trading")
             continue                       # heavy trading on a weather market: someone knows (lost 10% in test)
         no_bid, no_ask = 100 - ya, 100 - yb
         price = no_bid + 1                 # improve best NO bid by 1c
@@ -598,11 +713,11 @@ def find_candidates(k, st=None, blocked=frozenset()):
         # wrongly threw out the cheapest weather bets.
         net = (100 - price) / price
         if net < MIN_NET_RETURN:
-            stats["low_return"] += 1
+            skip("low_return")
             continue
         prev = cents(m, "previous_yes_bid") or cents(m, "previous_price")
         if prev and prev > 0 and yb - prev >= max(prev * MAX_RECENT_MOVE, RECENT_MOVE_MIN_C):
-            stats["recent_move"] = stats.get("recent_move", 0) + 1   # fresh news, stay out
+            skip("recent_move")   # fresh news, stay out
             continue
         # hours until it ends: the earlier of close and expected settlement
         # (game markets often close days after the game itself)
@@ -619,33 +734,37 @@ def find_candidates(k, st=None, blocked=frozenset()):
                                  .get("series", {}),
                                  hours_left=hours_left, days_left=days_left)
         if not ok:
-            stats[reason] = stats.get(reason, 0) + 1
+            skip(reason)
             continue
         # Losses have this in common: YES climbed from where the market opened to our price
         # (1,300 such bets were priced about right: no edge). Skip markets that rose to us.
         first = opening_mid(k, m, st)
         if first is not None and yes_mid - first > ROSE_SINCE_OPEN_C and not weather_mid:
-            stats["rose_since_open"] = stats.get("rose_since_open", 0) + 1
+            skip("rose_since_open")
             continue
         mtype_now = edges.last_mtype(t, st)
         quiet = edges.in_news_window(mtype_now, series_of(t))
         if quiet:
-            stats[quiet] = stats.get(quiet, 0) + 1      # new information landing: stand aside
+            skip(quiet)      # new information landing: stand aside
             continue
         try:
             book = k.req("GET", f"/markets/{t}/orderbook")
         except Exception:
             book = None
         if book and edges.yes_pressure(book):
-            stats["yes_pressure"] = stats.get("yes_pressure", 0) + 1
+            skip("yes_pressure")
             continue
         # now that the series' real fee type is known, redo the profit math with it
         rate = edges.maker_fee_rate(series_of(t), st)
         fee_per = fee_cents(1, price, rate)
         net = (100 - price - fee_per) / (price + fee_per)
         if net < MIN_NET_RETURN:
-            stats["low_return"] += 1
+            skip("low_return")
             continue
+        try:
+            scan_note(st, t, yb, ya, vol, hours_left, "passed", book)
+        except Exception:
+            pass
         stats["passed"] += 1
         feats = {"mtype": mtype_now, "yes_mid": yes_mid, "spread": ya - yb, "hours_left": round(hours_left, 1),
                  "vol24": int(vol), "yes_move_24h": (yb - prev) if prev else "",
@@ -690,6 +809,8 @@ def find_candidates(k, st=None, blocked=frozenset()):
     with open(os.path.join(DATA_DIR, "last_scan.json"), "w") as f:
         json.dump(report, f, indent=2, default=str)
     print("Scan:", stats)
+    rows, scan_note.rows = scan_note.rows, []
+    append_rows(SCANLOG_FILE, SCANLOG_FIELDS, rows)
     find_candidates.last_stats = stats
     return out
 
@@ -1013,6 +1134,11 @@ def run_once(k):
             log(["warn", "", "", "", "", "", f"fill tracking: {str(e)[:150]}"])
 
     resting = cancel_stale(k, resting)
+    for job in (lambda: track_orders(k, st, resting), lambda: log_metar(st)):
+        try:
+            job()
+        except Exception as e:
+            log(["warn", "", "", "", "", "", f"data log: {str(e)[:150]}"])
     if not day_stop:
         try:
             spent = add_on_spikes(k, st, positions, resting, cash, equity)
@@ -1126,6 +1252,11 @@ def run_once(k):
                 if c.get("clv"):
                     st.setdefault("clv_pending", {})[c["ticker"]] = dict(
                         c["clv"], yes_c=100 - c["price"])
+                oid = resp.get("order_id") or (resp.get("order") or {}).get("order_id")
+                if oid:
+                    st.setdefault("orders_open", {})[oid] = {
+                        "ticker": c["ticker"], "price": c["price"], "count": count,
+                        "placed": now().isoformat(timespec="seconds")}
                 pm = st.setdefault("placed_mid", {})
                 pm[c["ticker"]] = c.get("yes_mid")     # what YES cost when we posted, for the guard
                 st.setdefault("order_score", {})[c["ticker"]] = c["score"]

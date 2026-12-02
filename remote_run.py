@@ -280,8 +280,11 @@ def main():
     for name, fields, key in (("fill_quality.csv", kb2.FILL_FIELDS, "fill_rows"),
                               ("bet_features.csv", kb2.FEATURE_FIELDS, "feature_rows"),
                               ("bets.csv", kb2.BET_FIELDS, "bet_rows"),
-                              ("certain_no.csv", kb2.CERTAIN_FIELDS, "certain_rows")):
+                              ("certain_no.csv", kb2.CERTAIN_FIELDS, "certain_rows"),
+                              ("order_outcomes.csv", kb2.ORDERS_FIELDS, "order_rows"),
+                              ("metar.csv", kb2.METAR_FIELDS, "metar_rows")):
         append_new(os.path.join(DATA, name), fields, out.get(key) or [])
+    kb2.append_rows(os.path.join(DATA, "scan_log.csv"), kb2.SCANLOG_FIELDS, out.get("scan_rows") or [])
     try:                                   # the Bets tab of the Google Sheet imports this file
         import subprocess
         rows = json.loads(subprocess.run([sys.executable, os.path.join(os.path.dirname(DATA), "bets_sheet.py")],
