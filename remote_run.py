@@ -45,6 +45,43 @@ ALERT_ACTIONS = {
 FREE_HOURS = float(os.environ.get("RENDER_FREE_HOURS") or 740)
 
 
+def append_new(path, fields, rows):
+    """Append only rows not already in the file: the server can resend rows after a restart."""
+    import csv as _csv
+    seen = set()
+    if os.path.exists(path):
+        with open(path, newline="") as f:
+            seen = {tuple(r.get(k, "") for k in fields) for r in _csv.DictReader(f)}
+    fresh, mine = [], set()
+    for r in rows:
+        key = tuple(str(r.get(k, "")) for k in fields)
+        if key not in seen and key not in mine:
+            mine.add(key)
+            fresh.append(r)
+    import kalshi_bot as kb2
+    kb2.append_rows(path, fields, fresh)
+
+
+def dedupe_file(path):
+    import csv as _csv
+    if not os.path.exists(path):
+        return
+    with open(path, newline="") as f:
+        rd = _csv.DictReader(f)
+        fields, rows = rd.fieldnames, list(rd)
+    keep, seen = [], set()
+    for r in rows:
+        k = tuple(r.values())
+        if k not in seen:
+            seen.add(k)
+            keep.append(r)
+    if len(keep) != len(rows):
+        with open(path, "w", newline="") as f:
+            w = _csv.DictWriter(f, fieldnames=fields)
+            w.writeheader()
+            w.writerows(keep)
+
+
 def render_hours():
     """(hours awake so far this month, hours left in the month), counted from the
     balance rows the bot writes every scan: each half hour with a row = awake."""
@@ -240,10 +277,11 @@ def main():
             write_alerts([f"{time.strftime('%Y-%m-%dT%H:%M:%S')},FEES,{r['ticker']},,,,,fee {r.get('fee_c')}c"
                           for r in fees])
     import kalshi_bot as kb2
-    kb2.append_rows(os.path.join(DATA, "fill_quality.csv"), kb2.FILL_FIELDS, out.get("fill_rows") or [])
-    kb2.append_rows(os.path.join(DATA, "bet_features.csv"), kb2.FEATURE_FIELDS, out.get("feature_rows") or [])
-    kb2.append_rows(os.path.join(DATA, "bets.csv"), kb2.BET_FIELDS, out.get("bet_rows") or [])
-    kb2.append_rows(os.path.join(DATA, "certain_no.csv"), kb2.CERTAIN_FIELDS, out.get("certain_rows") or [])
+    for name, fields, key in (("fill_quality.csv", kb2.FILL_FIELDS, "fill_rows"),
+                              ("bet_features.csv", kb2.FEATURE_FIELDS, "feature_rows"),
+                              ("bets.csv", kb2.BET_FIELDS, "bet_rows"),
+                              ("certain_no.csv", kb2.CERTAIN_FIELDS, "certain_rows")):
+        append_new(os.path.join(DATA, name), fields, out.get(key) or [])
     try:                                   # the Bets tab of the Google Sheet imports this file
         import subprocess
         rows = json.loads(subprocess.run([sys.executable, os.path.join(os.path.dirname(DATA), "bets_sheet.py")],
