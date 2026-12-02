@@ -1,0 +1,12 @@
+# Append-only logs: if two syncs save at once, keep both sides' rows (duplicates are removed on read)
+data/bets.csv merge=union
+data/bet_features.csv merge=union
+data/bot_log.csv merge=union
+data/certain_no.csv merge=union
+data/clv.csv merge=union
+data/equity.csv merge=union
+data/fill_quality.csv merge=union
+data/metar.csv merge=union
+data/nws_forecasts.csv merge=union
+data/order_outcomes.csv merge=union
+data/scan_log.csv merge=union

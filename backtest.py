@@ -220,7 +220,7 @@ def load_cache():
         try:
             with gzip.open(_cache_path(name), "rt") as f:
                 CACHE[name] = json.load(f)
-        except (OSError, ValueError):
+        except (OSError, ValueError, EOFError):   # a cut-off run can leave a half-written cache
             CACHE[name] = {}
     print("cache:", {k: len(v) for k, v in CACHE.items()}, flush=True)
 

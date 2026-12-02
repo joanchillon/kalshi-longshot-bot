@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main          # latest data, not the commit from when this sync was queued
 
       - uses: actions/setup-python@v6
         with:
