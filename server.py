@@ -80,6 +80,32 @@ def read(path):
         return ""
 
 
+REPO = os.environ.get("RENDER_GIT_REPO_SLUG") or "joanchillon/kalshi-longshot-bot"
+
+
+def restore_from_github():
+    """Right after a restart, before trading on our own: pull the last saved state and the
+    pause flag straight from the repo, so a restart never forgets the peak, the add-ons
+    done, or a pause. Works while the repo is public; if it can't, the first sync merges."""
+    import requests
+    base = f"https://raw.githubusercontent.com/{REPO}/main/data/"
+    try:
+        r = requests.get(base + "PAUSED.flag", timeout=15)
+        if r.status_code == 200:
+            open(kb.PAUSE_FLAG, "w").write("paused (restored from GitHub)")
+    except Exception:
+        pass
+    try:
+        r = requests.get(base + "state.json", timeout=20)
+        if r.status_code == 200:
+            with LOCK:
+                kb.save_state(merge_state(r.json(), kb.load_state()))
+            return True
+    except Exception:
+        pass
+    return False
+
+
 # ---------------------------------------------------------------- the loop
 def loop():
     while True:
@@ -87,6 +113,7 @@ def loop():
             if (not STATUS["synced"]
                     and time.time() - STATUS["started"] > SELF_START_MINUTES * 60):
                 # GitHub's scheduler is unreliable: don't sit idle waiting for it.
+                STATUS["github_state"] = restore_from_github()
                 with LOCK:
                     kb.DRY_RUN = RENDER_DRY_RUN
                     kb.log(["self_start", "", "", "", "", "",
@@ -148,10 +175,11 @@ def sync(payload):
         kb.EXTRA_TYPE_STATS = payload.get("type_stats") or {}
         STATUS["keepalive"] = bool(payload.get("keepalive", True))
 
-        if STATUS["synced"]:
+        if STATUS.get("state_restored"):
             st = kb.load_state()
         else:                              # first sync after a restart: GitHub's saved state, plus
             st = merge_state(payload.get("state") or {}, kb.load_state())   # anything done since
+            STATUS["state_restored"] = True
         marks = payload.get("equity_marks") or {}
         if marks.get("peak_equity_c"):
             st["peak_equity_c"] = max(st.get("peak_equity_c", 0), marks["peak_equity_c"])

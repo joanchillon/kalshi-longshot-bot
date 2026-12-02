@@ -80,6 +80,7 @@ class LiveGuard:
     # ------------------------------------------------------------ messages
     def _on_open(self, ws):
         self.status["connected"] = True
+        self.status["error"] = None          # an old error would look like a live problem
         self.sid = None
         self.subscribed = set()
         self._sync_subscription()
