@@ -1,113 +1,52 @@
 {
-  "time": "2026-12-02T15:00:20+00:00",
+  "time": "2026-12-02T15:31:42+00:00",
   "filters": {
-    "scanned": 60615,
+    "scanned": 57451,
     "parlay": 0,
-    "no_quotes": 14053,
-    "wide_spread": 26459,
-    "not_longshot": 4437,
-    "low_volume": 9114,
+    "no_quotes": 11645,
+    "wide_spread": 25250,
+    "not_longshot": 4042,
+    "low_volume": 9761,
     "low_return": 0,
-    "already_happened": 4496,
-    "passed": 23,
-    "type_sports_skipped": 921,
+    "already_happened": 4555,
+    "passed": 1,
+    "type_sports_skipped": 998,
     "type_weather_too_far_ahead": 3,
-    "type_tech_skipped": 5,
-    "maker_fee_series": 769,
-    "type_econ_release_skipped": 26,
+    "maker_fee_series": 802,
+    "type_econ_release_skipped": 25,
+    "recent_move": 85,
     "type_culture_skipped": 22,
     "type_financial_too_far_ahead": 11,
-    "type_financial_price": 21,
-    "type_politics_price": 17,
-    "type_politics_too_close_to_end": 12,
-    "recent_move": 79,
+    "type_financial_price": 33,
+    "type_politics_price": 20,
+    "type_politics_too_close_to_end": 11,
+    "type_tech_skipped": 4,
     "type_published_wk_skipped": 7,
-    "type_crypto_skipped": 79,
-    "type_weather_price_gap": 18,
-    "weather_heavy_trading": 18,
-    "weather_hot_tail": 8,
-    "weather_reading_in_play": 1,
-    "weather_same_day_cutoff": 1,
+    "type_crypto_skipped": 86,
+    "weather_model_update": 23,
+    "type_weather_price_gap": 13,
+    "weather_heavy_trading": 20,
+    "weather_hot_tail": 7,
+    "weather_reading_in_play": 2,
+    "weather_same_day_cutoff": 3,
     "type_skip_skipped": 10,
-    "type_published_skipped": 5
+    "type_published_skipped": 8,
+    "financial_not_single_stock": 4
   },
   "top_candidates": [
     {
-      "ticker": "KXHIGHNY-26DEC02-B50.5",
-      "price": 34,
-      "net": 1.9411764705882353,
-      "days": 0.6250902641087963,
-      "title": "Will the maximum temperature be 50-51\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHNY-26DEC02-B48.5",
-      "price": 68,
-      "net": 0.47058823529411764,
-      "days": 0.6250902641087963,
-      "title": "Will the maximum temperature be 48-49\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHMIA-26DEC02-B84.5",
-      "price": 39,
-      "net": 1.564102564102564,
-      "days": 0.6250902641087963,
-      "title": "Will the maximum temperature be 84-85\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHPHIL-26DEC02-B51.5",
-      "price": 29,
-      "net": 2.4482758620689653,
-      "days": 0.6250902641087963,
-      "title": "Will the maximum temperature be 51-52\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTBOS-26DEC02-B46.5",
-      "price": 67,
-      "net": 0.4925373134328358,
-      "days": 0.6250902641087963,
-      "title": "Will the maximum temperature be 46-47\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTATL-26DEC02-B63.5",
-      "price": 57,
-      "net": 0.7543859649122807,
-      "days": 0.6250902641087963,
-      "title": "Will the maximum temperature be 63-64\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHCHI-26DEC02-B55.5",
-      "price": 49,
-      "net": 1.0408163265306123,
-      "days": 0.666756930775463,
-      "title": "Will the maximum temperature be 55-56\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHCHI-26DEC02-B53.5",
-      "price": 57,
-      "net": 0.7543859649122807,
-      "days": 0.666756930775463,
-      "title": "Will the maximum temperature be 53-54\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTDAL-26DEC02-B73.5",
-      "price": 58,
-      "net": 0.7241379310344828,
-      "days": 0.666756930775463,
-      "title": "Will the maximum temperature be 73-74\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTHOU-26DEC02-B77.5",
-      "price": 63,
-      "net": 0.5873015873015873,
-      "days": 0.666756930775463,
-      "title": "Will the maximum temperature be 77-78\u00b0 on Dec 2, 2026?"
+      "ticker": "KXGOVTSHUTDOWN-26DEC12",
+      "price": 83,
+      "net": 0.20481927710843373,
+      "days": 9.979181773483797,
+      "title": "Will the US government be shut down on Dec 12, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-16T14:58:00Z",
-    "last_price_dollars": "0.1100",
-    "no_ask_dollars": "0.9200",
-    "no_bid_dollars": "0.9100",
+    "close_time": "2026-12-16T15:22:00Z",
+    "last_price_dollars": "0.1400",
+    "no_ask_dollars": "0.9900",
+    "no_bid_dollars": "0.5100",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -119,12 +58,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXEFOOTBALLGAME-26DEC020958CHARFRED-FRED",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "42.47",
-    "yes_ask_dollars": "0.0900",
-    "yes_ask_size_fp": "1061.36",
-    "yes_bid_dollars": "0.0800",
-    "yes_bid_size_fp": "1.01"
+    "ticker": "KXESOCCERGAME-26DEC021022ARKONYVE-TIE",
+    "volume_24h_fp": "3.36",
+    "volume_fp": "949.61",
+    "yes_ask_dollars": "0.4900",
+    "yes_ask_size_fp": "1.01",
+    "yes_bid_dollars": "0.0100",
+    "yes_bid_size_fp": "11.00"
   }
 }

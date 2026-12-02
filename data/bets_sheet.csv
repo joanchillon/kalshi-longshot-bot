@@ -25,7 +25,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-01 22:56,KXHIGHLAX-26DEC02-T67,"Will the maximum temperature be <67° on Dec 2, 202",Weather,7.0,98.0,6.86,Open,,,
 2026-12-01 16:35,KXRAIN-26DEC02-TPA,"Will it rain in Tampa on Dec 2, 2026?",Weather,14.309999999999999,97.5,13.95,Open,,,
 2026-12-01 15:29,KXINXU-26DEC01H1600-T7404.9999,"Will the S&P 500 be above 7404.9999 on Dec 1, 2026",Stocks,5.0,83.0,4.15,Won,2026-12-02 00:01,0.85,0.2048
-2026-12-01 14:27,KXGOOGSHARE-26DEC07-18.3,Google market share this week?,Tech,5.0,83.0,4.15,Open,,,
+2026-12-01 14:27,KXGOOGSHARE-26DEC07-18.3,Google market share this week?,Other,5.0,83.0,4.15,Open,,,
 2026-12-01 12:42,KXOPENSOURCESHARE-26DEC03-T63.4,Will Open vs. Closed Token Volume (open weights sh,Tech,1.0,91.0,0.91,Open,,,
 2026-12-01 11:50,KXRAIN-26DEC02-AUS,"Will it rain in Austin on Dec 2, 2026?",Weather,30.0,92.0,27.6,Open,,,
 2026-12-01 05:00,KXDIESELW-26DEC07-T5.52,"Will Diesel Price on December 7, 2026 be above $5.",Gas/diesel weekly,6.0,86.0,5.16,Open,,,
