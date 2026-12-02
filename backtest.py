@@ -52,6 +52,7 @@ TRADES = os.environ.get("BT_TRADES") == "1"
 if os.environ.get("BT_MAX_SPREAD"):
     kb.MAX_SPREAD = int(os.environ["BT_MAX_SPREAD"])
 RULES_OVERRIDE = json.loads(os.environ.get("BT_RULES") or "{}")
+SPORTS_ALL = bool(RULES_OVERRIDE.pop("_sports_all", False))   # include player props and every sports series
 if RULES_OVERRIDE:
     for _t, _o in RULES_OVERRIDE.items():
         rules.TYPES[_t] = dict(rules.TYPES.get(_t) or DEFAULT_RULE, **{k: (tuple(v) if k == "yes" else v) for k, v in _o.items()})
@@ -519,7 +520,7 @@ def main():
             mtype = rules.classify(tk, cat)
             if rules.TYPES.get(mtype) is None or ("maker" in SERIES[tk][1] and not MAKERFEE):
                 continue
-            if mtype == "sports" and tk not in edges.GAME_SERIES:
+            if mtype == "sports" and tk not in edges.GAME_SERIES and not SPORTS_ALL:
                 continue
             keep.append(tk)
         keep.sort()
@@ -621,7 +622,7 @@ def main():
         if life_h <= rule["cutoff_h"]:
             stats["too_short_lived"] = stats.get("too_short_lived", 0) + 1   # e.g. hourly crypto
             continue
-        if mtype == "sports" and series not in edges.GAME_SERIES and not ALL:
+        if mtype == "sports" and series not in edges.GAME_SERIES and not ALL and not SPORTS_ALL:
             stats["sports_no_odds_check"] = stats.get("sports_no_odds_check", 0) + 1  # live bot skips these
             continue
         todo.append((m, mtype, series))
