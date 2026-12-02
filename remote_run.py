@@ -45,16 +45,19 @@ ALERT_ACTIONS = {
 FREE_HOURS = float(os.environ.get("RENDER_FREE_HOURS") or 740)
 
 
-def append_new(path, fields, rows):
-    """Append only rows not already in the file: the server can resend rows after a restart."""
+def append_new(path, fields, rows, key_fields=None):
+    """Append only rows not already in the file: the server can resend rows after a restart,
+    or (fill quality) measure the same fill again with a later price. key_fields = what makes
+    a row the same row."""
     import csv as _csv
+    kf = key_fields or fields
     seen = set()
     if os.path.exists(path):
         with open(path, newline="") as f:
-            seen = {tuple(r.get(k, "") for k in fields) for r in _csv.DictReader(f)}
+            seen = {tuple(r.get(k, "") for k in kf) for r in _csv.DictReader(f)}
     fresh, mine = [], set()
     for r in rows:
-        key = tuple(str(r.get(k, "")) for k in fields)
+        key = tuple(str(r.get(k, "")) for k in kf)
         if key not in seen and key not in mine:
             mine.add(key)
             fresh.append(r)
@@ -277,8 +280,9 @@ def main():
             write_alerts([f"{time.strftime('%Y-%m-%dT%H:%M:%S')},FEES,{r['ticker']},,,,,fee {r.get('fee_c')}c"
                           for r in fees])
     import kalshi_bot as kb2
-    for name, fields, key in (("fill_quality.csv", kb2.FILL_FIELDS, "fill_rows"),
-                              ("bet_features.csv", kb2.FEATURE_FIELDS, "feature_rows"),
+    append_new(os.path.join(DATA, "fill_quality.csv"), kb2.FILL_FIELDS, out.get("fill_rows") or [],
+               key_fields=["fill_time", "ticker", "no_paid_c"])
+    for name, fields, key in (("bet_features.csv", kb2.FEATURE_FIELDS, "feature_rows"),
                               ("bets.csv", kb2.BET_FIELDS, "bet_rows"),
                               ("certain_no.csv", kb2.CERTAIN_FIELDS, "certain_rows"),
                               ("order_outcomes.csv", kb2.ORDERS_FIELDS, "order_rows"),
