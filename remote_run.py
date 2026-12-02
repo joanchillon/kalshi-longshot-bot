@@ -37,6 +37,7 @@ ALERT_ACTIONS = {
     "EDGE_STOP": "Stop rule: 300+ bets under the current rules and still losing money, bot PAUSED. Delete data/PAUSED.flag (or run the workflow with resume) to restart",
     "FEES": "Kalshi charged fees on our orders: the edge assumes free maker orders, check which markets",
     "RENDER_HOURS": "Render free hours running low: the bot now sleeps between syncs until next month",
+    "HEALTH": "Health check found a problem (details in data/health.md)",
 }
 
 # Render's free plan gives 750 instance hours a month. One service awake all month
@@ -297,6 +298,16 @@ def main():
     elif os.path.exists(PAUSE):
         os.remove(PAUSE)
     print("Server status:", out.get("status"))
+    try:
+        import health
+        issues = health.check(out, out.get("state") or {})
+        due = health.report(issues)
+        print("Health:", issues or "all checks passed")
+        if due:
+            stamp = time.strftime('%Y-%m-%dT%H:%M:%S')
+            write_alerts([f"{stamp},HEALTH,,,,,,{m.replace(',', ';')}" for m in due])
+    except Exception as e:
+        print("health check:", e)
     if out.get("settlements"):
         import kalshi_bot as kb
         added = kb.merge_settlements(os.path.join(DATA, "settlements.csv"), out["settlements"])
