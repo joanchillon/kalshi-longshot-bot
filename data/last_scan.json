@@ -1,112 +1,50 @@
 {
-  "time": "2026-12-02T08:59:30+00:00",
+  "time": "2026-12-02T09:30:27+00:00",
   "filters": {
-    "scanned": 52977,
+    "scanned": 54213,
     "parlay": 0,
-    "no_quotes": 12891,
-    "wide_spread": 26341,
-    "not_longshot": 3131,
-    "low_volume": 4757,
+    "no_quotes": 11755,
+    "wide_spread": 26419,
+    "not_longshot": 3424,
+    "low_volume": 6606,
     "low_return": 0,
-    "already_happened": 4233,
-    "passed": 23,
-    "type_sports_skipped": 697,
+    "already_happened": 4224,
+    "passed": 1,
+    "type_sports_skipped": 805,
     "type_weather_too_far_ahead": 1,
-    "recent_move": 60,
-    "maker_fee_series": 578,
-    "type_econ_release_skipped": 30,
-    "type_politics_price": 19,
-    "type_culture_skipped": 21,
-    "type_tech_skipped": 9,
-    "type_financial_too_far_ahead": 8,
-    "type_financial_price": 18,
+    "type_tech_skipped": 10,
+    "maker_fee_series": 613,
+    "type_econ_release_skipped": 29,
+    "recent_move": 63,
+    "type_politics_price": 20,
+    "type_culture_skipped": 20,
+    "type_financial_too_far_ahead": 9,
+    "type_financial_price": 19,
     "type_politics_too_close_to_end": 14,
-    "type_published_wk_skipped": 3,
-    "type_crypto_skipped": 98,
-    "type_weather_price_gap": 19,
-    "weather_heavy_trading": 8,
-    "weather_same_day_cutoff": 1,
+    "type_published_wk_skipped": 8,
+    "type_crypto_skipped": 101,
+    "type_weather_price_gap": 21,
+    "weather_model_update": 24,
+    "weather_heavy_trading": 9,
     "weather_hot_tail": 2,
+    "weather_same_day_cutoff": 1,
     "weather_reading_in_play": 1,
     "type_skip_skipped": 14
   },
   "top_candidates": [
     {
-      "ticker": "KXRAIN-26DEC02-WPB",
-      "price": 38,
-      "net": 1.631578947368421,
-      "days": 0.8338920711574075,
-      "title": "Will it rain in West Palm Beach on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXRAIN-26DEC02-MIA",
-      "price": 61,
-      "net": 0.639344262295082,
-      "days": 0.8338920711574075,
-      "title": "Will it rain in Miami on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHNY-26DEC02-B48.5",
-      "price": 48,
-      "net": 1.0833333333333333,
-      "days": 0.8755587378240741,
-      "title": "Will the maximum temperature be 48-49\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHNY-26DEC02-B50.5",
-      "price": 53,
-      "net": 0.8867924528301887,
-      "days": 0.8755587378240741,
-      "title": "Will the maximum temperature be 50-51\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTBOS-26DEC02-B44.5",
-      "price": 42,
-      "net": 1.380952380952381,
-      "days": 0.8755587378240741,
-      "title": "Will the maximum temperature be 44-45\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHMIA-26DEC02-B84.5",
-      "price": 43,
-      "net": 1.3255813953488371,
-      "days": 0.8755587378240741,
-      "title": "Will the maximum temperature be 84-85\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHPHIL-26DEC02-B51.5",
-      "price": 28,
-      "net": 2.5714285714285716,
-      "days": 0.8755587378240741,
-      "title": "Will the maximum temperature be 51-52\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTBOS-26DEC02-B46.5",
-      "price": 66,
-      "net": 0.5151515151515151,
-      "days": 0.8755587378240741,
-      "title": "Will the maximum temperature be 46-47\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTDC-26DEC02-B54.5",
-      "price": 28,
-      "net": 2.5714285714285716,
-      "days": 0.8755587378240741,
-      "title": "Will the maximum temperature be 54-55\u00b0 on Dec 2, 2026?"
-    },
-    {
-      "ticker": "KXRAIN-26DEC02-DEN",
-      "price": 61,
-      "net": 0.639344262295082,
-      "days": 0.9172254044907409,
-      "title": "Will it rain in Denver on Dec 2, 2026?"
+      "ticker": "KXGOVTSHUTDOWN-26DEC12",
+      "price": 81,
+      "net": 0.2345679012345679,
+      "days": 10.229147915162036,
+      "title": "Will the US government be shut down on Dec 12, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-16T08:57:00Z",
-    "last_price_dollars": "0.1500",
-    "no_ask_dollars": "0.8700",
-    "no_bid_dollars": "0.8500",
+    "close_time": "2026-12-16T09:30:00Z",
+    "last_price_dollars": "0.0000",
+    "no_ask_dollars": "0.9600",
+    "no_bid_dollars": "0.0200",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -118,12 +56,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC020357KITAMOAN-TIE",
+    "ticker": "KXWTACHALLENGERSETWINNER-26DEC02PODBOL-2-POD",
     "volume_24h_fp": "0.00",
-    "volume_fp": "176.73",
-    "yes_ask_dollars": "0.1500",
-    "yes_ask_size_fp": "1760.65",
-    "yes_bid_dollars": "0.1300",
-    "yes_bid_size_fp": "1554.36"
+    "volume_fp": "0.00",
+    "yes_ask_dollars": "0.9800",
+    "yes_ask_size_fp": "10.00",
+    "yes_bid_dollars": "0.0400",
+    "yes_bid_size_fp": "1.00"
   }
 }
