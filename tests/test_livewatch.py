@@ -1,3 +1,4 @@
+import os as _os, tempfile as _tf; _os.environ.setdefault("BOT_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
 """Live guard: pulls a watched order when YES rises GUARD_MOVE_C, ignores others."""
 import json
 import os

@@ -8,6 +8,8 @@ config.json
 /equity.csv
 /state.json
 /PAUSED.flag
+/*.csv
+/last_scan.json
 
 # python
 __pycache__/

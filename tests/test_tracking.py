@@ -1,3 +1,4 @@
+import os as _os, tempfile as _tf; _os.environ.setdefault("BOT_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
 """Offline tests: market type rules, fill quality, closing line value. No network.
 Run: python tests/test_tracking.py"""
 

@@ -1,3 +1,4 @@
+import os as _os, tempfile as _tf; _os.environ.setdefault("BOT_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
 """Offline test of the bot's decision logic with fake market data.
 Run:  python tests/test_strategy.py
 No API key or network needed."""
