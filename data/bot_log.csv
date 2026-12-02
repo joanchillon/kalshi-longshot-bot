@@ -577,3 +577,4 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-02T02:06:19+00:00,buy_no,KXHIGHTNOLA-26DEC02-B71.5,96,2,1.92,4.2%,"filled 0.00 | Will the maximum temperature be 71-72° on Dec 2, 2"
 2026-12-02T02:26:45+00:00,buy_no,KXHIGHAUS-26DEC02-B77.5,44,15,6.60,127.3%,"filled 0.00 | Will the maximum temperature be 77-78° on Dec 2, 2"
 2026-12-02T02:57:36+00:00,buy_no,KXHIGHAUS-26DEC02-B77.5,43,14,6.02,132.6%,"filled 0.00 | Will the maximum temperature be 77-78° on Dec 2, 2"
+2026-12-02T03:20:28+00:00,cancel,KXHIGHAUS-26DEC02-B77.5,43,,,,weather_model_update
