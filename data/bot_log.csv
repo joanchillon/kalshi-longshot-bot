@@ -585,3 +585,5 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-02T04:59:46+00:00,error,KXHIGHAUS-26DEC02-B77.5,52,1,,,"POST /portfolio/events/orders -> 400: {""error"":{""code"":""invalid_order"",""message"":""invalid order"",""details"":""post only cross""}}"
 2026-12-02T05:14:25+00:00,self_start,,,,,,"no sync in 3 min, starting with Render's DRY_RUN=false"
 2026-12-02T05:32:33+00:00,buy_no,KXHIGHPHIL-26DEC02-B49.5,97,2,1.94,3.1%,"filled 0.00 | Will the maximum temperature be 49-50° on Dec 2, 2"
+2026-12-02T06:02:55+00:00,buy_no,KXHIGHTOKC-26DEC02-B70.5,43,1,0.43,132.6%,"filled 0.00 | Will the maximum temperature be 70-71° on Dec 2, 2"
+2026-12-02T06:09:38+00:00,STORM,PHX,,,,,Severe Thunderstorm Warning: no new weather bets there while it lasts
