@@ -972,6 +972,14 @@ def add_on_spikes(k, st, positions, resting, cash, equity):
         if not yb or not ya or yb < ADD_ON_YES_C or yb >= 99:
             continue
         price = 100 - yb                                  # NO ask
+        try:                     # state can be older after a restart: check the real fills too
+            if any(_is_no_buy(f) and (cents(f, "no_price") or 100 - (cents(f, "yes_price") or 0))
+                   <= 100 - ADD_ON_YES_C for f in k.paged("/portfolio/fills", "fills",
+                                                          {"ticker": t, "limit": 100})):
+                done.append(t)
+                continue
+        except Exception:
+            continue
         count = max(1, int(ADD_ON_FRAC * equity) // price)
         cost = count * price + fee_cents(count, price, TAKER_FEE_RATE)
         if cost > room - spent or cost > equity * 0.03:

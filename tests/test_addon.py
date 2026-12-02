@@ -6,7 +6,9 @@ kb.LOG_FILE = os.path.join(tempfile.mkdtemp(), "log.csv") if hasattr(kb, "LOG_FI
 logged = []
 kb.log = lambda row: logged.append(row)
 class K:
+    fills = []
     def __init__(self, yb): self.yb, self.orders = yb, []
+    def paged(self, path, key, params): return list(self.fills)
     def req(self, m, path, **kw):
         if m == "POST": self.orders.append(kw["body"]); return {"fill_count": "3"}
         return {"market": {"yes_bid_dollars": f"{self.yb/100:.4f}", "yes_ask_dollars": f"{(self.yb+1)/100:.4f}"}}
@@ -38,4 +40,9 @@ mid_pos = [{"ticker": "KXHIGHNY-26DEC02-B62.5", "position_fp": "-10", "market_ex
 k4 = K(60); st4 = {"bot_tickers": [mid_pos[0]["ticker"]]}
 kb.add_on_spikes(k4, st4, mid_pos, [], 20000, 25000)
 assert not k4.orders                                     # NO bought at 55c: not a tail, no add-on
+# after a restart the state may have forgotten an add-on: the fills still show it
+k5 = K(25); k5.fills = [{"ticker": pos[0]["ticker"], "side": "no", "action": "buy", "no_price_dollars": "0.7800", "count_fp": "6"}]
+st5 = {"bot_tickers": [pos[0]["ticker"]]}
+kb.add_on_spikes(k5, st5, pos, [], 20000, 25000)
+assert not k5.orders and pos[0]["ticker"] in st5["added_on"]
 print("All middle bracket checks passed.")
