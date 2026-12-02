@@ -1,52 +1,115 @@
 {
-  "time": "2026-12-02T15:31:42+00:00",
+  "time": "2026-12-02T16:29:03+00:00",
   "filters": {
-    "scanned": 57451,
+    "scanned": 57263,
     "parlay": 0,
-    "no_quotes": 11645,
-    "wide_spread": 25250,
-    "not_longshot": 4042,
-    "low_volume": 9761,
+    "no_quotes": 11582,
+    "wide_spread": 24680,
+    "not_longshot": 4073,
+    "low_volume": 10010,
     "low_return": 0,
-    "already_happened": 4555,
-    "passed": 1,
-    "type_sports_skipped": 998,
+    "already_happened": 4537,
+    "passed": 21,
+    "type_sports_skipped": 1123,
     "type_weather_too_far_ahead": 3,
-    "maker_fee_series": 802,
-    "type_econ_release_skipped": 25,
-    "recent_move": 85,
-    "type_culture_skipped": 22,
-    "type_financial_too_far_ahead": 11,
-    "type_financial_price": 33,
-    "type_politics_price": 20,
-    "type_politics_too_close_to_end": 11,
-    "type_tech_skipped": 4,
+    "type_tech_skipped": 7,
+    "maker_fee_series": 866,
+    "type_econ_release_skipped": 22,
+    "insider_risk": 1,
+    "type_culture_skipped": 25,
+    "type_financial_too_far_ahead": 8,
+    "type_financial_price": 31,
+    "type_politics_too_close_to_end": 10,
+    "type_politics_price": 17,
+    "recent_move": 99,
     "type_published_wk_skipped": 7,
-    "type_crypto_skipped": 86,
-    "weather_model_update": 23,
-    "type_weather_price_gap": 13,
-    "weather_heavy_trading": 20,
-    "weather_hot_tail": 7,
-    "weather_reading_in_play": 2,
-    "weather_same_day_cutoff": 3,
-    "type_skip_skipped": 10,
+    "type_crypto_skipped": 81,
+    "type_weather_price_gap": 7,
+    "weather_heavy_trading": 18,
+    "weather_hot_tail": 6,
+    "weather_reading_in_play": 4,
+    "weather_same_day_cutoff": 7,
+    "type_skip_skipped": 6,
     "type_published_skipped": 8,
     "financial_not_single_stock": 4
   },
   "top_candidates": [
     {
-      "ticker": "KXGOVTSHUTDOWN-26DEC12",
-      "price": 83,
-      "net": 0.20481927710843373,
-      "days": 9.979181773483797,
-      "title": "Will the US government be shut down on Dec 12, 2026?"
+      "ticker": "KXHIGHCHI-26DEC02-B53.5",
+      "price": 66,
+      "net": 0.5151515151515151,
+      "days": 0.6055289417824075,
+      "title": "Will the maximum temperature be 53-54\u00b0 on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXHIGHAUS-26DEC02-B77.5",
+      "price": 37,
+      "net": 1.7027027027027026,
+      "days": 0.6055289417824075,
+      "title": "Will the maximum temperature be 77-78\u00b0 on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXHIGHTDAL-26DEC02-B73.5",
+      "price": 63,
+      "net": 0.5873015873015873,
+      "days": 0.6055289417824075,
+      "title": "Will the maximum temperature be 73-74\u00b0 on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXHIGHTHOU-26DEC02-B77.5",
+      "price": 55,
+      "net": 0.8181818181818182,
+      "days": 0.6055289417824075,
+      "title": "Will the maximum temperature be 77-78\u00b0 on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXHIGHTDAL-26DEC02-B71.5",
+      "price": 56,
+      "net": 0.7857142857142857,
+      "days": 0.6055289417824075,
+      "title": "Will the maximum temperature be 71-72\u00b0 on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXHIGHTSATX-26DEC02-B77.5",
+      "price": 62,
+      "net": 0.6129032258064516,
+      "days": 0.6055289417824075,
+      "title": "Will the maximum temperature be 77-78\u00b0 on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXHIGHTOKC-26DEC02-B70.5",
+      "price": 50,
+      "net": 1.0,
+      "days": 0.6055289417824075,
+      "title": "Will the maximum temperature be 70-71\u00b0 on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXHIGHTOKC-26DEC02-B68.5",
+      "price": 69,
+      "net": 0.4492753623188406,
+      "days": 0.6055289417824075,
+      "title": "Will the maximum temperature be 68-69\u00b0 on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXHIGHTSATX-26DEC02-B75.5",
+      "price": 60,
+      "net": 0.6666666666666666,
+      "days": 0.6055289417824075,
+      "title": "Will the maximum temperature be 75-76\u00b0 on Dec 2, 2026?"
+    },
+    {
+      "ticker": "KXHIGHDEN-26DEC02-B54.5",
+      "price": 64,
+      "net": 0.5625,
+      "days": 0.6471956084490741,
+      "title": "Will the maximum temperature be 54-55\u00b0 on Dec 2, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-16T15:22:00Z",
-    "last_price_dollars": "0.1400",
-    "no_ask_dollars": "0.9900",
-    "no_bid_dollars": "0.5100",
+    "close_time": "2026-12-16T16:28:00Z",
+    "last_price_dollars": "0.0000",
+    "no_ask_dollars": "0.8700",
+    "no_bid_dollars": "0.8500",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -58,12 +121,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC021022ARKONYVE-TIE",
-    "volume_24h_fp": "3.36",
-    "volume_fp": "949.61",
-    "yes_ask_dollars": "0.4900",
-    "yes_ask_size_fp": "1.01",
-    "yes_bid_dollars": "0.0100",
-    "yes_bid_size_fp": "11.00"
+    "ticker": "KXESOCCERGAME-26DEC021128RENDELAS-TIE",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "0.00",
+    "yes_ask_dollars": "0.1500",
+    "yes_ask_size_fp": "1349.76",
+    "yes_bid_dollars": "0.1300",
+    "yes_bid_size_fp": "2096.03"
   }
 }
