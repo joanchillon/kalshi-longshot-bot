@@ -40,7 +40,7 @@ permissions:
 jobs:
   slice:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 350                 # free public repos allow 6h jobs
     strategy:
       fail-fast: false
       max-parallel: 4                     # leave GitHub runner slots free so the bot sync never queues
@@ -59,13 +59,15 @@ jobs:
           key: bt-v1-part-${{ matrix.part }}-${{ github.run_id }}
           restore-keys: bt-v1-part-${{ matrix.part }}-
       - name: Replay one slice
+        timeout-minutes: 320               # stop here so the steps below still save the download cache
+        continue-on-error: true
         env:
           BOT_DATA_DIR: /tmp/btdata
           PART: ${{ matrix.part }}
           DAYS: ${{ github.event.inputs.days || '180' }}
         run: |
           mkdir -p /tmp/btdata data
-          export BT_ALL=${{ github.event.inputs.all || '0' }} BT_LONG=${{ github.event.inputs.long || '0' }} BT_MVE=${{ github.event.inputs.mve || '0' }} BT_RULES='${{ github.event.inputs.rules }}' BT_WIDE=${{ github.event.inputs.wide || '0' }} BT_MAKERFEE=${{ github.event.inputs.makerfee || '0' }} BT_TRADES=${{ github.event.inputs.trades || '0' }} BT_MAX_SPREAD='${{ github.event.inputs.spread }}' BT_MAX_MINUTES=85 BT_FROM=$DAYS BT_TO=${{ github.event.inputs.to || '0' }} BT_PART=$PART BT_PARTS=8 BT_DAYS=$DAYS
+          export BT_ALL=${{ github.event.inputs.all || '0' }} BT_LONG=${{ github.event.inputs.long || '0' }} BT_MVE=${{ github.event.inputs.mve || '0' }} BT_RULES='${{ github.event.inputs.rules }}' BT_WIDE=${{ github.event.inputs.wide || '0' }} BT_MAKERFEE=${{ github.event.inputs.makerfee || '0' }} BT_TRADES=${{ github.event.inputs.trades || '0' }} BT_MAX_SPREAD='${{ github.event.inputs.spread }}' BT_MAX_MINUTES=300 BT_FROM=$DAYS BT_TO=${{ github.event.inputs.to || '0' }} BT_PART=$PART BT_PARTS=8 BT_DAYS=$DAYS
           python backtest.py
       - name: Save price history for next time
         if: always()
