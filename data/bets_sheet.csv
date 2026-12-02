@@ -1,4 +1,6 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
+2026-12-02 02:22,KXHIGHTNOLA-26DEC02-B71.5,"Will the maximum temperature be 71-72° on Dec 2, 2",Weather,2.0,96.0,1.92,Open,,,
+2026-12-02 02:10,KXHIGHTDAL-26DEC02-B73.5,"Will the maximum temperature be 73-74° on Dec 2, 2",Weather,15.0,46.0,6.9,Open,,,
 2026-12-02 01:54,KXHIGHTSATX-26DEC02-B77.5,"Will the maximum temperature be 77-78° on Dec 2, 2",Weather,12.0,58.0,6.96,Open,,,
 2026-12-02 01:46,KXHIGHTSEA-26DEC02-B49.5,"Will the maximum temperature be 49-50° on Dec 2, 2",Weather,15.0,47.0,7.05,Open,,,
 2026-12-02 01:42,KXHIGHNY-26DEC02-T48,"Will the maximum temperature be <48° on Dec 2, 202",Weather,7.0,97.0,6.79,Open,,,
