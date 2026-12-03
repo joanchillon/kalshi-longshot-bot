@@ -1,115 +1,113 @@
 {
-  "time": "2026-12-03T17:27:28+00:00",
+  "time": "2026-12-03T17:59:28+00:00",
   "filters": {
-    "scanned": 53002,
+    "scanned": 53123,
     "parlay": 0,
-    "no_quotes": 11894,
-    "wide_spread": 20911,
-    "not_longshot": 3418,
-    "low_volume": 9695,
+    "no_quotes": 12091,
+    "wide_spread": 20515,
+    "not_longshot": 3733,
+    "low_volume": 9690,
     "low_return": 0,
-    "already_happened": 4815,
+    "already_happened": 4813,
     "passed": 20,
-    "type_sports_skipped": 1157,
-    "type_financial_too_far_ahead": 7,
-    "type_financial_price": 30,
-    "maker_fee_series": 692,
+    "type_sports_skipped": 1187,
+    "type_financial_too_far_ahead": 8,
+    "type_financial_price": 32,
+    "type_mentions_skipped": 1,
+    "maker_fee_series": 702,
     "type_weather_too_far_ahead": 2,
-    "type_politics_price": 21,
-    "insider_risk": 1,
-    "type_culture_skipped": 22,
-    "recent_move": 115,
+    "type_tech_skipped": 8,
+    "type_culture_skipped": 25,
+    "type_politics_price": 22,
+    "recent_move": 102,
     "type_econ_release_skipped": 19,
-    "type_politics_too_close_to_end": 17,
-    "type_tech_skipped": 6,
-    "type_weather_price_gap": 14,
-    "type_published_wk_skipped": 7,
-    "weather_heavy_trading": 20,
-    "type_crypto_skipped": 101,
+    "type_politics_too_close_to_end": 16,
+    "type_published_wk_skipped": 6,
+    "type_weather_price_gap": 9,
+    "weather_heavy_trading": 17,
+    "type_crypto_skipped": 91,
     "weather_reading_in_play": 2,
-    "weather_hot_tail": 1,
-    "weather_same_day_cutoff": 8,
-    "type_published_skipped": 5,
-    "financial_not_single_stock": 1,
-    "dropped_after_backtest": 1
+    "weather_same_day_cutoff": 9,
+    "type_published_skipped": 2,
+    "financial_not_single_stock": 1
   },
   "top_candidates": [
     {
       "ticker": "KXRAIN-26DEC03-WPB",
-      "price": 40,
-      "net": 1.5,
+      "price": 27,
+      "net": 2.7037037037037037,
       "days": 0.5,
       "title": "Will it rain in West Palm Beach on Dec 3, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC03-SDF",
-      "price": 43,
-      "net": 1.3255813953488371,
+      "price": 35,
+      "net": 1.8571428571428572,
       "days": 0.5,
       "title": "Will it rain in Louisville on Dec 3, 2026?"
+    },
+    {
+      "ticker": "KXHIGHTPHX-26DEC03-B67.5",
+      "price": 41,
+      "net": 1.4390243902439024,
+      "days": 0.5424514538425925,
+      "title": "Will the maximum temperature be 67-68\u00b0 on Dec 3, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC03-LAX",
       "price": 47,
       "net": 1.127659574468085,
-      "days": 0.606904525300926,
+      "days": 0.5841181205092593,
       "title": "Will it rain in Los Angeles on Dec 3, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC03-SAN",
-      "price": 23,
-      "net": 3.347826086956522,
-      "days": 0.606904525300926,
+      "price": 33,
+      "net": 2.0303030303030303,
+      "days": 0.5841181205092593,
       "title": "Will it rain in San Diego on Dec 3, 2026?"
     },
     {
       "ticker": "KXHIGHLAX-26DEC03-B67.5",
-      "price": 50,
-      "net": 1.0,
-      "days": 0.6485711919675926,
+      "price": 47,
+      "net": 1.127659574468085,
+      "days": 0.6257847871759259,
       "title": "Will the maximum temperature be 67-68\u00b0 on Dec 3, 2026?"
     },
     {
-      "ticker": "KXHIGHTLV-26DEC03-B62.5",
-      "price": 57,
-      "net": 0.7543859649122807,
-      "days": 0.6485711919675926,
-      "title": "Will the maximum temperature be 62-63\u00b0 on Dec 3, 2026?"
+      "ticker": "KXHIGHTSEA-26DEC03-B48.5",
+      "price": 66,
+      "net": 0.5151515151515151,
+      "days": 0.6257847871759259,
+      "title": "Will the maximum temperature be 48-49\u00b0 on Dec 3, 2026?"
     },
     {
       "ticker": "KXHIGHTLV-26DEC03-B60.5",
-      "price": 47,
-      "net": 1.127659574468085,
-      "days": 0.6485711919675926,
+      "price": 35,
+      "net": 1.8571428571428572,
+      "days": 0.6257847871759259,
       "title": "Will the maximum temperature be 60-61\u00b0 on Dec 3, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC04-WPB",
-      "price": 65,
-      "net": 0.5384615384615384,
-      "days": 1.481904525300926,
+      "price": 63,
+      "net": 0.5873015873015873,
+      "days": 1.4591181205092592,
       "title": "Will it rain in West Palm Beach on Dec 4, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC04-TPA",
       "price": 41,
       "net": 1.4390243902439024,
-      "days": 1.481904525300926,
+      "days": 1.4591181205092592,
       "title": "Will it rain in Tampa on Dec 4, 2026?"
-    },
-    {
-      "ticker": "KXRAIN-26DEC04-NOLA",
-      "price": 48,
-      "net": 1.0833333333333333,
-      "days": 1.5235711919675925,
-      "title": "Will it rain in New Orleans on Dec 4, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-17T17:25:00Z",
-    "last_price_dollars": "0.1300",
-    "no_ask_dollars": "0.8600",
-    "no_bid_dollars": "0.8400",
+    "close_time": "2026-12-17T17:56:00Z",
+    "last_price_dollars": "0.1800",
+    "no_ask_dollars": "0.8900",
+    "no_bid_dollars": "0.8800",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -121,12 +119,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC031225MEIANNI-TIE",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "130.02",
-    "yes_ask_dollars": "0.1600",
-    "yes_ask_size_fp": "0.01",
-    "yes_bid_dollars": "0.1400",
-    "yes_bid_size_fp": "2462.05"
+    "ticker": "KXESOCCERGAME-26DEC031256ZAROKROC-ZARO",
+    "volume_24h_fp": "61.52",
+    "volume_fp": "213.93",
+    "yes_ask_dollars": "0.1200",
+    "yes_ask_size_fp": "7634.42",
+    "yes_bid_dollars": "0.1100",
+    "yes_bid_size_fp": "1.00"
   }
 }
