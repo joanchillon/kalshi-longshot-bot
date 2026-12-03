@@ -1,113 +1,51 @@
 {
-  "time": "2026-12-03T03:00:16+00:00",
+  "time": "2026-12-03T03:27:42+00:00",
   "filters": {
-    "scanned": 59328,
+    "scanned": 54316,
     "parlay": 0,
-    "no_quotes": 16689,
-    "wide_spread": 24131,
-    "not_longshot": 5287,
-    "low_volume": 6252,
+    "no_quotes": 13919,
+    "wide_spread": 22497,
+    "not_longshot": 4821,
+    "low_volume": 6327,
     "low_return": 0,
-    "already_happened": 4824,
-    "passed": 22,
-    "maker_fee_series": 832,
-    "type_sports_skipped": 895,
-    "recent_move": 131,
+    "already_happened": 4826,
+    "passed": 1,
+    "maker_fee_series": 693,
+    "type_sports_skipped": 822,
+    "recent_move": 130,
     "type_weather_too_far_ahead": 1,
     "type_econ_release_skipped": 24,
-    "type_politics_price": 27,
     "insider_risk": 1,
-    "type_culture_skipped": 29,
-    "type_tech_skipped": 8,
-    "type_financial_too_far_ahead": 4,
-    "type_financial_price": 16,
-    "type_politics_too_close_to_end": 10,
-    "type_published_wk_skipped": 12,
-    "type_crypto_skipped": 88,
-    "type_weather_price_gap": 16,
+    "type_culture_skipped": 27,
+    "type_politics_price": 19,
+    "type_financial_too_far_ahead": 3,
+    "type_financial_price": 13,
+    "type_politics_too_close_to_end": 12,
+    "type_tech_skipped": 6,
+    "type_published_wk_skipped": 13,
+    "type_crypto_skipped": 94,
+    "type_weather_price_gap": 13,
+    "weather_model_update": 21,
     "weather_heavy_trading": 14,
-    "weather_hot_tail": 1,
-    "type_weather_too_close_to_end": 1,
+    "weather_hot_tail": 3,
+    "type_weather_too_close_to_end": 2,
     "type_skip_skipped": 11,
-    "type_published_skipped": 2
+    "type_published_skipped": 3
   },
   "top_candidates": [
     {
-      "ticker": "KXRAIN-26DEC03-SDF",
-      "price": 48,
-      "net": 1.0833333333333333,
-      "days": 1.0833374183101852,
-      "title": "Will it rain in Louisville on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXRAIN-26DEC03-WPB",
-      "price": 45,
-      "net": 1.2222222222222223,
-      "days": 1.0833374183101852,
-      "title": "Will it rain in West Palm Beach on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXRAIN-26DEC03-MIA",
-      "price": 65,
-      "net": 0.5384615384615384,
-      "days": 1.0833374183101852,
-      "title": "Will it rain in Miami on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHNY-26DEC03-B54.5",
-      "price": 62,
-      "net": 0.6129032258064516,
-      "days": 1.125004084976852,
-      "title": "Will the maximum temperature be 54-55\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXRAIN-26DEC03-AUS",
-      "price": 31,
-      "net": 2.225806451612903,
-      "days": 1.125004084976852,
-      "title": "Will it rain in Austin on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXRAIN-26DEC03-SATX",
-      "price": 54,
-      "net": 0.8518518518518519,
-      "days": 1.125004084976852,
-      "title": "Will it rain in San Antonio on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHNY-26DEC03-B56.5",
-      "price": 47,
-      "net": 1.127659574468085,
-      "days": 1.125004084976852,
-      "title": "Will the maximum temperature be 56-57\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHMIA-26DEC03-B85.5",
-      "price": 27,
-      "net": 2.7037037037037037,
-      "days": 1.125004084976852,
-      "title": "Will the maximum temperature be 85-86\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHPHIL-26DEC03-B57.5",
-      "price": 36,
-      "net": 1.7777777777777777,
-      "days": 1.125004084976852,
-      "title": "Will the maximum temperature be 57-58\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTBOS-26DEC03-B56.5",
-      "price": 36,
-      "net": 1.7777777777777777,
-      "days": 1.125004084976852,
-      "title": "Will the maximum temperature be 56-57\u00b0 on Dec 3, 2026?"
+      "ticker": "KXGOVTSHUTDOWN-26DEC12",
+      "price": 80,
+      "net": 0.25,
+      "days": 9.480911449143518,
+      "title": "Will the US government be shut down on Dec 12, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-17T02:59:00Z",
+    "close_time": "2026-12-17T03:27:00Z",
     "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.8100",
-    "no_bid_dollars": "0.8000",
+    "no_ask_dollars": "0.8600",
+    "no_bid_dollars": "0.8400",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -119,12 +57,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC022159KYLIDECL-TIE",
+    "ticker": "KXESOCCERGAME-26DEC022227KYLIFREN-TIE",
     "volume_24h_fp": "0.00",
     "volume_fp": "0.00",
-    "yes_ask_dollars": "0.2000",
-    "yes_ask_size_fp": "0.01",
-    "yes_bid_dollars": "0.1900",
-    "yes_bid_size_fp": "0.01"
+    "yes_ask_dollars": "0.1600",
+    "yes_ask_size_fp": "1610.99",
+    "yes_bid_dollars": "0.1400",
+    "yes_bid_size_fp": "1523.96"
   }
 }
