@@ -1,112 +1,52 @@
 {
-  "time": "2026-12-03T14:58:51+00:00",
+  "time": "2026-12-03T15:28:10+00:00",
   "filters": {
-    "scanned": 49338,
+    "scanned": 50315,
     "parlay": 0,
-    "no_quotes": 9183,
-    "wide_spread": 21891,
-    "not_longshot": 3119,
-    "low_volume": 8278,
+    "no_quotes": 9437,
+    "wide_spread": 21887,
+    "not_longshot": 3099,
+    "low_volume": 8999,
     "low_return": 0,
-    "already_happened": 4891,
-    "passed": 24,
-    "type_sports_skipped": 918,
-    "maker_fee_series": 600,
-    "recent_move": 126,
-    "type_culture_skipped": 25,
-    "type_politics_price": 23,
-    "type_financial_too_far_ahead": 6,
-    "type_financial_price": 28,
-    "type_tech_skipped": 11,
-    "type_econ_release_skipped": 17,
-    "type_politics_too_close_to_end": 15,
+    "already_happened": 4830,
+    "passed": 1,
+    "type_sports_skipped": 1019,
+    "type_financial_too_far_ahead": 7,
+    "type_financial_price": 33,
+    "type_mentions_skipped": 1,
+    "maker_fee_series": 622,
+    "type_tech_skipped": 10,
+    "recent_move": 100,
+    "type_culture_skipped": 23,
+    "type_politics_price": 19,
+    "type_econ_release_skipped": 19,
+    "type_politics_too_close_to_end": 13,
     "type_published_wk_skipped": 6,
-    "type_weather_price_gap": 16,
-    "weather_heavy_trading": 22,
-    "type_crypto_skipped": 126,
-    "weather_hot_tail": 4,
-    "weather_same_day_cutoff": 3,
-    "weather_reading_in_play": 2,
-    "type_published_skipped": 3,
-    "financial_not_single_stock": 1
+    "weather_model_update": 21,
+    "type_weather_price_gap": 17,
+    "weather_heavy_trading": 17,
+    "type_crypto_skipped": 117,
+    "weather_reading_in_play": 3,
+    "weather_hot_tail": 3,
+    "weather_same_day_cutoff": 1,
+    "type_published_skipped": 6,
+    "financial_not_single_stock": 3,
+    "dropped_after_backtest": 2
   },
   "top_candidates": [
     {
-      "ticker": "KXRAIN-26DEC03-WPB",
-      "price": 34,
-      "net": 1.9411764705882353,
-      "days": 0.5843151986689814,
-      "title": "Will it rain in West Palm Beach on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXRAIN-26DEC03-SDF",
-      "price": 40,
-      "net": 1.5,
-      "days": 0.5843151986689814,
-      "title": "Will it rain in Louisville on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHNY-26DEC03-B54.5",
-      "price": 62,
-      "net": 0.6129032258064516,
-      "days": 0.6259818653356481,
-      "title": "Will the maximum temperature be 54-55\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHNY-26DEC03-B56.5",
-      "price": 41,
-      "net": 1.4390243902439024,
-      "days": 0.6259818653356481,
-      "title": "Will the maximum temperature be 56-57\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHMIA-26DEC03-B85.5",
-      "price": 22,
-      "net": 3.5454545454545454,
-      "days": 0.6259818653356481,
-      "title": "Will the maximum temperature be 85-86\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTBOS-26DEC03-B54.5",
-      "price": 62,
-      "net": 0.6129032258064516,
-      "days": 0.6259818653356481,
-      "title": "Will the maximum temperature be 54-55\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTATL-26DEC03-B64.5",
-      "price": 52,
-      "net": 0.9230769230769231,
-      "days": 0.6259818653356481,
-      "title": "Will the maximum temperature be 64-65\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTBOS-26DEC03-B56.5",
-      "price": 47,
-      "net": 1.127659574468085,
-      "days": 0.6259818653356481,
-      "title": "Will the maximum temperature be 56-57\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHCHI-26DEC03-B59.5",
-      "price": 42,
-      "net": 1.380952380952381,
-      "days": 0.6676485320023148,
-      "title": "Will the maximum temperature be 59-60\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTPHX-26DEC03-B67.5",
-      "price": 43,
-      "net": 1.3255813953488371,
-      "days": 0.6676485320023148,
-      "title": "Will the maximum temperature be 67-68\u00b0 on Dec 3, 2026?"
+      "ticker": "KXGOVTSHUTDOWN-26DEC12",
+      "price": 80,
+      "net": 0.25,
+      "days": 8.980612244965277,
+      "title": "Will the US government be shut down on Dec 12, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-17T14:54:00Z",
-    "last_price_dollars": "0.2100",
-    "no_ask_dollars": "0.8000",
-    "no_bid_dollars": "0.7800",
+    "close_time": "2026-12-17T15:24:00Z",
+    "last_price_dollars": "0.6600",
+    "no_ask_dollars": "0.2600",
+    "no_bid_dollars": "0.2300",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -118,12 +58,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC030954ARKOKROC-TIE",
+    "ticker": "KXEFOOTBALLGAME-26DEC031024FREDMARL-MARL",
     "volume_24h_fp": "0.00",
-    "volume_fp": "764.22",
-    "yes_ask_dollars": "0.2200",
-    "yes_ask_size_fp": "0.01",
-    "yes_bid_dollars": "0.2000",
-    "yes_bid_size_fp": "1077.35"
+    "volume_fp": "109.24",
+    "yes_ask_dollars": "0.7700",
+    "yes_ask_size_fp": "22.01",
+    "yes_bid_dollars": "0.7400",
+    "yes_bid_size_fp": "0.01"
   }
 }

@@ -640,3 +640,12 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-03T14:47:18+00:00,buy_no,KXHIGHTBOS-26DEC03-B54.5,62,9,5.58,61.3%,"filled 0.00 | Will the maximum temperature be 54-55° on Dec 3, 2"
 2026-12-03T14:55:29+00:00,buy_no,KXHIGHTPHX-26DEC03-B67.5,42,14,5.88,138.1%,"filled 0.00 | Will the maximum temperature be 67-68° on Dec 3, 2"
 2026-12-03T14:58:51+00:00,buy_no,KXHIGHTHOU-26DEC03-B82.5,51,12,6.12,96.1%,"filled 0.00 | Will the maximum temperature be 82-83° on Dec 3, 2"
+2026-12-03T15:06:17+00:00,buy_no,KXHIGHTMIN-26DEC03-B48.5,62,10,6.20,61.3%,"filled 0.00 | Will the maximum temperature be 48-49° on Dec 3, 2"
+2026-12-03T15:06:18+00:00,buy_no,KXHIGHTSATX-26DEC03-B78.5,48,12,5.76,108.3%,"filled 0.00 | Will the maximum temperature be 78-79° on Dec 3, 2"
+2026-12-03T15:14:06+00:00,buy_no,KXRAIN-26DEC04-TPA,48,12,5.76,108.3%,"filled 0.00 | Will it rain in Tampa on Dec 4, 2026?"
+2026-12-03T15:14:07+00:00,buy_no,KXHIGHLAX-26DEC04-B65.5,35,17,5.95,185.7%,"filled 0.00 | Will the maximum temperature be 65-66° on Dec 4, 2"
+2026-12-03T15:21:16+00:00,cancel,KXHIGHLAX-26DEC04-B65.5,35,,,,weather_model_update
+2026-12-03T15:21:16+00:00,cancel,KXRAIN-26DEC04-TPA,48,,,,weather_model_update
+2026-12-03T15:21:16+00:00,cancel,KXHIGHTSATX-26DEC03-B78.5,48,,,,weather_model_update
+2026-12-03T15:21:16+00:00,cancel,KXHIGHTHOU-26DEC03-B82.5,51,,,,weather_model_update
+2026-12-03T15:21:16+00:00,cancel,KXHIGHTPHX-26DEC03-B67.5,42,,,,weather_model_update
