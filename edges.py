@@ -732,7 +732,7 @@ def conditions_mult(cond):
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 MODEL_SIGMA_F = 3.7          # forecast miss size, fitted on the first half
 MID_BOOST_GAP = 30           # YES price minus model chance, in points
-MID_BOOST_FRAC = 0.06        # bet size for those (others 3%)
+MID_BOOST_FRAC = 0.09        # bet size for those (others 3%); 3x beat 2x by +29%/+36%/+41%, same worst drop
 
 
 def model_high(series, day, state, get=None):
