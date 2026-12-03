@@ -654,3 +654,8 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-03T15:58:38+00:00,buy_no,KXHIGHTSATX-26DEC03-B80.5,62,10,6.20,61.3%,"filled 0.00 | Will the maximum temperature be 80-81° on Dec 3, 2 | model gap 25"
 2026-12-03T15:58:39+00:00,buy_no,KXRAIN-26DEC04-NOLA,33,19,6.27,203.0%,"filled 0.00 | Will it rain in New Orleans on Dec 4, 2026?"
 2026-12-03T15:58:39+00:00,buy_no,KXHIGHTNOLA-26DEC04-T76,96,6,5.76,4.2%,"filled 0.00 | Will the maximum temperature be <76° on Dec 4, 202"
+2026-12-03T16:02:22+00:00,buy_no,KXHIGHMIA-26DEC04-B84.5,34,55,18.70,194.1%,"filled 0.00 | Will the maximum temperature be 84-85° on Dec 4, 2 | model gap 54"
+2026-12-03T16:02:23+00:00,buy_no,KXHIGHLAX-26DEC04-B65.5,39,48,18.72,156.4%,"filled 0.00 | Will the maximum temperature be 65-66° on Dec 4, 2 | model gap 49"
+2026-12-03T16:07:02+00:00,cancel,KXHIGHTSATX-26DEC03-B80.5,,,,,live guard: YES rising
+2026-12-03T16:09:57+00:00,buy_no,KXHIGHTSATX-26DEC03-B80.5,59,10,5.90,69.5%,"filled 0.00 | Will the maximum temperature be 80-81° on Dec 3, 2 | model gap 29"
+2026-12-03T16:16:58+00:00,MARKET_SHOCK,,,,,,Bitcoin -8% in 24h
