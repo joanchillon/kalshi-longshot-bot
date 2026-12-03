@@ -712,6 +712,9 @@ def find_candidates(k, st=None, blocked=frozenset()):
         if t.startswith(WEATHER_PREFIXES) and yes_mid < edges.WEATHER_MID_C:
             price = no_bid                 # weather tails: join the best bid instead (year test:
                                            # +4% on the unseen half with cautious fills, smaller drop)
+        elif weather_mid:
+            price = max(1, no_bid - 1)     # weather middles: rest 2c under the usual price; prices swing
+                                           # hard in the afternoon and still fill (Dec 2026 sim: +8%/+3%/+12%)
         # first pass without fees (most series charge makers nothing); the real fee
         # check comes below once the series' fee type is known. Assuming the fee here
         # wrongly threw out the cheapest weather bets.

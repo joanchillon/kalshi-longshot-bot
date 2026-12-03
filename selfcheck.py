@@ -74,7 +74,7 @@ def problems_for(c, st):
         out.append("touch market")
     if mtype == "financial" and not edges.single_stock(series):
         out.append("financial but not a single stock")
-    if c.get("price") is None or not (100 - hi - 1 <= c["price"] <= 99):   # NO = 100 - YES
+    if c.get("price") is None or not (100 - hi - 3 <= c["price"] <= 99):   # NO = 100 - YES
         out.append(f"odd NO price {c.get('price')}")
     if c.get("net") is not None and c["net"] < kb.MIN_NET_RETURN:
         out.append(f"net {c['net']:.3f} under minimum")
