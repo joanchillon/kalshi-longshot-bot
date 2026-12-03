@@ -1,6 +1,6 @@
 Type,Bets,Won,Lost,Win rate,Profit ($),Return
 Weather middle,12,4,8,0.3333,-32.71,-0.3908
-Weather,8,8,0,1.0,8.27,0.0727
+Weather,10,10,0,1.0,11.03,0.071
 Stocks,4,3,1,0.75,-1.9,-0.0706
 Sports,2,1,1,0.5,-2.16,-0.4186
 Other,1,1,0,1.0,0.45,0.1765
