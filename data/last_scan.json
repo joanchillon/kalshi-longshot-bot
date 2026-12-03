@@ -1,117 +1,119 @@
 {
-  "time": "2026-12-03T16:28:48+00:00",
+  "time": "2026-12-03T16:58:02+00:00",
   "filters": {
-    "scanned": 53054,
+    "scanned": 53094,
     "parlay": 0,
-    "no_quotes": 12093,
-    "wide_spread": 21384,
-    "not_longshot": 3348,
-    "low_volume": 9222,
+    "no_quotes": 12095,
+    "wide_spread": 21142,
+    "not_longshot": 3256,
+    "low_volume": 9572,
     "low_return": 0,
-    "already_happened": 4819,
-    "passed": 20,
-    "type_sports_skipped": 1102,
-    "type_financial_too_far_ahead": 8,
-    "type_financial_price": 35,
-    "maker_fee_series": 653,
-    "type_politics_price": 20,
+    "already_happened": 4817,
+    "passed": 19,
+    "type_sports_skipped": 1111,
+    "type_financial_too_far_ahead": 6,
+    "type_financial_price": 32,
+    "type_mentions_skipped": 1,
+    "maker_fee_series": 675,
+    "type_weather_too_far_ahead": 2,
+    "type_tech_skipped": 8,
+    "type_politics_price": 22,
     "insider_risk": 1,
-    "type_culture_skipped": 20,
-    "type_econ_release_skipped": 18,
-    "recent_move": 116,
+    "type_culture_skipped": 19,
+    "type_econ_release_skipped": 17,
+    "recent_move": 118,
     "type_politics_too_close_to_end": 14,
-    "type_tech_skipped": 5,
-    "type_weather_price_gap": 23,
+    "type_weather_price_gap": 19,
     "type_published_wk_skipped": 6,
-    "weather_heavy_trading": 19,
-    "type_crypto_skipped": 106,
-    "weather_same_day_cutoff": 8,
-    "weather_hot_tail": 4,
+    "weather_heavy_trading": 18,
+    "type_crypto_skipped": 102,
     "weather_reading_in_play": 3,
-    "type_published_skipped": 4,
+    "weather_hot_tail": 3,
+    "weather_same_day_cutoff": 8,
+    "type_published_skipped": 5,
     "financial_not_single_stock": 2,
     "dropped_after_backtest": 1
   },
   "top_candidates": [
     {
       "ticker": "KXRAIN-26DEC03-WPB",
-      "price": 46,
-      "net": 1.173913043478261,
-      "days": 0.5218346338310186,
+      "price": 38,
+      "net": 1.631578947368421,
+      "days": 0.5016379744444445,
       "title": "Will it rain in West Palm Beach on Dec 3, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC03-SDF",
-      "price": 39,
-      "net": 1.564102564102564,
-      "days": 0.5218346338310186,
+      "price": 37,
+      "net": 1.7027027027027026,
+      "days": 0.5016379744444445,
       "title": "Will it rain in Louisville on Dec 3, 2026?"
     },
     {
       "ticker": "KXHIGHCHI-26DEC03-B57.5",
-      "price": 57,
-      "net": 0.7543859649122807,
-      "days": 0.6051679671643518,
+      "price": 54,
+      "net": 0.8518518518518519,
+      "days": 0.5849713077777777,
       "title": "Will the maximum temperature be 57-58\u00b0 on Dec 3, 2026?"
     },
     {
-      "ticker": "KXHIGHCHI-26DEC03-B59.5",
-      "price": 52,
-      "net": 0.9230769230769231,
-      "days": 0.6051679671643518,
-      "title": "Will the maximum temperature be 59-60\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTHOU-26DEC03-B82.5",
-      "price": 51,
-      "net": 0.9607843137254902,
-      "days": 0.6051679671643518,
-      "title": "Will the maximum temperature be 82-83\u00b0 on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTSATX-26DEC03-B78.5",
-      "price": 49,
-      "net": 1.0408163265306123,
-      "days": 0.6051679671643518,
-      "title": "Will the maximum temperature be 78-79\u00b0 on Dec 3, 2026?"
-    },
-    {
       "ticker": "KXRAIN-26DEC03-LAX",
-      "price": 42,
-      "net": 1.380952380952381,
-      "days": 0.6468346338310186,
+      "price": 41,
+      "net": 1.4390243902439024,
+      "days": 0.6266379744444445,
       "title": "Will it rain in Los Angeles on Dec 3, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC03-SAN",
-      "price": 22,
-      "net": 3.5454545454545454,
-      "days": 0.6468346338310186,
+      "price": 34,
+      "net": 1.9411764705882353,
+      "days": 0.6266379744444445,
       "title": "Will it rain in San Diego on Dec 3, 2026?"
     },
     {
       "ticker": "KXHIGHLAX-26DEC03-B67.5",
-      "price": 40,
-      "net": 1.5,
-      "days": 0.6885013004976852,
+      "price": 53,
+      "net": 0.8867924528301887,
+      "days": 0.6683046411111111,
       "title": "Will the maximum temperature be 67-68\u00b0 on Dec 3, 2026?"
     },
     {
+      "ticker": "KXRAIN-26DEC04-WPB",
+      "price": 62,
+      "net": 0.6129032258064516,
+      "days": 1.5016379744444446,
+      "title": "Will it rain in West Palm Beach on Dec 4, 2026?"
+    },
+    {
       "ticker": "KXRAIN-26DEC04-TPA",
-      "price": 49,
-      "net": 1.0408163265306123,
-      "days": 1.5218346338310185,
+      "price": 40,
+      "net": 1.5,
+      "days": 1.5016379744444446,
       "title": "Will it rain in Tampa on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXRAIN-26DEC04-NOLA",
+      "price": 48,
+      "net": 1.0833333333333333,
+      "days": 1.543304641111111,
+      "title": "Will it rain in New Orleans on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXHIGHMIA-26DEC04-B84.5",
+      "price": 34,
+      "net": 1.9411764705882353,
+      "days": 1.543304641111111,
+      "title": "Will the maximum temperature be 84-85\u00b0 on Dec 4, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-17T16:28:00Z",
-    "last_price_dollars": "0.1700",
-    "no_ask_dollars": "0.8600",
-    "no_bid_dollars": "0.8400",
-    "previous_price_dollars": "0.0000",
-    "previous_yes_ask_dollars": "0.0000",
-    "previous_yes_bid_dollars": "0.0000",
+    "close_time": "2026-12-17T16:57:00Z",
+    "last_price_dollars": "0.2700",
+    "no_ask_dollars": "0.7500",
+    "no_bid_dollars": "0.7300",
+    "previous_price_dollars": "0.2200",
+    "previous_yes_ask_dollars": "0.2200",
+    "previous_yes_bid_dollars": "0.2100",
     "price_level_structure": "linear_cent",
     "price_ranges": [
       {
@@ -120,12 +122,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC031128RICALEO-TIE",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "302.36",
-    "yes_ask_dollars": "0.1600",
-    "yes_ask_size_fp": "0.01",
-    "yes_bid_dollars": "0.1400",
-    "yes_bid_size_fp": "2953.43"
+    "ticker": "KXPGAH2H-HEWC26R1JTHOTWOO-TWOO",
+    "volume_24h_fp": "63102.80",
+    "volume_fp": "74534.32",
+    "yes_ask_dollars": "0.2700",
+    "yes_ask_size_fp": "4194.37",
+    "yes_bid_dollars": "0.2500",
+    "yes_bid_size_fp": "1000.00"
   }
 }
