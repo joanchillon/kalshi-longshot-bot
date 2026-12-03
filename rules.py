@@ -139,10 +139,11 @@ MID_NO_MAX_DAYS = 14
 
 
 def mid_no(mtype, yes_mid):
-    """True for a non-weather cheap-NO bet on a shaky favorite (R1: 70-80c, R2: 50-70c)."""
+    """True for a non-weather cheap-NO bet on a shaky favorite (R1: 70-90c, R2: 50-70c).
+    80-90c added Dec 3: +33%/+27%/+63% per $1, +12%/+2%/+6% total gains (bigger drops)."""
     if mtype not in MID_NO_TYPES or yes_mid is None:
         return False
-    if 70 <= yes_mid <= 80:
+    if 70 <= yes_mid <= 90:
         return True
     return 50 <= yes_mid < 70 and mtype != "mentions"
 

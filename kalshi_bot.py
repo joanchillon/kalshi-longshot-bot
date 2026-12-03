@@ -48,7 +48,7 @@ API = "/trade-api/v2"
 # widest range of any market type (rules.py narrows it per type); was a fixed 5c floor,
 # which silently blocked the 2-5c weather bets the backtest liked best
 YES_MIN = min(r["yes"][0] for r in rules.TYPES.values() if r)
-YES_MAX = max([r["yes"][1] for r in rules.TYPES.values() if r] + [80])   # 80: non-weather cheap NO band
+YES_MAX = max([r["yes"][1] for r in rules.TYPES.values() if r] + [90])   # 90: non-weather cheap NO band
 MAX_SPREAD = 3                     # skip markets with a wider bid/ask gap (cents)
 MIN_VOLUME_24H = 300               # contracts traded in the last day
 # widest window of any market type (rules.py narrows it). These were fixed at 1 hour and
