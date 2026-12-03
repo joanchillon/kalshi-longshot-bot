@@ -60,6 +60,10 @@ def problems_for(c, st):
     y = c.get("yes_mid")
     if c.get("reason") == "weather_impossible_value":
         return out                                   # allowed at any price by design
+    if rules.mid_no(mtype, y):
+        if c.get("price") is None or not (17 <= c["price"] <= 52):
+            out.append(f"odd NO price {c.get('price')} for the cheap NO band")
+        return out
     if not rule:
         out.append(f"type {mtype} is switched off")
         return out

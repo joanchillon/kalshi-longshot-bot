@@ -48,7 +48,7 @@ API = "/trade-api/v2"
 # widest range of any market type (rules.py narrows it per type); was a fixed 5c floor,
 # which silently blocked the 2-5c weather bets the backtest liked best
 YES_MIN = min(r["yes"][0] for r in rules.TYPES.values() if r)
-YES_MAX = max(r["yes"][1] for r in rules.TYPES.values() if r)
+YES_MAX = max([r["yes"][1] for r in rules.TYPES.values() if r] + [80])   # 80: non-weather cheap NO band
 MAX_SPREAD = 3                     # skip markets with a wider bid/ask gap (cents)
 MIN_VOLUME_24H = 300               # contracts traded in the last day
 # widest window of any market type (rules.py narrows it). These were fixed at 1 hour and
@@ -746,7 +746,8 @@ def find_candidates(k, st=None, blocked=frozenset()):
         # Losses have this in common: YES climbed from where the market opened to our price
         # (1,300 such bets were priced about right: no edge). Skip markets that rose to us.
         first = opening_mid(k, m, st)
-        if first is not None and yes_mid - first > ROSE_SINCE_OPEN_C and not weather_mid:
+        mid_band = weather_mid or rules.mid_no(edges.last_mtype(t, st), yes_mid)
+        if first is not None and yes_mid - first > ROSE_SINCE_OPEN_C and not mid_band:
             skip("rose_since_open")
             continue
         mtype_now = edges.last_mtype(t, st)
@@ -1240,6 +1241,8 @@ def run_once(k):
                        frac * edges.weather_size_mult(c["series"], c["ticker"], c.get("yes_mid"), cond)))
         if c.get("reason") == "weather_impossible_value":
             frac = edges.SIZE_MAX                  # the station can't report a YES value
+        if rules.mid_no(c.get("mtype"), c.get("yes_mid")):
+            frac = edges.SIZE_MAX                  # non-weather cheap NO band: 3% like weather middles
         c["gap"] = None
         if c.get("mtype") == "weather" and (c.get("yes_mid") or 0) >= edges.WEATHER_MID_C:
             try:

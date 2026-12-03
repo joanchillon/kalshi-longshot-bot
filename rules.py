@@ -128,8 +128,33 @@ def classify(series, category=""):
     return "other"
 
 
+# Cheap NO on shaky favorites outside weather (Dec 2026 niche search, 3 periods):
+# YES 70-80c on every non-weather type except culture: +31%/+22%/+66% per $1 (1,789 bets);
+# YES 50-70c except culture and mentions: +47%/+26%/+6% (757 bets). Added to the live bot:
+# +27%/+15%/+16% total gains in the $100 sim. Bets from 1 hour to 14 days before the end.
+MID_NO_TYPES = ("crypto", "econ_release", "elections", "financial", "mentions", "politics",
+                "published", "published_wk", "tech")
+MID_NO_CUTOFF_H = 1
+MID_NO_MAX_DAYS = 14
+
+
+def mid_no(mtype, yes_mid):
+    """True for a non-weather cheap-NO bet on a shaky favorite (R1: 70-80c, R2: 50-70c)."""
+    if mtype not in MID_NO_TYPES or yes_mid is None:
+        return False
+    if 70 <= yes_mid <= 80:
+        return True
+    return 50 <= yes_mid < 70 and mtype != "mentions"
+
+
 def allows(mtype, yes_mid, hours_left=None, days_left=None):
     """(ok, reason) for the type's own price range and timing."""
+    if mid_no(mtype, yes_mid):
+        if hours_left is not None and hours_left < MID_NO_CUTOFF_H:
+            return False, f"type_{mtype}_too_close_to_end"
+        if days_left is not None and days_left > MID_NO_MAX_DAYS:
+            return False, f"type_{mtype}_too_far_ahead"
+        return True, "ok"
     rule = TYPES.get(mtype)
     if rule is None:
         return False, f"type_{mtype}_skipped"

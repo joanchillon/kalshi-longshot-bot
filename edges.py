@@ -171,6 +171,8 @@ def expected_edge(mtype, yes_mid):
         if (yes_mid or 0) >= WEATHER_MID_C:
             return 0.10                                     # middle brackets: +7% to +20% a year
         return 0.005 if (yes_mid or 0) < 5 else 0.015      # 2-5c: +0.5%, 7-8.5c: +1.5%
+    if rules.mid_no(mtype, yes_mid):
+        return 0.20                                         # non-weather cheap NO band: +22% to +66%
     return EXPECTED_EDGE.get(mtype, 0.005)
 
 
