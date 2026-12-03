@@ -6,6 +6,9 @@ on:
       script:
         description: "analysis script to run"
         default: "analyze_world.py"
+      pip:
+        description: "extra pip packages"
+        default: ""
 
 permissions:
   contents: write
@@ -13,24 +16,29 @@ permissions:
 jobs:
   analyze:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -q requests cryptography
+      - run: pip install -q requests cryptography ${{ github.event.inputs.pip }}
       - name: Join picks with real-world data
         env:
           ENGINE_DATA_DIR: /tmp/btdata
+        timeout-minutes: 320
+        continue-on-error: true
         run: mkdir -p /tmp/btdata && python ${{ github.event.inputs.script || 'analyze_world.py' }}
       - name: Save
+        if: always()
         run: |
           mkdir -p /tmp/wa && cp data/world_analysis.md data/forecast_test.md data/selfcheck.md data/sell_test.md /tmp/wa/ 2>/dev/null || true
+          [ -d data/research ] && cp -r data/research /tmp/wa/ || true
           git config user.name "kapp-engine"
           git config user.email "kapp-engine@users.noreply.github.com"
           git fetch -q origin main && git reset -q --hard origin/main
-          cp /tmp/wa/* data/ 2>/dev/null || true
-          git add data/world_analysis.md data/forecast_test.md data/selfcheck.md data/sell_test.md 2>/dev/null || true
+          cp /tmp/wa/*.md data/ 2>/dev/null || true
+          [ -d /tmp/wa/research ] && mkdir -p data/research && cp -r /tmp/wa/research/. data/research/ || true
+          git add data/world_analysis.md data/forecast_test.md data/selfcheck.md data/sell_test.md data/research 2>/dev/null || true
           git commit -m "Analysis results" || exit 0
-          git push -q
+          for i in 1 2 3; do git push -q && break; git pull -q --rebase; done
