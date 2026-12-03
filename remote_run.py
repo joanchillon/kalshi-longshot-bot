@@ -323,9 +323,15 @@ def main():
                               ("bets.csv", kb2.BET_FIELDS, "bet_rows"),
                               ("certain_no.csv", kb2.CERTAIN_FIELDS, "certain_rows"),
                               ("order_outcomes.csv", kb2.ORDERS_FIELDS, "order_rows"),
-                              ("metar.csv", kb2.METAR_FIELDS, "metar_rows")):
+                              ("metar.csv", kb2.METAR_FIELDS, "metar_rows"),
+                              ("predictions.csv", kb2.PRED_FIELDS, "pred_rows")):
         append_new(os.path.join(DATA, name), fields, out.get(key) or [])
     kb2.append_rows(os.path.join(DATA, "scan_log.csv"), kb2.SCANLOG_FIELDS, out.get("scan_rows") or [])
+    try:                                   # how good are the bot's own estimates? (data/scorecard.md)
+        import scorecard
+        scorecard.run(DATA)
+    except Exception as e:
+        print("scorecard:", e)
     try:                                   # our own NWS forecast archive, every 6 hours
         import forecast_log
         print("NWS forecasts logged:", forecast_log.run(DATA))

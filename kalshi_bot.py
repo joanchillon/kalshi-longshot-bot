@@ -108,6 +108,9 @@ FEATURE_FIELDS = ["time", "ticker", "mtype", "yes_mid", "spread", "hours_left", 
                   "yes_move_24h", "yes_move_open", "book_yes_top3", "book_no_top3", "book_ratio",
                   "yes_taker_1h", "no_taker_1h", "yes_trades_1h", "biggest_yes_1h", "temp_margin_f",
                   "score"]
+# every order with the bot's own estimate, scored against results later (scorecard.py)
+PRED_FILE = os.path.join(DATA_DIR, "predictions.csv")
+PRED_FIELDS = ["time", "ticker", "mtype", "kind", "yes_mid", "no_price_c", "frac", "model_yes_pct", "gap"]
 CLV_FILE = os.path.join(DATA_DIR, "clv.csv")
 CONFIG_FILE = os.path.join(HERE, "config.json")
 
@@ -1298,6 +1301,18 @@ def run_once(k):
                     del bt[:-500]
                 try:
                     record_features(k, c)
+                except Exception:
+                    pass
+                try:
+                    ym = c.get("yes_mid")
+                    kind = ("weather middle" if c.get("mtype") == "weather" and (ym or 0) >= edges.WEATHER_MID_C
+                            else "weather tail" if c.get("mtype") == "weather"
+                            else "cheap NO band" if rules.mid_no(c.get("mtype"), ym) else "longshot")
+                    append_rows(PRED_FILE, PRED_FIELDS, [{
+                        "time": now().isoformat(timespec="seconds"), "ticker": c["ticker"], "mtype": c.get("mtype"), "kind": kind,
+                        "yes_mid": ym, "no_price_c": c["price"], "frac": round(frac, 4),
+                        "model_yes_pct": round(ym - c["gap"], 1) if c.get("gap") is not None else "",
+                        "gap": round(c["gap"], 1) if c.get("gap") is not None else ""}])
                 except Exception:
                     pass
                 log(["buy_no", c["ticker"], c["price"], count, f"{cost / 100:.2f}",
