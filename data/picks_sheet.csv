@@ -1,4 +1,7 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
+2026-12-03 23:15,KXHIGHDEN-26DEC04-T51,"Will the maximum temperature be >51° on Dec 4, 202",Weather middle,10.0,65.0,6.5,Open,,,
+2026-12-03 23:05,KXHIGHTSFO-26DEC04-B59.5,"Will the maximum temperature be 59-60° on Dec 4, 2 | model gap 45",Weather middle,1.0,38.0,0.38,Open,,,
+2026-12-03 23:00,KXRAIN-26DEC04-TPA,"Will it rain in Tampa on Dec 4, 2026?",Weather middle,13.0,53.0,6.89,Open,,,
 2026-12-03 22:20,KXBABELMANDEBWEEKLY-26DEC06-T175,Will there be more than 175 transit calls through,Politics,1.0,10.0,0.1,Open,,,
 2026-12-03 21:15,KXHORMUZWEEKLY-26DEC06-T17,Will there be more than 17 transit calls through t,Politics,1.0,49.0,0.49,Open,,,
 2026-12-03 21:14,KXFOMCDISSENTCOUNT-26DEC-0,How many dissenting votes at the next Fed meeting?,econ_release,1.0,41.0,0.41,Open,,,
