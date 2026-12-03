@@ -101,7 +101,7 @@ def event(ser, d):
 def ts(s):
     return int(dt.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp())
 def one(x):
-    lo, hi = int(x["_lo"] + 0.5), int(x["_hi"] - 0.5)
+    lo, hi = int(round(x["_lo"])), int(round(x["_hi"]))
     e = event(x["series"], day_of(x))
     if not e: return None
     mk = [k for k in e["markets"] if (k.get("groupItemTitle") or "").replace(" ", "") == f"{lo}-{hi}\u00b0F"]
