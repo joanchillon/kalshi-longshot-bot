@@ -1,111 +1,110 @@
 {
-  "time": "2026-12-03T05:59:41+00:00",
+  "time": "2026-12-03T06:30:22+00:00",
   "filters": {
-    "scanned": 45734,
+    "scanned": 44861,
     "parlay": 0,
-    "no_quotes": 8540,
-    "wide_spread": 21050,
-    "not_longshot": 2551,
-    "low_volume": 6083,
+    "no_quotes": 8520,
+    "wide_spread": 21168,
+    "not_longshot": 2603,
+    "low_volume": 5997,
     "low_return": 0,
-    "already_happened": 6031,
-    "passed": 11,
-    "type_sports_skipped": 619,
-    "maker_fee_series": 498,
-    "type_weather_too_far_ahead": 1,
+    "already_happened": 5035,
+    "passed": 19,
+    "type_sports_skipped": 666,
+    "maker_fee_series": 513,
+    "type_weather_too_far_ahead": 2,
     "type_econ_release_skipped": 24,
-    "insider_risk": 1,
-    "type_culture_skipped": 33,
-    "type_politics_price": 20,
-    "type_financial_too_far_ahead": 3,
-    "type_financial_price": 14,
-    "recent_move": 78,
+    "type_politics_price": 24,
+    "recent_move": 73,
+    "type_culture_skipped": 30,
+    "type_financial_too_far_ahead": 4,
+    "type_financial_price": 13,
     "type_politics_too_close_to_end": 9,
-    "type_tech_skipped": 9,
-    "type_published_wk_skipped": 14,
-    "type_crypto_skipped": 109,
+    "type_tech_skipped": 10,
+    "type_published_wk_skipped": 13,
+    "type_crypto_skipped": 103,
+    "weather_same_day_cutoff": 9,
     "weather_heavy_trading": 13,
-    "weather_same_day_cutoff": 13,
     "type_weather_price_gap": 9,
-    "weather_hot_tail": 1
+    "weather_hot_tail": 4
   },
   "top_candidates": [
     {
       "ticker": "KXRAIN-26DEC03-SDF",
-      "price": 54,
-      "net": 0.8518518518518519,
-      "days": 0.9587022412037037,
+      "price": 51,
+      "net": 0.9607843137254902,
+      "days": 0.9374017879282408,
       "title": "Will it rain in Louisville on Dec 3, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC03-WPB",
       "price": 42,
       "net": 1.380952380952381,
-      "days": 0.9587022412037037,
+      "days": 0.9374017879282408,
       "title": "Will it rain in West Palm Beach on Dec 3, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC03-MIA",
-      "price": 68,
-      "net": 0.47058823529411764,
-      "days": 0.9587022412037037,
+      "price": 66,
+      "net": 0.5151515151515151,
+      "days": 0.9374017879282408,
       "title": "Will it rain in Miami on Dec 3, 2026?"
     },
     {
-      "ticker": "KXHIGHNY-26DEC03-B54.5",
-      "price": 57,
-      "net": 0.7543859649122807,
-      "days": 1.0003689078703704,
-      "title": "Will the maximum temperature be 54-55\u00b0 on Dec 3, 2026?"
-    },
-    {
       "ticker": "KXRAIN-26DEC03-AUS",
-      "price": 27,
-      "net": 2.7037037037037037,
-      "days": 1.0003689078703704,
+      "price": 28,
+      "net": 2.5714285714285716,
+      "days": 0.9790684545949074,
       "title": "Will it rain in Austin on Dec 3, 2026?"
     },
     {
+      "ticker": "KXHIGHNY-26DEC03-B54.5",
+      "price": 56,
+      "net": 0.7857142857142857,
+      "days": 0.9790684545949074,
+      "title": "Will the maximum temperature be 54-55\u00b0 on Dec 3, 2026?"
+    },
+    {
       "ticker": "KXRAIN-26DEC03-SATX",
-      "price": 50,
-      "net": 1.0,
-      "days": 1.0003689078703704,
+      "price": 51,
+      "net": 0.9607843137254902,
+      "days": 0.9790684545949074,
       "title": "Will it rain in San Antonio on Dec 3, 2026?"
     },
     {
       "ticker": "KXHIGHNY-26DEC03-B56.5",
-      "price": 46,
-      "net": 1.173913043478261,
-      "days": 1.0003689078703704,
+      "price": 47,
+      "net": 1.127659574468085,
+      "days": 0.9790684545949074,
       "title": "Will the maximum temperature be 56-57\u00b0 on Dec 3, 2026?"
     },
     {
       "ticker": "KXHIGHMIA-26DEC03-B85.5",
       "price": 24,
       "net": 3.1666666666666665,
-      "days": 1.0003689078703704,
+      "days": 0.9790684545949074,
       "title": "Will the maximum temperature be 85-86\u00b0 on Dec 3, 2026?"
     },
     {
       "ticker": "KXHIGHTBOS-26DEC03-B56.5",
-      "price": 36,
-      "net": 1.7777777777777777,
-      "days": 1.0003689078703704,
+      "price": 35,
+      "net": 1.8571428571428572,
+      "days": 0.9790684545949074,
       "title": "Will the maximum temperature be 56-57\u00b0 on Dec 3, 2026?"
     },
     {
-      "ticker": "KXRAIN-26DEC03-LAX",
-      "price": 48,
-      "net": 1.0833333333333333,
-      "days": 1.0837022412037038,
-      "title": "Will it rain in Los Angeles on Dec 3, 2026?"
+      "ticker": "KXHIGHPHIL-26DEC03-B57.5",
+      "price": 31,
+      "net": 2.225806451612903,
+      "days": 0.9790684545949074,
+      "title": "Will the maximum temperature be 57-58\u00b0 on Dec 3, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-17T05:56:00Z",
-    "last_price_dollars": "0.2200",
-    "no_ask_dollars": "0.8200",
-    "no_bid_dollars": "0.8000",
+    "close_time": "2026-12-17T06:30:00Z",
+    "last_price_dollars": "0.1100",
+    "no_ask_dollars": "0.9300",
+    "no_bid_dollars": "0.8900",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -117,12 +116,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC030056KITAMADD-TIE",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "123.16",
-    "yes_ask_dollars": "0.2000",
-    "yes_ask_size_fp": "0.01",
-    "yes_bid_dollars": "0.1800",
-    "yes_bid_size_fp": "1869.67"
+    "ticker": "KXITFWDOUBLES-26DEC03SAMLAKANLYOD-SAMLAK",
+    "volume_24h_fp": "106.89",
+    "volume_fp": "106.89",
+    "yes_ask_dollars": "0.1100",
+    "yes_ask_size_fp": "28.00",
+    "yes_bid_dollars": "0.0700",
+    "yes_bid_size_fp": "2.00"
   }
 }
