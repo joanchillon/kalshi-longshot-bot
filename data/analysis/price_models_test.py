@@ -47,14 +47,22 @@ for f in LYF + PYF:
         if m: ev[x["event"]].add(float(m.group(1)))
 
 
+SW = {}                                     # series -> bracket width: smallest step seen in any event
+for e, cs in ev.items():
+    cs = sorted(cs)
+    for a2, b2 in zip(cs, cs[1:]):
+        ser = e.split("-")[0]
+        if b2 - a2 > 0: SW[ser] = min(SW.get(ser, 1e18), b2 - a2)
+
+
 def market(x):
     """floor/cap/strike_type rebuilt from the ticker and its event's other brackets."""
     b = re.search(r"-B(-?\d+(?:\.\d+)?)$", x["ticker"]); t = re.search(r"-T(-?\d+(?:\.\d+)?)$", x["ticker"])
     cs = sorted(ev.get(x["event"], ()))
     if b:
         c = float(b.group(1))
-        if len(cs) < 2: return None
-        w = min(b2 - a2 for a2, b2 in zip(cs, cs[1:]))      # bracket width: smallest step in the event
+        w = SW.get(x["series"])
+        if not w: return None
         return {"floor_strike": c - w / 2, "cap_strike": c + w / 2, "strike_type": "between"}
     if t:
         v = float(t.group(1))
