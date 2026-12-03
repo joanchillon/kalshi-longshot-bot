@@ -11,3 +11,4 @@ data/nws_forecasts.csv merge=union
 data/order_outcomes.csv merge=union
 data/scan_log.csv merge=union
 data/predictions.csv merge=union
+data/ensemble_forecasts.csv merge=union

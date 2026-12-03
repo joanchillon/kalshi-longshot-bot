@@ -337,6 +337,11 @@ def main():
         print("NWS forecasts logged:", forecast_log.run(DATA))
     except Exception as e:
         print("forecast log:", e)
+    try:                                   # our own GFS + ECMWF ensemble archive, every 6 hours
+        import ensemble_log
+        print("Ensemble forecasts logged:", ensemble_log.run(DATA))
+    except Exception as e:
+        print("ensemble log:", e)
     try:                                   # the Bets tab of the Google Sheet imports this file
         import subprocess
         rows = json.loads(subprocess.run([sys.executable, os.path.join(os.path.dirname(DATA), "bets_sheet.py")],
