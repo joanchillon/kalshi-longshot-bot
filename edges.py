@@ -737,9 +737,26 @@ MID_BOOST_GAP = 30           # YES price minus model chance, in points
 MID_BOOST_FRAC = 0.09        # bet size for those (others 3%); 3x beat 2x by +29%/+36%/+41%, same worst drop
 
 
-def nws_day_high(series, day, state):
-    """Official NWS forecast high for that day (daytime period), or None."""
-    lat, lon = HIGH_SERIES[series][:2]
+LOW_CITY_ALIAS = {"NYC": "NY"}
+MODEL_SIGMA_LOW_F = 3.3       # forecast miss size for daily lows, fitted on the first half
+
+
+def temp_station(series):
+    """(lat, lon, tz) for a high or low temperature series, or None."""
+    if series in HIGH_SERIES:
+        return HIGH_SERIES[series][:3]
+    if series.startswith("KXLOW"):
+        c = city_of(series)
+        c = LOW_CITY_ALIAS.get(c, c)
+        for s, v in HIGH_SERIES.items():
+            if city_of(s) == c:
+                return v[:3]
+    return None
+
+
+def nws_day_high(series, day, state, low=False):
+    """Official NWS forecast high (or low, from the night before) for that day, or None."""
+    lat, lon = temp_station(series)[:2]
     urls = state.setdefault("nws_fc_url", {})
     try:
         if series not in urls:
@@ -747,8 +764,9 @@ def nws_day_high(series, day, state):
                                         timeout=20).json()["properties"]["forecast"]
         r = requests.get(urls[series], headers=UA, timeout=20)
         r.raise_for_status()
+        want = (day - dt.timedelta(days=1)).isoformat() if low else day.isoformat()
         for p in r.json()["properties"]["periods"]:
-            if p.get("isDaytime") and p.get("startTime", "")[:10] == day.isoformat():
+            if bool(p.get("isDaytime")) != low and p.get("startTime", "")[:10] == want:
                 return float(p["temperature"])
     except Exception as e:
         urls.pop(series, None)
@@ -756,14 +774,15 @@ def nws_day_high(series, day, state):
     return None
 
 
-def model_high(series, day, state, get=None):
-    """Day's high (F, local standard time day) from the Open-Meteo best forecast, cached 1h."""
+def model_high(series, day, state, get=None, low=False):
+    """Day's high, or low (F, local standard time day), from the Open-Meteo best forecast
+    with the NWS forecast as fallback, cached 1h."""
     cache = state.setdefault("om_high", {})
-    key = f"{series}:{day.isoformat()}"
+    key = f"{series}:{day.isoformat()}:{'low' if low else 'high'}"
     hit = cache.get(key)
     if hit and time.time() - hit["t"] < 3600:
         return hit["high"]
-    lat, lon, tz = HIGH_SERIES[series][:3]
+    lat, lon, tz = temp_station(series)
     import zoneinfo
     off = dt.datetime(2026, 1, 15, tzinfo=zoneinfo.ZoneInfo(tz)).utcoffset()
     def _om(url, params):
@@ -776,13 +795,13 @@ def model_high(series, day, state, get=None):
                                         "temperature_unit": "fahrenheit", "timezone": "GMT", "forecast_days": 4})["hourly"]
         vals = [v for t, v in zip(h["time"], h["temperature_2m"])
                 if v is not None and (dt.datetime.fromisoformat(t) + off).date() == day]
-        high = max(vals) if len(vals) >= 20 else None
+        high = (min(vals) if low else max(vals)) if len(vals) >= 20 else None
     except Exception as e:
         if time.time() - state.get("om_err_t", 0) > 3600:
             state["om_err_t"] = time.time()
             print("model_high: Open-Meteo failed, using NWS:", str(e)[:160], flush=True)
     if high is None and get is None:
-        high = nws_day_high(series, day, state)
+        high = nws_day_high(series, day, state, low)
     cache[key] = {"t": time.time(), "high": high}
     for k in [k for k, v in cache.items() if time.time() - v["t"] > 2 * 86400]:
         cache.pop(k, None)
@@ -792,13 +811,17 @@ def model_high(series, day, state, get=None):
 def model_gap(series, ticker, day, yes_mid, state, get=None):
     """Market YES price minus the model's chance for a 1F bracket (B tickers), or None."""
     m = re.search(r"-B(-?\d+(?:\.\d+)?)$", ticker or "")
-    if not m or series not in HIGH_SERIES or yes_mid is None:
+    if not m or yes_mid is None or temp_station(series) is None:
         return None
-    f = model_high(series, day, state, get)
+    low = series.startswith("KXLOW")
+    f = model_high(series, day, state, get, low=low)
     if f is None:
         return None
     b = float(m.group(1))
-    chance = (_cdf((b + 0.5 - f) / MODEL_SIGMA_F) - _cdf((b - 0.5 - f) / MODEL_SIGMA_F)) * 100
+    sig = MODEL_SIGMA_LOW_F if low else MODEL_SIGMA_F
+    # lows (Dec 3 test): YES 30+ pts above the model made +15%/+31% per $1; 9% there added
+    # +12%/+7% total gains vs about 0% for a random set of the same size
+    chance = (_cdf((b + 0.5 - f) / sig) - _cdf((b - 0.5 - f) / sig)) * 100
     return yes_mid - chance
 
 

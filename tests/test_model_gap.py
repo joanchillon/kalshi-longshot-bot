@@ -30,3 +30,14 @@ edges.model_gap("KXHIGHTMIN", "KXHIGHTMIN-26DEC02-B56.5", day, 53, st2, counting
 edges.model_gap("KXHIGHTMIN", "KXHIGHTMIN-26DEC02-B50.5", day, 53, st2, counting)
 assert len(calls) == 1
 print("model gap ok")
+# low temperature series: daily minimum, mapped to the city's station
+def fake_low(low):
+    def get(url, params):
+        t0 = dt.datetime(2026, 12, 1)
+        times = [(t0 + dt.timedelta(hours=i)).isoformat(timespec="minutes") for i in range(96)]
+        return {"hourly": {"time": times, "temperature_2m": [low + 10 - (i % 24 == 11) * 10 for i in range(96)]}}
+    return get
+assert edges.temp_station("KXLOWTNYC") == edges.HIGH_SERIES["KXHIGHNY"][:3]
+gl = edges.model_gap("KXLOWTNYC", "KXLOWTNYC-26DEC02-B40.5", day, 55, {}, fake_low(40.5))
+assert gl is not None and 35 < gl < 50, gl
+print("low model gap ok")
