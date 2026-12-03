@@ -723,3 +723,27 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-03T20:31:01+00:00,cancel,KXHORMUZPEAK-26DEC06-T4,44,,,,made room for a better bet (KXBTCD-26DEC0317-T51999.99)
 2026-12-03T20:31:01+00:00,buy_no,KXLOWTNYC-26DEC04-T46,24,2,0.48,316.7%,"filled 0.00 | Will the minimum temperature be >46° on Dec 4, 202"
 2026-12-03T20:31:01+00:00,buy_no,KXCBDECISIONCANADA-26DEC-H25,10,1,0.10,900.0%,filled 0.00 | Will Bank of Canada hike rates by 25bps at their D
+2026-12-03T20:38:58+00:00,cancel,KXSUEZWEEKLY-26DEC06-T300,27,,,,made room for a better pick (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:38:59+00:00,buy_no,KXHORMUZPEAK-26DEC06-T4,44,8,3.52,127.3%,filled 0.00 | Will the highest single-day number of transit call
+2026-12-03T20:38:59+00:00,buy_no,KXBABELMANDEBWEEKLY-26DEC06-T175,10,3,0.30,900.0%,filled 0.00 | Will there be more than 175 transit calls through 
+2026-12-03T20:42:42+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,24,3,0.72,316.7%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
+2026-12-03T20:42:42+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,1,0.11,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-03T20:46:11+00:00,buy_no,KXANTHSHARE-26DEC07-6.1,28,23,6.44,257.1%,filled 0.00 | Anthropic market share this week?
+2026-12-03T20:46:11+00:00,buy_no,KXDEEPSHARE-26DEC07-32.1,21,6,1.26,376.2%,filled 0.00 | DeepSeek market share this week?
+2026-12-03T20:46:11+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXSUEZWEEKLY-26DEC06-T300)
+2026-12-03T20:46:11+00:00,buy_no,KXCPICORE-26NOV-T0.1,17,1,0.17,488.2%,filled 0.00 | Will CPI Core rise more than 0.1% in November?
+2026-12-03T20:49:38+00:00,cancel,KXCPICORE-26NOV-T0.1,17,,,,made room for a better pick (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:49:38+00:00,cancel,KXHORMUZWEEKLY-26DEC06-T15,39,,,,made room for a better pick (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:49:39+00:00,buy_no,KXSUEZWEEKLY-26DEC06-T300,27,23,6.21,270.4%,filled 0.00 | Will there be more than 300 transit calls through 
+2026-12-03T20:49:39+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,2,0.22,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-03T20:54:13+00:00,buy_no,KXHIGHDEN-26DEC04-T51,61,3,1.83,63.9%,"filled 0.00 | Will the maximum temperature be >51° on Dec 4, 202"
+2026-12-03T20:54:13+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXHORMUZWEEKLY-26DEC06-T15)
+2026-12-03T20:54:13+00:00,buy_no,KXCPICORE-26NOV-T0.1,17,1,0.17,488.2%,filled 0.00 | Will CPI Core rise more than 0.1% in November?
+2026-12-03T20:54:13+00:00,buy_no,KXCBDSWEDEN-26DEC16-HOLD,10,1,0.10,900.0%,filled 0.00 | Will Sveriges Riksbank maintain the current rate a
+2026-12-03T20:57:40+00:00,cancel,KXCBDSWEDEN-26DEC16-HOLD,10,,,,made room for a better pick (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:57:40+00:00,cancel,KXCPICORE-26NOV-T0.1,17,,,,made room for a better pick (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:57:41+00:00,cancel,KXBABELMANDEBWEEKLY-26DEC06-T175,10,,,,made room for a better pick (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:57:41+00:00,cancel,KXHORMUZPEAK-26DEC06-T4,44,,,,made room for a better pick (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:57:41+00:00,cancel,KXSUEZWEEKLY-26DEC06-T300,27,,,,made room for a better pick (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:57:41+00:00,buy_no,KXFEDCOMBO-26DEC-25H-0,40,5,2.00,150.0%,filled 0.00 | Will the Federal Funds Rate Decision be 25bp hike 
+2026-12-03T20:57:41+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,3,0.33,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 

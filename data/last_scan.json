@@ -1,92 +1,77 @@
 {
-  "time": "2026-12-03T20:31:00+00:00",
+  "time": "2026-12-03T20:57:40+00:00",
   "filters": {
-    "scanned": 56261,
+    "scanned": 56134,
     "parlay": 0,
-    "no_quotes": 12877,
-    "wide_spread": 22732,
-    "not_lowprob": 2361,
-    "low_volume": 11021,
+    "no_quotes": 12898,
+    "wide_spread": 22235,
+    "not_lowprob": 2460,
+    "low_volume": 11204,
     "low_return": 0,
-    "already_happened": 4735,
-    "passed": 47,
-    "type_sports_skipped": 1312,
+    "already_happened": 4723,
+    "passed": 42,
+    "type_sports_skipped": 1408,
     "type_financial_too_far_ahead": 8,
-    "type_financial_price": 19,
+    "type_financial_price": 17,
     "financial_not_single_stock": 3,
-    "maker_fee_series": 767,
+    "maker_fee_series": 777,
     "type_weather_too_far_ahead": 3,
     "type_tech_skipped": 6,
-    "type_culture_skipped": 29,
-    "type_politics_price": 18,
-    "insider_risk": 3,
+    "type_culture_skipped": 27,
+    "type_politics_price": 20,
     "type_econ_release_skipped": 19,
-    "recent_move": 144,
-    "type_politics_too_close_to_end": 18,
+    "recent_move": 133,
+    "type_politics_too_close_to_end": 16,
     "touch_market": 1,
-    "type_published_wk_skipped": 5,
-    "dropped_after_backtest": 3,
-    "gas_midweek": 2,
-    "type_weather_price_gap": 9,
+    "type_published_wk_skipped": 4,
+    "dropped_after_backtest": 2,
+    "gas_midweek": 1,
+    "insider_risk": 1,
+    "type_weather_price_gap": 10,
+    "weather_hot_tail": 2,
     "type_weather_price": 3,
-    "weather_heavy_trading": 17,
-    "weather_hot_tail": 1,
-    "type_crypto_skipped": 78,
+    "weather_heavy_trading": 16,
+    "type_crypto_skipped": 77,
     "weather_same_day_cutoff": 4,
     "weather_reading_in_play": 2,
-    "type_published_skipped": 2,
-    "crypto_not_threshold": 1,
-    "news_release_ahead": 11
+    "crypto_not_threshold": 2,
+    "news_release_ahead": 10
   },
   "top_candidates": [
     {
       "ticker": "KXBTCD-26DEC0317-T51999.99",
-      "price": 28,
-      "net": 2.5714285714285716,
+      "price": 24,
+      "net": 3.1666666666666665,
       "days": 0.5,
       "title": "Bitcoin price on Dec 3, 2026?"
     },
     {
       "ticker": "KXBTCD-26DEC0317-T52249.99",
-      "price": 39,
-      "net": 1.564102564102564,
+      "price": 38,
+      "net": 1.631578947368421,
       "days": 0.5,
       "title": "Bitcoin price on Dec 3, 2026?"
     },
     {
       "ticker": "KXBTCD-26DEC0317-T51749.99",
-      "price": 18,
-      "net": 4.555555555555555,
+      "price": 14,
+      "net": 6.142857142857143,
       "days": 0.5,
       "title": "Bitcoin price on Dec 3, 2026?"
     },
     {
-      "ticker": "KXBTCD-26DEC0317-T51499.99",
-      "price": 12,
-      "net": 7.333333333333333,
+      "ticker": "KXETHD-26DEC0317-T1609.99",
+      "price": 39,
+      "net": 1.564102564102564,
       "days": 0.5,
-      "title": "Bitcoin price on Dec 3, 2026?"
+      "title": "Ethereum price at Dec 3, 2026 at 5pm EST?"
     },
     {
-      "ticker": "KXBTCD-26DEC0317-T51249.99",
-      "price": 10,
-      "net": 9.0,
+      "ticker": "KXBRENTD-26DEC0317-T92.50",
+      "price": 14,
+      "net": 6.142857142857143,
       "days": 0.5,
-      "title": "Bitcoin price on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXXRPD-26DEC0317-T0.8399",
-      "price": 13,
-      "net": 6.6923076923076925,
-      "days": 0.5,
-      "title": "Ripple price at Dec 3, 2026 at 5pm EST?"
-    },
-    {
-      "ticker": "KXNATGASD-26DEC0317-T3.685",
-      "price": 42,
-      "net": 1.380952380952381,
-      "days": 0.5,
-      "title": "Will the natural gas close price be above 3.685 USD/MMBtu on December 03, 2026 at 5:00 PM EST?"
+      "title": "Will the brent crude oil close price be above 92.50 USD/Bbl on December 03, 2026 at 5:00 PM EST?"
     },
     {
       "ticker": "KXCBDECISIONINDIA-26DEC04-H25",
@@ -97,24 +82,38 @@
     },
     {
       "ticker": "KXRAIN-26DEC03-SDF",
-      "price": 26,
-      "net": 2.8461538461538463,
+      "price": 21,
+      "net": 3.761904761904762,
       "days": 0.5,
       "title": "Will it rain in Louisville on Dec 3, 2026?"
     },
     {
-      "ticker": "KXRAIN-26DEC03-LAX",
-      "price": 66,
-      "net": 0.5151515151515151,
+      "ticker": "KXRAIN-26DEC03-SAN",
+      "price": 34,
+      "net": 1.9411764705882353,
       "days": 0.5,
-      "title": "Will it rain in Los Angeles on Dec 3, 2026?"
+      "title": "Will it rain in San Diego on Dec 3, 2026?"
+    },
+    {
+      "ticker": "KXANTHSHARE-26DEC07-6.1",
+      "price": 28,
+      "net": 2.5714285714285716,
+      "days": 3.3344686634606484,
+      "title": "Anthropic market share this week?"
+    },
+    {
+      "ticker": "KXDEEPSHARE-26DEC07-32.1",
+      "price": 21,
+      "net": 3.761904761904762,
+      "days": 3.3344686634606484,
+      "title": "DeepSeek market share this week?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-17T20:28:00Z",
-    "last_price_dollars": "0.5000",
-    "no_ask_dollars": "0.5300",
-    "no_bid_dollars": "0.5000",
+    "close_time": "2026-12-17T20:56:00Z",
+    "last_price_dollars": "0.1400",
+    "no_ask_dollars": "0.8500",
+    "no_bid_dollars": "0.8400",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -126,12 +125,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC031528ARKOZARO-ZARO",
+    "ticker": "KXESOCCERGAME-26DEC031556ARKOKROC-TIE",
     "volume_24h_fp": "0.00",
-    "volume_fp": "211.85",
-    "yes_ask_dollars": "0.5000",
-    "yes_ask_size_fp": "1281.38",
-    "yes_bid_dollars": "0.4700",
-    "yes_bid_size_fp": "1182.91"
+    "volume_fp": "6.00",
+    "yes_ask_dollars": "0.1600",
+    "yes_ask_size_fp": "0.01",
+    "yes_bid_dollars": "0.1500",
+    "yes_bid_size_fp": "0.01"
   }
 }
