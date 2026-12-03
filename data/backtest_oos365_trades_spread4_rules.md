@@ -1,11 +1,11 @@
 # Backtest, last 730 days (run 2026-12-02 01:10 UTC)
 
-Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live engine adds forecast and sharp odds checks on top.
+Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live bot adds forecast and sharp odds checks on top.
 
 
-### What today's rules would have pick
+### What today's rules would have bet
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 | crypto | 63 | 5% | 16c | -69.9% | -75.5% |
 | culture | 567 | 26% | 14c | +87.2% | +49.2% |
@@ -19,7 +19,7 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
 
 ### Month by month (live rules)
 
-| month | picks | NO won | profit per $1 (maker) | if paid the ask |
+| month | bets | NO won | profit per $1 (maker) | if paid the ask |
 |---|---|---|---|---|
 | 2024-11 | 12 | 33% | +70.9% | +42.3% |
 | 2024-12 | 173 | 23% | +55.9% | +26.2% |
@@ -36,14 +36,14 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
 | 2025-11 | 238 | 29% | +89.1% | +55.2% |
 | 2025-12 | 2 | 0% | -100.0% | -100.0% |
 
-### Crypto picks the model blocked
+### Crypto bets the model blocked
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 
-### Stock picks the model blocked
+### Stock bets the model blocked
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 
 ### Filter counts
@@ -62,7 +62,7 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
  "batched": 0,
  "never_qualified": 37323,
  "no_history": 1045,
- "pick": 3373,
+ "bet": 3373,
  "cache_markets": 555457,
  "too_short_lived": 62,
  "type_econ_release": 12

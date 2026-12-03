@@ -1,11 +1,11 @@
 # Backtest, last 365 days (run 2026-12-01 21:07 UTC)
 
-Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live engine adds forecast and sharp odds checks on top.
+Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live bot adds forecast and sharp odds checks on top.
 
 
-### What today's rules would have pick
+### What today's rules would have bet
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 | crypto | 208 | 58% | 55c | +5.4% | -0.6% |
 | culture | 87 | 59% | 51c | +15.3% | +8.0% |
@@ -24,22 +24,22 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
 
 ### Month by month (live rules)
 
-| month | picks | NO won | profit per $1 (maker) | if paid the ask |
+| month | bets | NO won | profit per $1 (maker) | if paid the ask |
 |---|---|---|---|---|
 | 2026-10 | 145 | 53% | +2.5% | -3.5% |
 | 2026-11 | 1381 | 60% | +12.7% | +6.2% |
 | 2026-12 | 7 | 43% | -16.0% | -20.6% |
 
-### Crypto picks the model blocked
+### Crypto bets the model blocked
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 | crypto | 34 | 68% | 58c | +15.8% | +9.9% |
 | ALL | 34 | 68% | 58c | +15.8% | +9.9% |
 
-### Stock picks the model blocked
+### Stock bets the model blocked
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 
 ### Filter counts
@@ -53,7 +53,7 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
  "replayed": 22806,
  "batched": 2907,
  "never_qualified": 20233,
- "pick": 2501,
+ "bet": 2501,
  "no_history": 72,
  "cache_markets": 469711
 }

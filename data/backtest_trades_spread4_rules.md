@@ -1,11 +1,11 @@
 # Backtest, last 365 days (run 2026-12-02 00:47 UTC)
 
-Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live engine adds forecast and sharp odds checks on top.
+Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live bot adds forecast and sharp odds checks on top.
 
 
-### What today's rules would have pick
+### What today's rules would have bet
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 | crypto | 1305 | 32% | 20c | +57.8% | +35.0% |
 | culture | 1209 | 19% | 15c | +29.5% | +6.0% |
@@ -21,7 +21,7 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
 
 ### Month by month (live rules)
 
-| month | picks | NO won | profit per $1 (maker) | if paid the ask |
+| month | bets | NO won | profit per $1 (maker) | if paid the ask |
 |---|---|---|---|---|
 | 2025-11 | 33 | 12% | +6.1% | -17.5% |
 | 2025-12 | 420 | 22% | +50.3% | +23.8% |
@@ -38,16 +38,16 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
 | 2026-11 | 1587 | 22% | +66.0% | +34.3% |
 | 2026-12 | 22 | 0% | -100.0% | -100.0% |
 
-### Crypto picks the model blocked
+### Crypto bets the model blocked
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 | crypto | 23 | 26% | 26c | +1.2% | -9.2% |
 | ALL | 23 | 26% | 26c | +1.2% | -9.2% |
 
-### Stock picks the model blocked
+### Stock bets the model blocked
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 
 ### Filter counts
@@ -65,7 +65,7 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
  "replayed": 364875,
  "batched": 5119,
  "never_qualified": 309299,
- "pick": 32881,
+ "bet": 32881,
  "no_history": 1211,
  "cache_markets": 548809,
  "type_skip": 11,
