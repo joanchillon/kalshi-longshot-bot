@@ -747,3 +747,21 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-03T20:57:41+00:00,cancel,KXSUEZWEEKLY-26DEC06-T300,27,,,,made room for a better pick (KXBTCD-26DEC0317-T51999.99)
 2026-12-03T20:57:41+00:00,buy_no,KXFEDCOMBO-26DEC-25H-0,40,5,2.00,150.0%,filled 0.00 | Will the Federal Funds Rate Decision be 25bp hike 
 2026-12-03T20:57:41+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,3,0.33,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-03T21:08:04+00:00,self_start,,,,,,"no sync in 3 min, starting with Render's DRY_RUN=false"
+2026-12-03T21:08:53+00:00,buy_no,KXRAIN-26DEC04-TPA,52,12,6.24,92.3%,"filled 0.00 | Will it rain in Tampa on Dec 4, 2026?"
+2026-12-03T21:08:54+00:00,buy_no,KXHIGHTSFO-26DEC04-B59.5,42,13,5.46,138.1%,"filled 0.00 | Will the maximum temperature be 59-60° on Dec 4, 2 | model gap 45"
+2026-12-03T21:08:54+00:00,buy_no,KXBABELMANDEBWEEKLY-26DEC06-T175,10,2,0.20,900.0%,filled 0.00 | Will there be more than 175 transit calls through 
+2026-12-03T21:12:21+00:00,buy_no,KXHORMUZWEEKLY-26DEC06-T17,49,1,0.49,104.1%,filled 0.00 | Will there be more than 17 transit calls through t
+2026-12-03T21:12:21+00:00,buy_no,KXFOMCDISSENTCOUNT-26DEC-0,41,1,0.41,143.9%,filled 0.00 | How many dissenting votes at the next Fed meeting?
+2026-12-03T21:15:48+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,24,2,0.48,316.7%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
+2026-12-03T21:19:28+00:00,buy_no,KXANTHSHARE-26DEC07-6.1,27,24,6.48,270.4%,filled 0.00 | Anthropic market share this week?
+2026-12-03T21:19:28+00:00,buy_no,KXDEEPSHARE-26DEC07-32.1,21,6,1.26,376.2%,filled 0.00 | DeepSeek market share this week?
+2026-12-03T21:20:50+00:00,cancel,KXHIGHTSFO-26DEC04-B59.5,42,,,,weather_model_update
+2026-12-03T21:20:50+00:00,cancel,KXRAIN-26DEC04-TPA,52,,,,weather_model_update
+2026-12-03T21:20:50+00:00,cancel,KXHIGHDEN-26DEC04-T51,61,,,,weather_model_update
+2026-12-03T21:22:53+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,59,6.49,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-03T21:22:53+00:00,buy_no,KXCPICORE-26NOV-T0.1,17,38,6.46,488.2%,filled 0.00 | Will CPI Core rise more than 0.1% in November?
+2026-12-03T21:22:53+00:00,buy_no,KXCPICOREYOY-26NOV-T2.8,26,2,0.52,284.6%,filled 0.00 | Will the rate of core CPI inflation be above 2.8% 
+2026-12-03T21:22:53+00:00,buy_no,KXUSGASCPI-26DEC10-T348,15,1,0.15,566.7%,filled 0.00 | Will Gasoline (All Types) in U.S. City Average for
+2026-12-03T21:29:51+00:00,buy_no,KXFEDCOMBO-26DEC-25H-0,40,4,1.60,150.0%,filled 0.00 | Will the Federal Funds Rate Decision be 25bp hike 
+2026-12-03T21:29:51+00:00,buy_no,KXCBDSWEDEN-26DEC16-HOLD,10,3,0.30,900.0%,filled 0.00 | Will Sveriges Riksbank maintain the current rate a
