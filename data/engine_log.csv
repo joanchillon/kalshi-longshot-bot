@@ -800,3 +800,21 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-03T22:20:30+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,24,1,0.24,316.7%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
 2026-12-03T22:20:30+00:00,buy_no,KXCPICORE-26NOV-T0.1,17,1,0.17,488.2%,filled 0.00 | Will CPI Core rise more than 0.1% in November?
 2026-12-03T22:24:33+00:00,buy_no,KXANTHSHARE-26DEC07-6.1,26,26,6.76,284.6%,filled 0.00 | Anthropic market share this week?
+2026-12-03T22:31:31+00:00,buy_no,KXRAIN-26DEC04-TPA,53,13,6.89,88.7%,"filled 0.00 | Will it rain in Tampa on Dec 4, 2026?"
+2026-12-03T22:31:31+00:00,cancel,KXCPICORE-26NOV-T0.1,17,,,,made room for a better pick (KXHIGHDEN-26DEC04-T51)
+2026-12-03T22:31:31+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXHIGHDEN-26DEC04-T51)
+2026-12-03T22:31:32+00:00,buy_no,KXHIGHDEN-26DEC04-T51,65,1,0.65,53.8%,"filled 0.00 | Will the maximum temperature be >51° on Dec 4, 202"
+2026-12-03T22:31:32+00:00,buy_no,KXHIGHTSFO-26DEC04-B57.5,63,10,6.30,58.7%,"filled 0.00 | Will the maximum temperature be 57-58° on Dec 4, 2 | model gap 25"
+2026-12-03T22:31:32+00:00,buy_no,KXUSGASCPI-26DEC10-T348,15,1,0.15,566.7%,filled 0.00 | Will Gasoline (All Types) in U.S. City Average for
+2026-12-03T22:35:58+00:00,buy_no,KXFEDCOMBO-26DEC-25H-0,40,4,1.60,150.0%,filled 0.00 | Will the Federal Funds Rate Decision be 25bp hike 
+2026-12-03T22:39:24+00:00,buy_no,KXHORMUZPEAK-26DEC06-T4,44,5,2.20,127.3%,filled 0.00 | Will the highest single-day number of transit call
+2026-12-03T22:39:24+00:00,buy_no,KXSUEZWEEKLY-26DEC06-T300,27,1,0.27,270.4%,filled 0.00 | Will there be more than 300 transit calls through 
+2026-12-03T22:46:45+00:00,cancel,KXUSGASCPI-26DEC10-T348,15,,,,made room for a better pick (KXHIGHTDAL-26DEC04-B76.5)
+2026-12-03T22:46:46+00:00,cancel,KXFEDCOMBO-26DEC-25H-0,40,,,,made room for a better pick (KXHIGHTDAL-26DEC04-B76.5)
+2026-12-03T22:46:46+00:00,buy_no,KXHIGHTDAL-26DEC04-B76.5,57,1,0.57,75.4%,"filled 0.00 | Will the maximum temperature be 76-77° on Dec 4, 2 | model gap 35"
+2026-12-03T22:46:46+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,10,1.10,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-03T22:53:43+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,24,1,0.24,316.7%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
+2026-12-03T22:53:43+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXFAOFPI-26DEC04-T131.0)
+2026-12-03T22:53:43+00:00,buy_no,KXFAOFPI-26DEC04-T131.0,28,1,0.28,257.1%,filled 0.00 | Will the FAO Food Price Index for November 2026 be
+2026-12-03T22:53:43+00:00,buy_no,KXFEDCOMBO-26DEC-25H-0,40,2,0.80,150.0%,filled 0.00 | Will the Federal Funds Rate Decision be 25bp hike 
+2026-12-03T22:57:40+00:00,buy_no,KXANTHSHARE-26DEC07-6.1,26,26,6.76,284.6%,filled 0.00 | Anthropic market share this week?
