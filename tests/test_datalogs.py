@@ -1,7 +1,7 @@
-import os as _os, tempfile as _tf; _os.environ.setdefault("BOT_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
+import os as _os, tempfile as _tf; _os.environ.setdefault("ENGINE_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
 import os, sys, tempfile, csv
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import kalshi_bot as kb
+import engine as kb
 d = tempfile.mkdtemp()
 kb.SCANLOG_FILE, kb.ORDERS_FILE, kb.METAR_FILE = (os.path.join(d, n) for n in ("s.csv", "o.csv", "m.csv"))
 st = {}
@@ -9,7 +9,7 @@ st = {}
 kb.scan_note(st, "KXHIGHNY-26DEC03-B48.5", 40, 42, 900, 20, "passed")
 kb.scan_note(st, "KXHIGHNY-26DEC03-B48.5", 40, 42, 900, 20, "passed")
 kb.scan_note(st, "KXHIGHNY-26DEC03-B48.5", 40, 42, 900, 20, "yes_pressure")
-kb.scan_note(st, "KXSOMETHING-1", 10, 11, 900, 20, "passed")          # not a type we bet: skipped
+kb.scan_note(st, "KXSOMETHING-1", 10, 11, 900, 20, "passed")          # not a type we pick: skipped
 assert [r["decision"] for r in kb.scan_note.rows] == ["passed", "yes_pressure"], kb.scan_note.rows
 # order outcomes
 class K:

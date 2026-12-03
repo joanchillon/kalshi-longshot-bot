@@ -1,7 +1,7 @@
-import os as _os, tempfile as _tf; _os.environ.setdefault("BOT_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
+import os as _os, tempfile as _tf; _os.environ.setdefault("ENGINE_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
 import os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import kalshi_bot as kb, edges
+import engine as kb, edges
 from datetime import timedelta
 tmp = tempfile.mkdtemp(); kb.CERTAIN_FILE = os.path.join(tmp, "c.csv")
 edges.same_day_reading_check = lambda *a: "certain_no"

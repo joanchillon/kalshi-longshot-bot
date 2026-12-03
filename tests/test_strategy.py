@@ -1,5 +1,5 @@
-import os as _os, tempfile as _tf; _os.environ.setdefault("BOT_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
-"""Offline test of the bot's decision logic with fake market data.
+import os as _os, tempfile as _tf; _os.environ.setdefault("ENGINE_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
+"""Offline test of the engine's decision logic with fake market data.
 Run:  python tests/test_strategy.py
 No API key or network needed."""
 
@@ -18,9 +18,9 @@ def _offline(*a, **k):
 
 _rq.get = _rq.post = _offline   # tests never touch the network
 _rq.Session.request = lambda self, *a, **k: _offline()
-import kalshi_bot as kb
+import engine as kb
 import rules
-# these tests are about the bot's mechanics, so let the generic test markets through
+# these tests are about the engine's mechanics, so let the generic test markets through
 rules.TYPES["other"] = {"yes": (5, 20), "cutoff_h": 4, "max_days": 7}
 rules.TYPES["sports"] = {"yes": (6, 20), "cutoff_h": 4, "max_days": 7}   # dropped live, still tested  # noqa: E402
 
@@ -43,7 +43,7 @@ def iso(hours):
 
 MARKETS = [
     {"ticker": "KXA-30DEC01-X", "event_ticker": "KXA-30DEC01", "yes_bid": 8, "yes_ask": 10,
-     "volume_24h": 5000, "close_time": iso(30), "title": "good longshot"},
+     "volume_24h": 5000, "close_time": iso(30), "title": "good lowprob"},
     {"ticker": "KXA-30DEC01-Y", "event_ticker": "KXA-30DEC01", "yes_bid": 6, "yes_ask": 8,
      "volume_24h": 5000, "close_time": iso(30), "title": "same event, must skip"},
     {"ticker": "KXB-30DEC02-Z", "event_ticker": "KXB-30DEC02", "yes_bid_dollars": "0.1200",
@@ -52,10 +52,10 @@ MARKETS = [
     {"ticker": "KXC-1", "event_ticker": "KXC", "yes_bid": 5, "yes_ask": 12,
      "volume_24h": 9000, "close_time": iso(30), "title": "wide spread, skip"},
     {"ticker": "KXD-1", "event_ticker": "KXD", "yes_bid": 40, "yes_ask": 42,
-     "volume_24h": 9000, "close_time": iso(30), "title": "not a longshot, skip"},
+     "volume_24h": 9000, "close_time": iso(30), "title": "not a lowprob, skip"},
     {"ticker": "KXNFLTD-30DEC03KCLAR-P1-1", "event_ticker": "KXNFLTD-30DEC03KCLAR",
      "yes_bid": 9, "yes_ask": 10, "volume_24h_fp": "8000.00", "close_time": iso(40),
-     "title": "player TD, first bet on this game"},
+     "title": "player TD, first pick on this game"},
     {"ticker": "KXNFLFIRSTTD-30DEC03KCLAR-P1", "event_ticker": "KXNFLFIRSTTD-30DEC03KCLAR",
      "yes_bid": 9, "yes_ask": 10, "volume_24h_fp": "8000.00", "close_time": iso(40),
      "title": "same game other series, must skip"},
@@ -73,7 +73,7 @@ MARKETS = [
 ]
 
 
-class FakeKalshi:
+class FakeKapp:
     def req(self, method, path, params=None, body=None):
         if path == "/portfolio/balance":
             if params and params.get("exchange_index") not in (None, 0):
@@ -100,7 +100,7 @@ class FakeKalshi:
         raise AssertionError(path)
 
 
-kb.run_once(FakeKalshi())
+kb.run_once(FakeKapp())
 
 with open(kb.LOG_FILE) as f:
     log = f.read()
@@ -116,7 +116,7 @@ assert "KXNFLFIRSTTD-30DEC03KCLAR-P1" not in log, "same game twice"
 with open(kb.SETTLE_FILE) as f:
     settled = f.read()
 assert "KXW-1" in settled and ",win" in settled and ",loss" in settled
-kb.run_once(FakeKalshi())                      # second run must not duplicate
+kb.run_once(FakeKapp())                      # second run must not duplicate
 with open(kb.SETTLE_FILE) as f:
     assert f.read().count("KXW-1") == 1
 print("\nAll checks passed.")

@@ -1,4 +1,4 @@
-import os as _os, tempfile as _tf; _os.environ.setdefault("BOT_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
+import os as _os, tempfile as _tf; _os.environ.setdefault("ENGINE_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
 """Live guard: pulls a watched order when YES rises GUARD_MOVE_C, ignores others."""
 import json
 import os
@@ -13,7 +13,7 @@ def _offline(*a, **k):
 
 _rq.get = _rq.post = _offline   # tests never touch the network
 _rq.Session.request = lambda self, *a, **k: _offline()
-import kalshi_bot as kb  # noqa: E402
+import engine as kb  # noqa: E402
 import livewatch  # noqa: E402
 
 logged, deleted, sent = [], [], []
@@ -58,7 +58,7 @@ g._on_message(None, json.dumps({"type": "ticker", "msg": {"market_ticker": "KXZ-
 assert len(deleted) == 1
 print("All live guard checks passed.")
 
-# --- make_room: cancel weaker unfilled orders when cash is short for a better bet
+# --- make_room: cancel weaker unfilled orders when cash is short for a better pick
 kb.log = lambda row: logged.append(row)
 deleted.clear()
 st = {"order_score": {"KXW-1": 0.002, "KXW-2": 0.01, "KXP-1": 0.05}}
@@ -69,10 +69,10 @@ freed = kb.make_room(FakeClient(), st, resting, {"ticker": "KXE-9", "score": 0.0
 assert freed == 480 and deleted == ["/portfolio/events/orders/a"], (freed, deleted)   # weakest first, stop when enough
 assert [o["ticker"] for o in resting] == ["KXW-2", "KXP-1"]
 freed = kb.make_room(FakeClient(), st, resting, {"ticker": "KXE-9", "score": 0.04}, 10_000)
-assert "KXP-1" in [o["ticker"] for o in resting]        # never cancels a bet that ranks close to or above it
+assert "KXP-1" in [o["ticker"] for o in resting]        # never cancels a pick that ranks close to or above it
 print("All live guard checks passed.")
 
-# --- feature log for placed bets
+# --- feature log for placed picks
 import tempfile  # noqa: E402
 kb.FEATURE_FILE = os.path.join(tempfile.mkdtemp(), "f.csv")
 

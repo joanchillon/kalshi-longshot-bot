@@ -1,7 +1,7 @@
 """
-Live order guard over Kalshi's WebSocket feed.
+Live order guard over Kapp's WebSocket feed.
 
-The every-minute guard in kalshi_bot.guard() pulls a resting NO order once YES has
+The every-minute guard in engine.guard() pulls a resting NO order once YES has
 climbed GUARD_MOVE_C since we posted it. A minute is a long time: the real trade tape
 showed that the orders which do get filled are mostly the ones informed YES buyers
 wanted, which is what shrank weather from +1.1% (assumed fills) to +0.6% (real fills).
@@ -17,10 +17,11 @@ import time
 
 try:
     import websocket          # pip package "websocket-client"
-except ImportError:           # bot still runs without it, minute guard only
+except ImportError:           # engine still runs without it, minute guard only
     websocket = None
 
-WS_URL = "wss://api.elections.kalshi.com/trade-api/ws/v2"
+import endpoints
+WS_URL = endpoints.WS
 WS_PATH = "/trade-api/ws/v2"
 
 

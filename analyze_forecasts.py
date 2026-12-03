@@ -1,5 +1,5 @@
-"""Would more weather sources change our weather bets for the better?
-For each range-market weather bet in the year backtest, rebuild the day-ahead forecast
+"""Would more weather sources change our weather picks for the better?
+For each range-market weather pick in the year backtest, rebuild the day-ahead forecast
 from several models (Open-Meteo previous runs) and replay the forecast veto with
 different model sets. Writes data/forecast_test.md. Runs on GitHub (needs internet)."""
 import csv, datetime as dt, math, os, re, time
@@ -10,7 +10,7 @@ import edges
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 H = {"User-Agent": "Mozilla/5.0"}
 MODELS = ["gfs_seamless", "ecmwf_ifs025", "ncep_nbm_conus", "ncep_hrrr_conus", "gfs_hrrr", "icon_seamless", "gem_seamless"]
-rows = [r for r in csv.DictReader(open(os.path.join(OUT, "backtest_bets.csv")))
+rows = [r for r in csv.DictReader(open(os.path.join(OUT, "backtest_picks.csv")))
         if r.get("live") == "True" and r["type"] == "weather" and float(r["yes_mid"]) <= 10.5]
 MON = {m: i + 1 for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
 
@@ -24,20 +24,20 @@ def parse(r):
     return day, {"strike_type": "between", "floor_strike": math.floor(mid), "cap_strike": math.floor(mid) + 1}
 
 
-bets = []
+picks = []
 for r in rows:
     p = parse(r)
     if p and r["series"].startswith("KXHIGH") and edges.station_for(r["series"]):
-        bets.append((r, p[0], p[1]))
-print(len(bets), "range high-temp bets to test")
+        picks.append((r, p[0], p[1]))
+print(len(picks), "range high-temp picks to test")
 
 # day-ahead forecast daily max per city per day, per model
 fc = defaultdict(dict)        # (city, model) -> {date: max}
 cities = {}
-for r, day, mk in bets:
+for r, day, mk in picks:
     cities[edges.city_of(r["series"])] = edges.station_for(r["series"])
-start = min(b[1] for b in bets) - dt.timedelta(days=2)
-end = max(b[1] for b in bets) + dt.timedelta(days=1)
+start = min(b[1] for b in picks) - dt.timedelta(days=2)
+end = max(b[1] for b in picks) + dt.timedelta(days=1)
 available = set()
 for city, st in cities.items():
     off = edges._std_offset_hours(st[2])
@@ -77,7 +77,7 @@ def roi(rs):
 
 def run(models, sigma=2.5):
     kept, vetoed = [], []
-    for r, day, mk in bets:
+    for r, day, mk in picks:
         city = edges.city_of(r["series"])
         probs = []
         for m in models:
@@ -91,9 +91,9 @@ def run(models, sigma=2.5):
     return kept, vetoed
 
 
-lines = ["# Weather sources test", f"{len(bets)} range high-temperature bets, day-ahead forecasts. Veto = skip a bet when "
+lines = ["# Weather sources test", f"{len(picks)} range high-temperature picks, day-ahead forecasts. Veto = skip a pick when "
          "any listed model says the bracket is at least as likely as its price.\n",
-         "| models used to veto | bets kept | profit per $1 kept | total profit (1 contract each) | bets vetoed | vetoed bets' profit per $1 |",
+         "| models used to veto | picks kept | profit per $1 kept | total profit (1 contract each) | picks vetoed | vetoed picks' profit per $1 |",
          "|---|---|---|---|---|---|"]
 sets = [[], ["gfs_seamless"], ["ecmwf_ifs025"], ["gfs_seamless", "ecmwf_ifs025"]]
 for extra in sorted(available - {"gfs_seamless", "ecmwf_ifs025"}):

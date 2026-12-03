@@ -1,6 +1,6 @@
-"""How good are the bot's own estimates? Joins data/predictions.csv (every order, with the
-market price and, for weather, the bot's model chance) with settled results and writes
-data/scorecard.md: per kind of bet, win rate vs what the price implied, profit per $1,
+"""How good are the engine's own estimates? Joins data/predictions.csv (every order, with the
+market price and, for weather, the engine's model chance) with settled results and writes
+data/scorecard.md: per kind of pick, win rate vs what the price implied, profit per $1,
 Brier score of the market price vs the model (lower is better) and model calibration.
 Runs every sync (remote_run.py); cheap."""
 import csv, os, collections
@@ -20,8 +20,8 @@ def run(data_dir):
     for p in preds:                       # an order can be re-posted: keep the first estimate
         first.setdefault(p["ticker"], p)
     done = [(p, settled[t]) for t, p in first.items() if t in settled and settled[t].get("result") in ("yes", "no")]
-    out = ["# Scorecard: the bot's estimates vs results", "",
-           f"{len(first)} markets bet since logging began, {len(done)} settled.", ""]
+    out = ["# Scorecard: the engine's estimates vs results", "",
+           f"{len(first)} markets pick since logging began, {len(done)} settled.", ""]
     if done:
         out += ["| Kind | Settled | NO won | Price said NO wins | Profit per $1 | Brier market | Brier model |",
                 "|---|---|---|---|---|---|---|"]
@@ -40,7 +40,7 @@ def run(data_dir):
         mod = [(float(p["model_yes_pct"]), s["result"] == "yes") for p, s in done if p.get("model_yes_pct")]
         if mod:
             out += ["", "Model calibration (weather): when the model said YES had this chance, how often YES happened", "",
-                    "| Model YES chance | Bets | YES happened |", "|---|---|---|"]
+                    "| Model YES chance | Picks | YES happened |", "|---|---|---|"]
             for lo, hi in ((0, 10), (10, 20), (20, 35), (35, 50), (50, 101)):
                 b = [y for q, y in mod if lo <= q < hi]
                 if b:

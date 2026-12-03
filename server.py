@@ -1,5 +1,5 @@
 """
-The bot's home on Render (free, Oregon). Runs on its own:
+The engine's home on Render (free, Oregon). Runs on its own:
 
   * full market scan and new orders every SCAN_MINUTES (3)
   * order guard every GUARD_MINUTES (1): pull resting orders where YES is climbing
@@ -7,10 +7,10 @@ The bot's home on Render (free, Oregon). Runs on its own:
 Render's free disk is wiped on restarts, so the permanent record lives in the
 GitHub repo. Every 30 minutes GitHub calls POST /sync: it sends the saved state
 (used only after a restart), the DRY_RUN setting and the list of losing series,
-and receives every log line, balance reading and settled bet since the last
+and receives every log line, balance reading and settled pick since the last
 sync, which it commits to data/.
 
-After a restart the bot waits for the first sync before trading, so it always
+After a restart the engine waits for the first sync before trading, so it always
 knows the DRY_RUN setting and the saved state.
 
 Keeps itself awake by calling its own address every 5 minutes (keepalive).
@@ -27,7 +27,7 @@ import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-import kalshi_bot as kb
+import engine as kb
 import livewatch
 
 RUN_TOKEN = os.environ.get("RUN_TOKEN", "")
@@ -41,14 +41,14 @@ STATUS = {"synced": False, "pause_reported": False, "last_scan": 0.0,
 
 TMP = tempfile.mkdtemp()
 kb.DATA_DIR = TMP
-kb.LOG_FILE = os.path.join(TMP, "bot_log.csv")
+kb.LOG_FILE = os.path.join(TMP, "engine_log.csv")
 kb.EQUITY_FILE = os.path.join(TMP, "equity.csv")
 kb.STATE_FILE = os.path.join(TMP, "state.json")
 kb.PAUSE_FLAG = os.path.join(TMP, "PAUSED.flag")
 kb.SETTLE_FILE = os.path.join(TMP, "settlements.csv")
 kb.FILL_FILE = os.path.join(TMP, "fill_quality.csv")
-kb.FEATURE_FILE = os.path.join(TMP, "bet_features.csv")
-kb.BET_FILE = os.path.join(TMP, "bets.csv")
+kb.FEATURE_FILE = os.path.join(TMP, "pick_features.csv")
+kb.PICK_FILE = os.path.join(TMP, "picks.csv")
 kb.CERTAIN_FILE = os.path.join(TMP, "certain_no.csv")
 kb.SCANLOG_FILE = os.path.join(TMP, "scan_log.csv")
 kb.ORDERS_FILE = os.path.join(TMP, "order_outcomes.csv")
@@ -69,7 +69,7 @@ CLIENT = None
 def client():
     global CLIENT
     if CLIENT is None:
-        CLIENT = kb.Kalshi(kb.API_KEY_ID, os.path.join(kb.HERE, kb.PRIVATE_KEY_FILE))
+        CLIENT = kb.Kapp(kb.API_KEY_ID, os.path.join(kb.HERE, kb.PRIVATE_KEY_FILE))
     return CLIENT
 
 
@@ -81,7 +81,7 @@ def read(path):
         return ""
 
 
-REPO = os.environ.get("RENDER_GIT_REPO_SLUG") or "joanchillon/kalshi-longshot-bot"
+REPO = os.environ.get("RENDER_GIT_REPO_SLUG") or __import__("endpoints").REPO
 
 
 def restore_from_github():
@@ -149,7 +149,7 @@ def loop():
 
 # ---------------------------------------------------------------- sync
 def merge_state(saved, live):
-    """After a restart the bot may trade a few minutes (self start) before GitHub's saved
+    """After a restart the engine may trade a few minutes (self start) before GitHub's saved
     state arrives. Keep both: lists are joined, dicts merged (newer wins), and for the fill
     clock the later time wins, so nothing done since the restart is forgotten."""
     out = dict(saved)
@@ -187,9 +187,9 @@ def sync(payload):
         if marks.get("day_start_equity_c") and marks.get("day") == st.get("day", marks.get("day")):
             st["day"] = marks["day"]
             st["day_start_equity_c"] = marks["day_start_equity_c"]
-        known = list(st.get("bot_tickers", []))
-        known += [t for t in (payload.get("bot_tickers") or []) if t not in known]
-        st["bot_tickers"] = known[-500:]
+        known = list(st.get("engine_tickers", []))
+        known += [t for t in (payload.get("engine_tickers") or []) if t not in known]
+        st["engine_tickers"] = known[-500:]
         kb.save_state(st)
 
         # pause: deleting PAUSED.flag in GitHub resumes a pause we already reported
@@ -211,11 +211,11 @@ def sync(payload):
                 settlements = list(csv.DictReader(f))
         scan = read(SCAN_FILE)
         extra = {}
-        for name, path in (("fill_rows", kb.FILL_FILE), ("clv_rows", kb.CLV_FILE), ("feature_rows", kb.FEATURE_FILE), ("bet_rows", kb.BET_FILE), ("certain_rows", kb.CERTAIN_FILE), ("scan_rows", kb.SCANLOG_FILE), ("order_rows", kb.ORDERS_FILE), ("metar_rows", kb.METAR_FILE), ("pred_rows", kb.PRED_FILE)):
+        for name, path in (("fill_rows", kb.FILL_FILE), ("clv_rows", kb.CLV_FILE), ("feature_rows", kb.FEATURE_FILE), ("pick_rows", kb.PICK_FILE), ("certain_rows", kb.CERTAIN_FILE), ("scan_rows", kb.SCANLOG_FILE), ("order_rows", kb.ORDERS_FILE), ("metar_rows", kb.METAR_FILE), ("pred_rows", kb.PRED_FILE)):
             extra[name] = list(csv.DictReader(open(path))) if os.path.exists(path) else []
 
         # hand over and clear the outbox
-        for path in (kb.LOG_FILE, kb.EQUITY_FILE, kb.FILL_FILE, kb.CLV_FILE, kb.FEATURE_FILE, kb.BET_FILE, kb.CERTAIN_FILE, kb.SCANLOG_FILE, kb.ORDERS_FILE, kb.METAR_FILE, kb.PRED_FILE):
+        for path in (kb.LOG_FILE, kb.EQUITY_FILE, kb.FILL_FILE, kb.CLV_FILE, kb.FEATURE_FILE, kb.PICK_FILE, kb.CERTAIN_FILE, kb.SCANLOG_FILE, kb.ORDERS_FILE, kb.METAR_FILE, kb.PRED_FILE):
             if os.path.exists(path):
                 os.remove(path)
         first = not STATUS["synced"]
@@ -234,7 +234,7 @@ def sync(payload):
         "settlements": settlements,
         "fill_rows": extra["fill_rows"],
         "feature_rows": extra["feature_rows"],
-        "bet_rows": extra["bet_rows"],
+        "pick_rows": extra["pick_rows"],
         "certain_rows": extra["certain_rows"],
         "scan_rows": extra["scan_rows"],
         "order_rows": extra["order_rows"],
@@ -282,7 +282,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def keepalive():
     """Free Render instances sleep after 15 minutes without outside requests, which
-    stopped the bot for about half of every hour. Calling our own public address
+    stopped the engine for about half of every hour. Calling our own public address
     goes through Render's front door, so it counts as a visit and keeps us awake."""
     url = os.environ.get("RENDER_EXTERNAL_URL")
     if not url:
@@ -303,7 +303,7 @@ if __name__ == "__main__":
     threading.Thread(target=keepalive, daemon=True).start()
     if kb.API_KEY_ID and not kb.API_KEY_ID.startswith("PASTE"):
         LIVE = livewatch.LiveGuard(
-            lambda: kb.Kalshi(kb.API_KEY_ID, os.path.join(kb.HERE, kb.PRIVATE_KEY_FILE)), kb)
+            lambda: kb.Kapp(kb.API_KEY_ID, os.path.join(kb.HERE, kb.PRIVATE_KEY_FILE)), kb)
         kb.LIVE_WATCH = LIVE.set_watch
         STATUS["live_guard"] = LIVE.status
         threading.Thread(target=LIVE.run, daemon=True).start()

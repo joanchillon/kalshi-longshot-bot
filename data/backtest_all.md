@@ -1,11 +1,11 @@
 # Backtest, last 120 days (run 2026-12-01 08:09 UTC)
 
-Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live bot adds forecast and sharp odds checks on top.
+Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live engine adds forecast and sharp odds checks on top.
 
 
-### What today's rules would have bet
+### What today's rules would have pick
 
-| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 | crypto | 244 | 92% | 88c | +5.3% | +2.5% |
 | econ_release | 23 | 78% | 88c | -10.7% | -13.0% |
@@ -20,21 +20,21 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
 
 ### Month by month (live rules)
 
-| month | bets | NO won | profit per $1 (maker) | if paid the ask |
+| month | picks | NO won | profit per $1 (maker) | if paid the ask |
 |---|---|---|---|---|
 | 2026-10 | 136 | 98% | +11.0% | +8.1% |
 | 2026-11 | 1359 | 91% | +2.1% | -0.6% |
 
-### Crypto bets the model blocked
+### Crypto picks the model blocked
 
-| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 | crypto | 93 | 95% | 88c | +7.1% | +4.5% |
 | ALL | 93 | 95% | 88c | +7.1% | +4.5% |
 
-### Stock bets the model blocked
+### Stock picks the model blocked
 
-| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 
 ### Filter counts
@@ -48,7 +48,7 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
  "replayed": 22542,
  "batched": 11638,
  "never_qualified": 19702,
- "bet": 2810,
+ "pick": 2810,
  "cache_markets": 250916,
  "no_history": 30
 }

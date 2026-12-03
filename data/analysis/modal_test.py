@@ -1,12 +1,13 @@
 """Weather middle brackets by position on the ladder: is our bracket the market's favorite
-(highest priced bracket in the event at the moment we bet), next to it, or further away?
+(highest priced bracket in the event at the moment we pick), next to it, or further away?
 Also: does the crowd's favorite bracket sit above or below the one that really happened.
 Writes data/selfcheck.md (only as a carrier; the next self check overwrites it)."""
 import csv, datetime as dt, os, random, re, time, collections
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
-B = "https://external-api.kalshi.com/trade-api/v2"
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))))); import endpoints
+B = endpoints.EXTERNAL + "/trade-api/v2"
 S = requests.Session()
 DATA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -24,7 +25,7 @@ def get(path, params=None):
 
 
 rows = []
-for f, lo, hi in (("backtest_bets_trades_spread3_rules.csv", 30, 70), ("backtest_bets_trades_spread4_rules.csv", 70.01, 80)):
+for f, lo, hi in (("backtest_picks_trades_spread3_rules.csv", 30, 70), ("backtest_picks_trades_spread4_rules.csv", 70.01, 80)):
     for x in csv.DictReader(open(os.path.join(DATA, f))):
         if (x["type"] == "weather" and x["series"].startswith("KXHIGH") and x["f0_through"] != ""
                 and lo <= float(x["yes_mid"]) <= hi and float(x["spread"] or 0) <= 3
@@ -32,7 +33,7 @@ for f, lo, hi in (("backtest_bets_trades_spread3_rules.csv", 30, 70), ("backtest
             rows.append(x)
 random.seed(1)
 rows = random.sample(rows, min(1800, len(rows)))
-print(len(rows), "middle bracket bets sampled")
+print(len(rows), "middle bracket picks sampled")
 
 
 def lo_of(t):
@@ -82,8 +83,8 @@ def roi(b):
 
 
 lines = ["# Weather middle brackets by position on the ladder (last year, cautious fills)", "",
-         "Position 0 = the bracket the market priced highest when we bet; +1 = one bracket warmer, -1 = cooler.", "",
-         "| Our bracket | Profit per $1 (bets) |", "|---|---|"]
+         "Position 0 = the bracket the market priced highest when we pick; +1 = one bracket warmer, -1 = cooler.", "",
+         "| Our bracket | Profit per $1 (picks) |", "|---|---|"]
 by = collections.defaultdict(list)
 for x, pos, w, fp in got:
     by[max(-2, min(2, pos))].append(x)

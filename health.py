@@ -72,7 +72,7 @@ def check(out, state, now=None):
             issues["no_equity"] = f"No balance reading for {int(age / 60)} min"
 
     # data files: duplicates mean a sync or restart problem
-    for name, key in (("bets.csv", ("fill_time", "ticker", "contracts")),
+    for name, key in (("picks.csv", ("fill_time", "ticker", "contracts")),
                       ("fill_quality.csv", ("fill_time", "ticker", "no_paid_c")),
                       ("settlements.csv", ("ticker", "settled_time"))):
         rows = _rows(name)
@@ -100,7 +100,7 @@ def report(issues, now=None):
         sent.pop(k)
     json.dump(sent, open(SENT, "w"))
     stamp = dt.datetime.fromtimestamp(now, dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    lines = [f"# Bot health, {stamp}", ""]
+    lines = [f"# Engine health, {stamp}", ""]
     lines += [f"- {m}" for m in issues.values()] or ["All checks passed."]
     open(os.path.join(DATA, "health.md"), "w").write("\n".join(lines) + "\n")
     return due

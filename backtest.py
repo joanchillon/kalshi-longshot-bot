@@ -1,23 +1,24 @@
-"""Replay the bot's rules on Kalshi's settled markets from the last BT_DAYS days.
+"""Replay the engine's rules on Kapp's settled markets from the last BT_DAYS days.
 
 Public data only, no keys. For each settled market it walks the hourly price history,
 finds the first hour our rules would have bought NO, and scores it against the result.
-Writes data/backtest.md and data/backtest_bets.csv.
+Writes data/backtest.md and data/backtest_picks.csv.
 
 What it can and can't replay:
-  * price band, spread, 24h volume, per type timing, fee series skip, one bet per event: yes
+  * price band, spread, 24h volume, per type timing, fee series skip, one pick per event: yes
   * crypto price model: yes (Deribit history)
   * weather forecast veto, sports sharp odds check, Polymarket veto, gas model: no
-    (no free history), so those types show the plain longshot rule only.
+    (no free history), so those types show the plain lowprob rule only.
 """
 import csv, datetime as dt, gzip, hashlib, json, math, os, random, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
-import kalshi_bot as kb
+import engine as kb
+import endpoints
 import edges, models, rules
 
-BASE = os.environ.get("BT_BASE", "https://api.elections.kalshi.com/trade-api/v2")
+BASE = os.environ.get("BT_BASE", endpoints.API + "/trade-api/v2")
 DAYS = int(os.environ.get("BT_DAYS", "30"))
 # a slice of the past: from BT_FROM days ago to BT_TO days ago (lets GitHub run slices in parallel)
 FROM_DAYS = int(os.environ.get("BT_FROM", str(DAYS)))
@@ -25,13 +26,13 @@ TO_DAYS = int(os.environ.get("BT_TO", "0"))
 PART = os.environ.get("BT_PART", "")
 MAX_MINUTES = float(os.environ.get("BT_MAX_MINUTES", "0"))   # stop and save before GitHub's time limit
 STARTED = time.time()
-# BT_ALL=1: test every category, even ones the live bot skips (politics, entertainment, ...)
+# BT_ALL=1: test every category, even ones the live engine skips (politics, entertainment, ...)
 ALL = os.environ.get("BT_ALL") == "1"
 PER_CAT = int(os.environ.get("BT_PER_CAT", "2500"))
 DEFAULT_RULE = {"yes": (6, 20), "cutoff_h": 4, "max_days": 7}
-# BT_LONG=1: let event categories (elections, culture, tech, politics, other) bet up to 60 days out
+# BT_LONG=1: let event categories (elections, culture, tech, politics, other) pick up to 60 days out
 LONG = os.environ.get("BT_LONG") == "1"
-# BT_MVE=1: test Kalshi's parlay/combo markets (KXMVE...), which the live bot skips today
+# BT_MVE=1: test Kapp's parlay/combo markets (KXMVE...), which the live engine skips today
 MVE = os.environ.get("BT_MVE") == "1"
 # BT_WIDE=1: record the first entry in EACH price band (YES 2-4, 5-7, 8-10, 11-15, 16-20, 21-30c)
 # for every market, with take-profit times, so price/timing/sizing ideas can be tested locally
@@ -43,12 +44,12 @@ if WIDE:
         if rules.TYPES.get(_t):
             rules.TYPES[_t] = dict(rules.TYPES[_t], yes=(2, 30), cutoff_h=0.5)
     kb.YES_MIN, kb.YES_MAX, kb.MIN_NET_RETURN = 2, 30, 0.005
-# BT_MAKERFEE=1: also test series that charge makers a fee (the live bot skips them today)
+# BT_MAKERFEE=1: also test series that charge makers a fee (the live engine skips them today)
 MAKERFEE = os.environ.get("BT_MAKERFEE") == "1"
 # BT_RULES: JSON overrides for rule types, to test ideas, e.g. {"weather": {"yes": [2, 10]}}
 # BT_TRADES=1: check fills against the real trade tape (who bought YES, at what price, when)
 TRADES = os.environ.get("BT_TRADES") == "1"
-# BT_MAX_SPREAD: allow wider bid/ask gaps than the live bot (to test wide-spread markets)
+# BT_MAX_SPREAD: allow wider bid/ask gaps than the live engine (to test wide-spread markets)
 if os.environ.get("BT_MAX_SPREAD"):
     kb.MAX_SPREAD = int(os.environ["BT_MAX_SPREAD"])
 RULES_OVERRIDE = json.loads(os.environ.get("BT_RULES") or "{}")
@@ -206,7 +207,7 @@ BATCH = {}          # ticker -> candles, filled by fetch_batch
 
 # ---- saved price history: past prices never change, so each run only fetches what's new
 CACHE_DIR = os.environ.get("BT_CACHE", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".btcache"))
-HIST_LIST_MAX_AGE = 7 * 86400          # re-list a series in Kalshi's archive once a week
+HIST_LIST_MAX_AGE = 7 * 86400          # re-list a series in Kapp's archive once a week
 CACHE = {"candles": {}, "lists": {}, "trades": {}}
 CACHE_LOCK = threading.Lock()
 
@@ -266,7 +267,7 @@ def store_candles(ticker, a, b, candles):
 
 
 def fetch_batch(group):
-    """One call for up to 100 markets (Kalshi's batch candlestick endpoint)."""
+    """One call for up to 100 markets (Kapp's batch candlestick endpoint)."""
     if not group:
         return
     wins = [window(m, t) for m, t, _ in group]
@@ -472,20 +473,20 @@ def replay(m, mtype, series, fee_rate):
             t0 = when.timestamp()
             rec.update(trade_fills(m["ticker"], t0, min(t0 + 24 * 3600, end.timestamp()), price, yb + 1))
         if not WIDE:
-            return rec, "bet"
+            return rec, "pick"
         found[band] = rec
     if WIDE and found:
-        return list(found.values()), "bet"
+        return list(found.values()), "pick"
     return None, "never_qualified"
 
 
-def summarize(bets, label):
-    lines = [f"\n### {label}\n", "| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |",
+def summarize(picks, label):
+    lines = [f"\n### {label}\n", "| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |",
              "|---|---|---|---|---|---|"]
     by = {}
-    for b in bets:
+    for b in picks:
         by.setdefault(b["type"], []).append(b)
-    for t, rows in sorted(by.items()) + [("ALL", bets)]:
+    for t, rows in sorted(by.items()) + [("ALL", picks)]:
         if not rows:
             continue
         n = len(rows)
@@ -506,11 +507,11 @@ def main():
     T0 = kb.now() - dt.timedelta(days=FROM_DAYS)
     params = {"status": "settled", "limit": 1000, "mve_filter": "only" if MVE else "exclude",
               "min_close_ts": int(T0.timestamp()), "max_close_ts": int(T1.timestamp())}
-    stats, bets = {}, []
+    stats, picks = {}, []
     markets, seen = [], set()
 
     def our_series():
-        """Series the live rules can bet on, split across the parallel jobs."""
+        """Series the live rules can pick on, split across the parallel jobs."""
         allseries = get("/series", {}).get("series", [])
         keep = []
         for o in allseries:
@@ -605,7 +606,7 @@ def main():
         cat, fee_type = series_info(series)
         mtype = rules.classify(series, cat)
         if ALL and rules.TYPES.get(mtype) is None:
-            rules.TYPES[mtype] = dict(DEFAULT_RULE)    # test what the live bot skips
+            rules.TYPES[mtype] = dict(DEFAULT_RULE)    # test what the live engine skips
         if LONG and mtype in LONG_TYPES and rules.TYPES.get(mtype):
             rules.TYPES[mtype] = dict(rules.TYPES[mtype], max_days=60)
         rule = rules.TYPES.get(mtype)
@@ -623,11 +624,11 @@ def main():
             stats["too_short_lived"] = stats.get("too_short_lived", 0) + 1   # e.g. hourly crypto
             continue
         if mtype == "sports" and series not in edges.GAME_SERIES and not ALL and not SPORTS_ALL:
-            stats["sports_no_odds_check"] = stats.get("sports_no_odds_check", 0) + 1  # live bot skips these
+            stats["sports_no_odds_check"] = stats.get("sports_no_odds_check", 0) + 1  # live engine skips these
             continue
         todo.append((m, mtype, series))
     random.seed(7)
-    if ALL:                                       # even coverage: cap each Kalshi category
+    if ALL:                                       # even coverage: cap each Kapp category
         bycat = {}
         for x in todo:
             bycat.setdefault(SERIES.get(x[2], ("",))[0] or "?", []).append(x)
@@ -662,15 +663,15 @@ def main():
             return None, "replay_error"
 
     with ThreadPoolExecutor(THREADS) as pool:
-        for i, (bet, why) in enumerate(pool.map(work, todo), 1):
+        for i, (pick, why) in enumerate(pool.map(work, todo), 1):
             stats[why] = stats.get(why, 0) + 1
-            for b in (bet if isinstance(bet, list) else [bet] if bet else []):
+            for b in (pick if isinstance(pick, list) else [pick] if pick else []):
                 b["cat"] = SERIES.get(b["series"], ("",))[0]
-                bets.append(b)
+                picks.append(b)
             if i % 2000 == 0:
                 save_cache()                     # keep progress even if the job is cut off
             if i % 1000 == 0:
-                print(i, "replayed,", len(bets), "bets,", CALLS["n"], "calls", flush=True)
+                print(i, "replayed,", len(picks), "picks,", CALLS["n"], "calls", flush=True)
 
     save_cache()
     stats["cache_markets"] = len(CACHE["candles"])
@@ -679,7 +680,7 @@ def main():
     with open(os.path.join(OUT, f"bt_part_{tag}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
         w.writeheader()
-        w.writerows(bets)
+        w.writerows(picks)
     with open(os.path.join(OUT, f"bt_part_{tag}.json"), "w") as f:
         json.dump(stats, f)
     print(json.dumps(stats, indent=1))
@@ -727,7 +728,7 @@ def tape(ticker, a, b):
 def trade_fills(ticker, t0, t1, price, yes_bid=None):
     """Hours until a resting NO at price, price-1, price-2 would have filled, from real trades.
     touch: a YES taker paid at least our YES ask. through: paid more (we were surely ahead in line).
-    Also who was trading in the 6 hours BEFORE we bet."""
+    Also who was trading in the 6 hours BEFORE we pick."""
     rows = tape(ticker, t0 - 6 * 3600, t1)
     after = [r for r in rows if r[0] >= t0]
     out = {}
@@ -758,27 +759,27 @@ def trade_fills(ticker, t0, t1, price, yes_bid=None):
 
 
 def live_rule(b):
-    """Would today's live bot have taken it, as far as history can tell?"""
+    """Would today's live engine have taken it, as far as history can tell?"""
     if b["type"] == "financial" and b["model"] == "veto":
         return False                      # stock model still gates; crypto model was dropped
     return True
 
 
 def combine(paths, title=None):
-    bets, stats = [], {}
+    picks, stats = [], {}
     for p in paths:
         with open(p) as f:
-            bets += list(csv.DictReader(f))
+            picks += list(csv.DictReader(f))
         j = p[:-4] + ".json"
         if os.path.exists(j):
             for k2, v in json.load(open(j)).items():
                 stats[k2] = stats.get(k2, 0) + v
-    for b in bets:
+    for b in picks:
         for k2 in ("no_price", "no_ask", "fee", "taker_fee"):
             b[k2] = int(b[k2])
-    bets.sort(key=lambda b: b["entry"])
+    picks.sort(key=lambda b: b["entry"])
     kept, seen_events = [], set()
-    for b in bets:                        # one bet per event / game, earliest entry (all kept in wide mode)
+    for b in picks:                        # one pick per event / game, earliest entry (all kept in wide mode)
         if WIDE:
             kept.append(b)
             continue
@@ -789,7 +790,7 @@ def combine(paths, title=None):
         kept.append(b)
     live = [b for b in kept if live_rule(b)]
     suffix = (f"_oos{TO_DAYS}" if TO_DAYS else "") + ("_trades" if TRADES else "") + (f"_spread{kb.MAX_SPREAD}" if os.environ.get("BT_MAX_SPREAD") else "") + ("_makerfee" if MAKERFEE else "") + ("_wide" if WIDE else "") + ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "")
-    with open(os.path.join(OUT, f"backtest_bets{suffix}.csv"), "w", newline="") as f:
+    with open(os.path.join(OUT, f"backtest_picks{suffix}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS + ["live"])
         w.writeheader()
         for b in kept:
@@ -797,7 +798,7 @@ def combine(paths, title=None):
     months = {}
     for b in live:
         months.setdefault(b["entry"][:7], []).append(b)
-    month_lines = ["\n### Month by month (live rules)\n", "| month | bets | NO won | profit per $1 (maker) | if paid the ask |", "|---|---|---|---|---|"]
+    month_lines = ["\n### Month by month (live rules)\n", "| month | picks | NO won | profit per $1 (maker) | if paid the ask |", "|---|---|---|---|---|"]
     for mo in sorted(months):
         r = months[mo]
         st_ = sum(x["no_price"] + x["fee"] for x in r)
@@ -809,12 +810,12 @@ def combine(paths, title=None):
     crypto = [b for b in kept if b["type"] == "crypto"]
     md = [title or f"# Backtest (run {kb.now():%Y-%m-%d %H:%M} UTC)\n",
           "Assumes every resting NO order filled at our price (optimistic) and also shows "
-          "paying the ask (pessimistic). Weather and sports show the plain rule; the live bot "
+          "paying the ask (pessimistic). Weather and sports show the plain rule; the live engine "
           "adds forecast and sharp odds checks on top.\n",
-          summarize(live, "What today's rules would have bet"),
+          summarize(live, "What today's rules would have pick"),
           "\n".join(month_lines),
-          summarize([b for b in crypto if b["model"] == "veto"], "Crypto bets the model blocked"),
-          summarize([b for b in kept if b["type"] == "financial" and b["model"] == "veto"], "Stock bets the model blocked"),
+          summarize([b for b in crypto if b["model"] == "veto"], "Crypto picks the model blocked"),
+          summarize([b for b in kept if b["type"] == "financial" and b["model"] == "veto"], "Stock picks the model blocked"),
           "\n### Filter counts\n", "```", json.dumps(stats, indent=1), "```"]
     with open(os.path.join(OUT, f"backtest{suffix}.md"), "w") as f:
         f.write("\n".join(md) + "\n")

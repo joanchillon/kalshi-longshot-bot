@@ -1,0 +1,15 @@
+[Unit]
+Description=Kapp lowprob fade engine
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/data-notes
+ExecStart=/home/ubuntu/data-notes/.venv/bin/python engine.py --loop
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

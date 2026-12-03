@@ -1,7 +1,7 @@
-import os as _os, tempfile as _tf; _os.environ.setdefault("BOT_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
+import os as _os, tempfile as _tf; _os.environ.setdefault("ENGINE_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
 import os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import kalshi_bot as kb
+import engine as kb
 kb.DRY_RUN = False
 kb.LOG_FILE = os.path.join(tempfile.mkdtemp(), "log.csv") if hasattr(kb, "LOG_FILE") else None
 logged = []
@@ -15,7 +15,7 @@ class K:
         return {"market": {"yes_bid_dollars": f"{self.yb/100:.4f}", "yes_ask_dollars": f"{(self.yb+1)/100:.4f}"}}
 pos = [{"ticker": "KXHIGHNY-26DEC02-B60.5", "position_fp": "-10", "market_exposure_dollars": "9.60"},
        {"ticker": "KXINXU-26DEC02-T7000", "position_fp": "-10", "market_exposure_dollars": "9.00"}]
-st = {"bot_tickers": [p["ticker"] for p in pos]}
+st = {"engine_tickers": [p["ticker"] for p in pos]}
 k = K(20)
 spent = kb.add_on_spikes(k, st, pos, [], 20000, 25000)   # $200 cash, $250 equity
 assert len(k.orders) == 1, k.orders                      # weather only
@@ -25,10 +25,10 @@ assert o["count"] == "6.00", o                           # 2% of $250 = $5 at 80
 assert spent > 0 and st["added_on"] == ["KXHIGHNY-26DEC02-B60.5"]
 kb.add_on_spikes(k, st, pos, [], 20000, 25000)
 assert len(k.orders) == 1                                # once per market
-k2 = K(10); st2 = {"bot_tickers": [pos[0]["ticker"]]}
+k2 = K(10); st2 = {"engine_tickers": [pos[0]["ticker"]]}
 kb.add_on_spikes(k2, st2, pos, [], 20000, 25000)
 assert not k2.orders                                     # YES below 15c: nothing
-k3 = K(30); st3 = {"bot_tickers": [pos[0]["ticker"]]}
+k3 = K(30); st3 = {"engine_tickers": [pos[0]["ticker"]]}
 kb.add_on_spikes(k3, st3, pos, [{"ticker": pos[0]["ticker"], "remaining_count": 1, "no_price": 70}], 20000, 25000)
 assert not k3.orders                                     # resting order there already
 print("All add-on checks passed.")
@@ -38,12 +38,12 @@ assert kb.event_tag("KXHIGHNY-26DEC02-B60.5", 45) == "|mid" and kb.event_tag("KX
 assert kb.event_tag("KXINXU-26DEC02-T7000", 45) == ""
 assert kb.edges.expected_edge("weather", 45) > kb.edges.expected_edge("weather", 3)
 mid_pos = [{"ticker": "KXHIGHNY-26DEC02-B62.5", "position_fp": "-10", "market_exposure_dollars": "5.50"}]
-k4 = K(60); st4 = {"bot_tickers": [mid_pos[0]["ticker"]]}
+k4 = K(60); st4 = {"engine_tickers": [mid_pos[0]["ticker"]]}
 kb.add_on_spikes(k4, st4, mid_pos, [], 20000, 25000)
 assert not k4.orders                                     # NO bought at 55c: not a tail, no add-on
 # after a restart the state may have forgotten an add-on: the fills still show it
 k5 = K(25); k5.fills = [{"ticker": pos[0]["ticker"], "side": "no", "action": "buy", "no_price_dollars": "0.7800", "count_fp": "6"}]
-st5 = {"bot_tickers": [pos[0]["ticker"]]}
+st5 = {"engine_tickers": [pos[0]["ticker"]]}
 kb.add_on_spikes(k5, st5, pos, [], 20000, 25000)
 assert not k5.orders and pos[0]["ticker"] in st5["added_on"]
 print("All middle bracket checks passed.")

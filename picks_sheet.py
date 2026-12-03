@@ -1,9 +1,9 @@
 """
-Rows for the "Bets" tab of the Kalshi Google Sheet: one row per market the bot got
+Rows for the "Picks" tab of the Kapp Google Sheet: one row per market the engine got
 filled in, newest first, with the result once it settles.
 
-Reads data/bets.csv (every fill), data/fill_quality.csv (older fills, before bets.csv
-existed), data/settlements.csv and data/bot_log.csv (market titles). Prints JSON:
+Reads data/picks.csv (every fill), data/fill_quality.csv (older fills, before picks.csv
+existed), data/settlements.csv and data/engine_log.csv (market titles). Prints JSON:
 a 2D array, header first, ready for the Sheets connector.
 """
 
@@ -36,7 +36,7 @@ def short_time(ts):
 
 def main():
     titles, cats = {}, {}
-    for r in read("bot_log.csv"):
+    for r in read("engine_log.csv"):
         if r.get("action") in ("buy_no", "would_buy_no") and "|" in (r.get("note") or ""):
             titles.setdefault(r["ticker"], r["note"].split("|", 1)[1].strip())
     try:
@@ -44,13 +44,13 @@ def main():
     except (OSError, ValueError):
         cats = {}
 
-    bets = {}
-    for r in read("fill_quality.csv") + read("bets.csv"):
+    picks = {}
+    for r in read("fill_quality.csv") + read("picks.csv"):
         t = r["ticker"]
-        b = bets.setdefault(t, {"time": r["fill_time"], "qty": 0.0, "cost": 0.0, "old": True,
+        b = picks.setdefault(t, {"time": r["fill_time"], "qty": 0.0, "cost": 0.0, "old": True,
                                 "paid": r.get("no_paid_c") or r.get("no_price_c")})
         b["time"] = min(b["time"], r["fill_time"])
-        if "contracts" in r:                      # bets.csv rows carry size; fill_quality ones don't
+        if "contracts" in r:                      # picks.csv rows carry size; fill_quality ones don't
             if b["old"]:
                 b.update(qty=0.0, cost=0.0, old=False)
             b["qty"] += float(r["contracts"] or 0)
@@ -60,7 +60,7 @@ def main():
         settled[r["ticker"]] = r
 
     rows = []
-    for t, b in bets.items():
+    for t, b in picks.items():
         s = settled.get(t)
         series = t.split("-")[0]
         mtype = rules.classify(series, (cats.get(series) or {}).get("c", ""))

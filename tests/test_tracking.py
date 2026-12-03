@@ -1,4 +1,4 @@
-import os as _os, tempfile as _tf; _os.environ.setdefault("BOT_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
+import os as _os, tempfile as _tf; _os.environ.setdefault("ENGINE_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
 """Offline tests: market type rules, fill quality, closing line value. No network.
 Run: python tests/test_tracking.py"""
 
@@ -20,7 +20,7 @@ def _offline(*a, **k):
 _rq.get = _rq.post = _offline   # tests never touch the network
 _rq.Session.request = lambda self, *a, **k: _offline()
 import edges  # noqa: E402
-import kalshi_bot as kb  # noqa: E402
+import engine as kb  # noqa: E402
 import rules  # noqa: E402
 
 # ---------------------------------------------------------------- rules per type
@@ -72,7 +72,7 @@ with open(sp, "w", newline="") as f:
     w.writerow(["ticker", "profit_c", "cost_c", "no_count"])
     for i in range(5):
         w.writerow([f"KXINX{i}-1", "-90", "270", "3"])
-edges.AUTO_BLOCK_MIN_BETS = edges.AUTO_BLOCK_MIN_GROUP_BETS = 5
+edges.AUTO_BLOCK_MIN_PICKS = edges.AUTO_BLOCK_MIN_GROUP_PICKS = 5
 assert "TYPE:financial" in edges.blocked_series(sp, {f"KXINX{i}": {"c": "Financials"} for i in range(5)})
 
 # ---------------------------------------------------------------- fill quality
@@ -100,7 +100,7 @@ class FillK:
         return {"market": {"yes_bid": 20, "yes_ask": 22}}                     # NO now worth 79
 
 
-st = {"bot_tickers": ["KXMINE-1", "KXMINE-2", "KXMINE-3"]}
+st = {"engine_tickers": ["KXMINE-1", "KXMINE-2", "KXMINE-3"]}
 assert kb.track_fills(FillK(), st) == 2
 rows = list(csv.DictReader(open(kb.FILL_FILE)))
 assert rows[0]["ticker"] == "KXMINE-1" and float(rows[0]["move_c"]) == -9.0, rows   # 79 - 88

@@ -1,6 +1,7 @@
 import requests,time,datetime as dt,collections
 from concurrent.futures import ThreadPoolExecutor
-B="https://external-api.kalshi.com/trade-api/v2"
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))))); import endpoints
+B=endpoints.EXTERNAL + "/trade-api/v2"
 S=requests.Session()
 def get(path,params):
     for i in range(6):
@@ -31,7 +32,7 @@ def price(m):
             if 0.02<v<0.98: return (t,v,m['result'])
     return None
 with ThreadPoolExecutor(6) as ex: rows=[r for r in ex.map(price,ms.values()) if r]
-def roi(b): c=sum(r[1] for r in b); return f"{len(b)} bets, won {sum(r[2]=='yes' for r in b)/len(b):.0%}, profit per $1 {(sum(r[2]=='yes' for r in b)-c)/c:+.1%}" if b else "-"
+def roi(b): c=sum(r[1] for r in b); return f"{len(b)} picks, won {sum(r[2]=='yes' for r in b)/len(b):.0%}, profit per $1 {(sum(r[2]=='yes' for r in b)-c)/c:+.1%}" if b else "-"
 import io,os
 buf=io.StringIO()
 _print=print
@@ -53,4 +54,4 @@ for lo,hi in ((.6,.75),(.75,.85),(.85,.98)):
     print(f"price {lo}-{hi} first half:",roi([r for r in rows[:h] if lo<=r[1]<hi]),"| second half:",roi([r for r in rows[h:] if lo<=r[1]<hi]))
 bar=[r for r in rows if r[0].endswith('-BAR')]
 print("Barcelona:",roi(bar))
-open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"world_analysis.md"),"w").write("# Backing football teams on Kalshi (buy YES win, pay the ask 3h before close)\n\n```\n"+buf.getvalue()+"```\n")
+open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"world_analysis.md"),"w").write("# Backing football teams on Kapp (buy YES win, pay the ask 3h before close)\n\n```\n"+buf.getvalue()+"```\n")

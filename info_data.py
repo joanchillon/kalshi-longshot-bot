@@ -1,10 +1,10 @@
 """
-Data for the "Info" tab of the Kalshi Google Sheet (charts and headline numbers).
+Data for the "Info" tab of the Kapp Google Sheet (charts and headline numbers).
 Run by the GitHub sync; writes three small CSVs into data/ that the sheet imports:
 
   info_summary.csv  headline numbers (label, value)
-  info_daily.csv    one row per day: balance, bets settled, wins, losses, profit, running profit
-  info_types.csv    one row per market type: bets, wins, losses, win rate, profit
+  info_daily.csv    one row per day: balance, picks settled, wins, losses, profit, running profit
+  info_types.csv    one row per market type: picks, wins, losses, win rate, profit
 """
 
 import csv
@@ -57,8 +57,8 @@ def main():
                 except ValueError:
                     continue
 
-    day = defaultdict(lambda: [0, 0, 0, 0.0])          # bets, wins, losses, profit
-    by_type = defaultdict(lambda: [0, 0, 0, 0.0, 0.0])  # bets, wins, losses, profit, staked
+    day = defaultdict(lambda: [0, 0, 0, 0.0])          # picks, wins, losses, profit
+    by_type = defaultdict(lambda: [0, 0, 0, 0.0, 0.0])  # picks, wins, losses, profit, staked
     for r in settled:
         try:
             t = dt.datetime.fromisoformat(r["settled_time"].replace("Z", "+00:00")) - dt.timedelta(hours=8)
@@ -91,31 +91,31 @@ def main():
         n, w, l, p = day.get(d, [0, 0, 0, 0.0])
         run += p
         daily.append([d, b if b is not None else "", n, w, l, round(p, 2), round(run, 2)])
-    write("info_daily.csv", ["Date", "Balance ($)", "Bets settled", "Won", "Lost", "Profit ($)",
+    write("info_daily.csv", ["Date", "Balance ($)", "Picks settled", "Won", "Lost", "Profit ($)",
                              "Running profit ($)"], daily)
 
     types = []
     for name, (n, w, l, p, staked) in sorted(by_type.items(), key=lambda kv: -kv[1][0]):
         types.append([name, n, w, l, round(w / n, 4) if n else "", round(p, 2),
                       round(p / staked, 4) if staked else ""])
-    write("info_types.csv", ["Type", "Bets", "Won", "Lost", "Win rate", "Profit ($)", "Return"], types)
+    write("info_types.csv", ["Type", "Picks", "Won", "Lost", "Win rate", "Profit ($)", "Return"], types)
 
     n_all = len(settled)
     wins = sum(r.get("outcome") == "win" for r in settled)
     profit = sum(int(r.get("profit_c") or 0) for r in settled) / 100
     staked = sum(int(r.get("cost_c") or 0) for r in settled) / 100
-    sheet_bets = read("bets_sheet.csv")
-    open_bets = sum(1 for r in sheet_bets if r.get("Status") == "Open")
+    sheet_picks = read("picks_sheet.csv")
+    open_picks = sum(1 for r in sheet_picks if r.get("Status") == "Open")
     week_ago = (dt.date.today() - dt.timedelta(days=7)).isoformat()
     week_profit = sum(v[3] for d, v in day.items() if d > week_ago)
     summary = [
         ["Balance now ($)", last_bal if last_bal is not None else ""],
-        ["Profit from settled bets ($)", round(profit, 2)],
+        ["Profit from settled picks ($)", round(profit, 2)],
         ["Profit last 7 days ($)", round(week_profit, 2)],
-        ["Return on money bet", round(profit / staked, 4) if staked else ""],
-        ["Bets settled", n_all],
+        ["Return on money pick", round(profit / staked, 4) if staked else ""],
+        ["Picks settled", n_all],
         ["Win rate", round(wins / n_all, 4) if n_all else ""],
-        ["Open bets", open_bets],
+        ["Open picks", open_picks],
         ["Updated (UTC)", dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M")],
     ]
     write("info_summary.csv", ["Metric", "Value"], summary)

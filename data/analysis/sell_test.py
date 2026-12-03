@@ -1,9 +1,9 @@
-"""Would selling weather bets early, when OUR OWN station readings say the bet is lost,
+"""Would selling weather picks early, when OUR OWN station readings say the pick is lost,
 beat holding? Runs on GitHub Actions (needs the Iowa State ASOS archive).
 
 Our certainty: from hourly station readings we know the high (or low) so far today.
 How much more it can still move after each local hour is learned from the stations'
-own history (first half of the period), then applied to the bets in the second half too.
+own history (first half of the period), then applied to the picks in the second half too.
 When the chance our NO loses reaches 75%, 85% or 95%, we sell NO at the bid then.
 Writes data/sell_test.md.
 """
@@ -15,9 +15,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 import edges
-import kalshi_bot as kb
+import engine as kb
 
-B = "https://external-api.kalshi.com/trade-api/v2"
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))))); import endpoints
+B = endpoints.EXTERNAL + "/trade-api/v2"
 S = requests.Session()
 START = os.environ.get("SELL_FROM", "2026-04-01")
 THRESHOLDS = (0.75, 0.85, 0.95)
@@ -35,12 +36,12 @@ def get(path, params=None):
     return {}
 
 
-def bets():
-    """Weather bets the current rules would make (filled), last year."""
+def picks():
+    """Weather picks the current rules would make (filled), last year."""
     rows = []
-    for f, lo, hi in (("data/backtest_bets_trades_rules.csv", 2, 4.99),
-                      ("data/backtest_bets_trades_spread3_rules.csv", 30, 70),
-                      ("data/backtest_bets_trades_spread4_rules.csv", 70.01, 80)):
+    for f, lo, hi in (("data/backtest_picks_trades_rules.csv", 2, 4.99),
+                      ("data/backtest_picks_trades_spread3_rules.csv", 30, 70),
+                      ("data/backtest_picks_trades_spread4_rules.csv", 70.01, 80)):
         for x in csv.DictReader(open(f)):
             if x["type"] != "weather" or not x["series"].startswith(("KXHIGH", "KXLOW")):
                 continue
@@ -100,8 +101,8 @@ def days(obs, off):
 
 
 def main():
-    B_ = bets()
-    print(len(B_), "weather bets")
+    B_ = picks()
+    print(len(B_), "weather picks")
     cities = {}
     for x in B_:
         c = edges.city_of(x["series"])
@@ -213,13 +214,13 @@ def main():
                 r[f"s{th}"] += v
                 if th in sold:
                     r[f"n{th}"] += 1
-                    r[f"w{th}"] += (x["result"] == "no")     # sold a bet that would have won
+                    r[f"w{th}"] += (x["result"] == "no")     # sold a pick that would have won
     have = sorted(c for c in obs if obs[c])
-    lines = ["# Selling weather bets when our own readings say they are lost", "",
-             f"Stations with readings: {len(have)} of {len(obs)} ({', '.join(have)}). Bets in cities without readings are held.", "",
-             f"Bets from {START} (current rules, filled), high and low temperature markets. "
-             "Profit per $1 staked. 'sold' = bets sold at that certainty, 'wrongly' = sold but would have won.", "",
-             "| Bets | Half | Count | Hold | Sell at 75% | Sell at 85% | Sell at 95% |", "|---|---|---|---|---|---|---|"]
+    lines = ["# Selling weather picks when our own readings say they are lost", "",
+             f"Stations with readings: {len(have)} of {len(obs)} ({', '.join(have)}). Picks in cities without readings are held.", "",
+             f"Picks from {START} (current rules, filled), high and low temperature markets. "
+             "Profit per $1 staked. 'sold' = picks sold at that certainty, 'wrongly' = sold but would have won.", "",
+             "| Picks | Half | Count | Hold | Sell at 75% | Sell at 85% | Sell at 95% |", "|---|---|---|---|---|---|---|"]
     for key in sorted(res):
         r = res[key]
         cells = [f"{r['hold'] / r['cost']:+.2%}"]

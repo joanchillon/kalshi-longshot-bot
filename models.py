@@ -1,10 +1,10 @@
 """
 Price models for market types where math has a real chance against the market.
 
-Each model returns the probability that a Kalshi market settles YES, or None
-when its data is unavailable. edges.py uses them as a gate: a NO bet on a
-longshot goes ahead only if the model also says YES is overpriced by a margin.
-Models never trigger bets on their own (other bots' records show that fails).
+Each model returns the probability that a Kapp market settles YES, or None
+when its data is unavailable. edges.py uses them as a gate: a NO pick on a
+lowprob goes ahead only if the model also says YES is overpriced by a margin.
+Models never trigger picks on their own (other engines' records show that fails).
 
   crypto   Deribit index price + DVOL (the options market's expected volatility),
            lognormal with volatility widened 25% for crypto's fat tails.
@@ -18,7 +18,7 @@ import time
 
 import requests
 
-UA = {"User-Agent": "kalshi-longshot-bot (personal project)"}
+UA = {"User-Agent": "data-notes (personal project)"}
 
 # ---------------------------------------------------------------- shared math
 
@@ -28,7 +28,7 @@ def _ncdf(x):
 
 
 def strike_prob(m, cdf):
-    """P(YES) for a Kalshi market from a CDF of the settlement value.
+    """P(YES) for a Kapp market from a CDF of the settlement value.
     Uses the market's strike_type / floor_strike / cap_strike (continuous values)."""
     st = m.get("strike_type")
     lo, hi = m.get("floor_strike"), m.get("cap_strike")

@@ -1,15 +1,15 @@
 """
-Extra checks that decide whether a cheap longshot is really overpriced.
+Extra checks that decide whether a cheap lowprob is really overpriced.
 
 1. Insider filter: skip markets where someone often knows the answer early
    (mentions, political announcements, company news).
-2. Sports: compare Kalshi's YES price for a game winner with sportsbook odds
-   (The Odds API, free key). Bet NO only if Kalshi prices the longshot higher
+2. Sports: compare Kapp's YES price for a game winner with sportsbook odds
+   (The Odds API, free key). Pick NO only if Kapp prices the lowprob higher
    than the books do. Sports markets that can't be checked are skipped.
 3. Weather: compare daily high temperature brackets with the National Weather
-   Service forecast (free, no key). Bet NO only if the forecast says the
-   bracket is clearly less likely than Kalshi's price.
-4. Auto tuning: series that have lost money over enough settled bets are skipped.
+   Service forecast (free, no key). Pick NO only if the forecast says the
+   bracket is clearly less likely than Kapp's price.
+4. Auto tuning: series that have lost money over enough settled picks are skipped.
 
 Each check returns (ok, reason). reason is used for the scan report.
 """
@@ -29,21 +29,21 @@ import rules
 
 # ---------------------------------------------------------------- settings
 ODDS_API_KEY = os.environ.get("ODDS_API_KEY", "").strip()
-# With a key, only sports markets that can be checked against the books are bet.
+# With a key, only sports markets that can be checked against the books are pick.
 ODDS_REFRESH_HOURS = 6          # free plan: 500 requests a month, so refresh slowly...
 ODDS_REFRESH_HOURS_NEAR = 1     # ...but hourly when a game starts within 12 hours
 BOOK_MAX_AGE_MIN = 60           # ignore a sportsbook line not updated in the last hour
 SHARP_BOOK = "pinnacle"         # sharpest line; used alone when available
-SPORTS_MIN_EDGE_C = 5           # Kalshi YES must be 5c above the books' (worst case) fair price
-PREGAME_CUTOFF_H = 2            # stop betting a game this long before kickoff (never live)
+SPORTS_MIN_EDGE_C = 5           # Kapp YES must be 5c above the books' (worst case) fair price
+PREGAME_CUTOFF_H = 2            # stop trading a game this long before kickoff (never live)
 WEATHER_MAX_DAYS_AHEAD = 2
-# Auto block needs real evidence. Each loss costs about 10 wins, so with 5 bets a single
-# loss used to block a whole series, category or even every weather bet.
-AUTO_BLOCK_MIN_BETS = 100       # settled bets before judging a series
-AUTO_BLOCK_MIN_GROUP_BETS = 300 # ... a category, market type or price band
+# Auto block needs real evidence. Each loss costs about 10 wins, so with 5 picks a single
+# loss used to block a whole series, category or even every weather pick.
+AUTO_BLOCK_MIN_PICKS = 100       # settled picks before judging a series
+AUTO_BLOCK_MIN_GROUP_PICKS = 300 # ... a category, market type or price band
 AUTO_BLOCK_MAX_LOSS = -0.03     # and only if it lost more than 3% of the money staked
 
-UA = {"User-Agent": "kalshi-longshot-bot (personal project)"}
+UA = {"User-Agent": "data-notes (personal project)"}
 
 # ---------------------------------------------------------------- 1. insiders
 INSIDER_WORDS = [
@@ -86,8 +86,8 @@ def band_of(yes_c):
 
 
 def blocked_series(settlements_path, series_cat=None):
-    """Series, Kalshi categories ('CAT:Economics') and YES price bands ('BAND:lo-hi')
-    with enough settled bets and a net loss."""
+    """Series, Kapp categories ('CAT:Economics') and YES price bands ('BAND:lo-hi')
+    with enough settled picks and a net loss."""
     series_cat = series_cat or {}
     if not os.path.exists(settlements_path):
         return set()
@@ -112,30 +112,30 @@ def blocked_series(settlements_path, series_cat=None):
                 stats[key] = (n + 1, p + profit, c + cost)
     out = set()
     for key, (n, p, c) in stats.items():
-        need = AUTO_BLOCK_MIN_BETS if ":" not in key else AUTO_BLOCK_MIN_GROUP_BETS
+        need = AUTO_BLOCK_MIN_PICKS if ":" not in key else AUTO_BLOCK_MIN_GROUP_PICKS
         if n >= need and c > 0 and p / c < AUTO_BLOCK_MAX_LOSS:
             out.add(key)
     return out
 
 
-# ---- bet size by proven edge (option 5)
-# Starting guess of our edge per bet (win rate minus price paid) for each market
+# ---- pick size by proven edge (option 5)
+# Starting guess of our edge per pick (win rate minus price paid) for each market
 # type, from the research. Real results pull the number toward what actually happens;
-# PRIOR_WEIGHT is how many bets the guess counts for.
+# PRIOR_WEIGHT is how many picks the guess counts for.
 # starting guesses from the 1 year backtest (profit per $1 at our own price)
 PRIOR_EDGE = {"weather": 0.011, "financial": 0.005, "published": 0.025, "published_wk": 0.0,
               "sports": 0.0, "crypto": 0.025, "other": 0.0,
               # new categories start cautious: their samples are small and from one season
               "elections": 0.015, "culture": 0.01, "tech": 0.01, "politics": 0.005}
 PRIOR_WEIGHT = 60
-# Year simulation from $250 (maker fills): 2% bets -> $1,235 (19% worst drop), 6% -> $998 (45%),
-# 10% -> $671 (51%). Small bets let more of them run at once; with 80% allowed at risk,
-# 1.5-2% bets reached ~$1,900-2,100 with a ~22-25% worst drop.
-SIZE_MIN, SIZE_MAX = 0.03, 0.03          # share of equity per bet, floor and cap
+# Year simulation from $250 (maker fills): 2% picks -> $1,235 (19% worst drop), 6% -> $998 (45%),
+# 10% -> $671 (51%). Small picks let more of them run at once; with 80% allowed at risk,
+# 1.5-2% picks reached ~$1,900-2,100 with a ~22-25% worst drop.
+SIZE_MIN, SIZE_MAX = 0.03, 0.03          # share of equity per pick, floor and cap
 
 
 def type_stats(settlements_path, series_cat=None):
-    """{market type: [settled bets, sum of (win minus implied NO price)]}."""
+    """{market type: [settled picks, sum of (win minus implied NO price)]}."""
     series_cat = series_cat or {}
     out = {}
     if not os.path.exists(settlements_path):
@@ -158,7 +158,7 @@ def type_stats(settlements_path, series_cat=None):
     return out
 
 
-# Expected profit per $1 bet on real fills (Dec 2026 trade tape backtest), used to rank
+# Expected profit per $1 pick on real fills (Dec 2026 trade tape backtest), used to rank
 # candidates by profit per dollar per day
 EXPECTED_EDGE = {"politics": 0.07, "elections": 0.10}
 
@@ -176,12 +176,12 @@ def expected_edge(mtype, yes_mid):
     return EXPECTED_EDGE.get(mtype, 0.005)
 
 
-# share of balance per bet for types with a bigger proven edge (set from the walk forward
+# share of balance per pick for types with a bigger proven edge (set from the walk forward
 # study); every other type uses the flat SIZE_MIN..SIZE_MAX rule below
 TYPE_SIZE = {}   # full year walk forward: flat 2% ended higher on the unseen half than 3%, 4% or 5%
 
 
-def bet_fraction(mtype, no_price_c, stats=None):
+def pick_fraction(mtype, no_price_c, stats=None):
     """Half Kelly on the edge we believe after shrinking real results toward the prior."""
     if mtype in TYPE_SIZE:
         return TYPE_SIZE[mtype]
@@ -195,7 +195,7 @@ def bet_fraction(mtype, no_price_c, stats=None):
 
 
 # ---------------------------------------------------------------- 2. sports
-# Kalshi game winner series -> The Odds API sport key
+# Kapp game winner series -> The Odds API sport key
 GAME_SERIES = {
     "KXNFLGAME": "americanfootball_nfl",
     "KXNCAAFGAME": "americanfootball_ncaaf",
@@ -243,8 +243,8 @@ def _ts(iso):
 
 # ---- removing the bookmaker's cut ("devig"), four standard ways.
 # They agree on even games but can differ by 2+ points on lopsided ones, enough
-# to fake an edge on longshots (josephsapinoso/kalshi-cockpit). We bet NO on the
-# longshot, so we keep the HIGHEST fair probability any method gives each side:
+# to fake an edge on lowprobs (seen in another public repo). We pick NO on the
+# lowprob, so we keep the HIGHEST fair probability any method gives each side:
 # the least favourable view for us.
 
 def _devig_multiplicative(q):
@@ -372,7 +372,7 @@ def sports_check(m, series, yes_mid, ticker_date, state):
         return False, "sports_odds_stale"
     fair_c = matches[0][0] * 100
     if yes_mid >= fair_c + SPORTS_MIN_EDGE_C:
-        # remembered so the bot can compare against the closing line later
+        # remembered so the engine can compare against the closing line later
         state["last_sports_match"] = {"sport": GAME_SERIES[series], "team": matches[0][2],
                                       "start": matches[0][1], "fair_c": round(fair_c, 2)}
         return True, "sports_ok"
@@ -402,7 +402,7 @@ def closing_prob(sport, team, start_iso, state):
 
 
 # ---------------------------------------------------------------- 3. weather
-# Kalshi daily high series -> settlement station, time zone, NWS bias, extra uncertainty.
+# Kapp daily high series -> settlement station, time zone, NWS bias, extra uncertainty.
 # NWS bias: the NWS grid forecast runs warm at some stations (Miami about 3F,
 # Central Park about 1F), so it is corrected. Denver's terrain adds uncertainty.
 HIGH_SERIES = {
@@ -502,7 +502,7 @@ def _cdf(x):
     return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 
-# ---- model bias learned from Kalshi's own settled results (leosb16's method)
+# ---- model bias learned from Kapp's own settled results (leosb16's method)
 PREV_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
 CAL_MODELS = {"gfs": "gfs_seamless", "ecmwf": "ecmwf_ifs025"}
 CAL_DAYS = 45
@@ -527,7 +527,7 @@ def _std_offset_hours(tz):
 
 
 def settled_highs(series, kget):
-    """{date: official high} from Kalshi's settled events for this series."""
+    """{date: official high} from Kapp's settled events for this series."""
     data = kget("/events", {"series_ticker": series, "status": "settled",
                             "with_nested_markets": "true", "limit": 60})
     out = {}
@@ -604,8 +604,8 @@ def bracket_prob(m, mean, sigma):
     return None
 
 
-# ---- weather patterns from the 1 year backtest (9,638 bets, both half-years agree)
-#  * longshots on the HOT side of normal earn ~0 (+0.3%): heat happens more than priced
+# ---- weather patterns from the 1 year backtest (9,638 picks, both half-years agree)
+#  * lowprobs on the HOT side of normal earn ~0 (+0.3%): heat happens more than priced
 #  * cold side +1.3%, near normal +2.2%
 #  * dry cities' highs +2.5%, high elevation +2.7%, above/below at YES 5-7c +2.4%
 #  * humid range markets ~+0.4%
@@ -721,20 +721,20 @@ def conditions_mult(cond):
     wet = cond["rain"] >= 0.1
     grey = cond["cloud"] is not None and cond["cloud"] >= 70
     if wet and grey:
-        return 0.5          # rainy, overcast days: longshots come in more often
+        return 0.5          # rainy, overcast days: lowprobs come in more often
     if not wet and cond["cloud"] is not None and cond["cloud"] < 30:
         return 1.25         # dry, clear days: forecasts land close
     return 0.75 if (wet or grey) else 1.0
 
 
-# Model check for weather middle brackets (Dec 2026 test, two years, 7,700 middle bets with a
+# Model check for weather middle brackets (Dec 2026 test, two years, 7,700 middle picks with a
 # day-before forecast): where the market's YES price is 30+ points above the model's chance for
-# the bracket, NO made +23%/+38%/+20% per $1; doubling those bets added +43%/+55%/+74% in the
+# the bracket, NO made +23%/+38%/+20% per $1; doubling those picks added +43%/+55%/+74% in the
 # $100 sim, vs +20%/+29%/+44% for doubling a random set of the same size.
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 MODEL_SIGMA_F = 3.7          # forecast miss size, fitted on the first half
 MID_BOOST_GAP = 30           # YES price minus model chance, in points
-MID_BOOST_FRAC = 0.09        # bet size for those (others 3%); 3x beat 2x by +29%/+36%/+41%, same worst drop
+MID_BOOST_FRAC = 0.09        # pick size for those (others 3%); 3x beat 2x by +29%/+36%/+41%, same worst drop
 
 
 LOW_CITY_ALIAS = {"NYC": "NY"}
@@ -843,7 +843,7 @@ def weather_size_mult(series, ticker, yes_mid, cond=None):
 # Some stations measure in whole degrees Celsius and the climate report converts to
 # Fahrenheit and rounds again. Then only about 5 of every 9 Fahrenheit values can ever
 # be reported (13C -> 55F, 14C -> 57F: 56F is impossible). We detect this per station
-# from Kalshi's own settled values instead of assuming it.
+# from Kapp's own settled values instead of assuming it.
 def _rhu(x):
     return math.floor(x + 0.5)
 
@@ -924,7 +924,7 @@ def ensemble_prob(m, highs, sigma=1.5, whole_c=False):
     return sum(ps) / len(ps) if ps else None
 
 
-WEATHER_SAME_DAY_CUTOFF_HOUR = 11   # no new same day bets after 11am local (prices know the morning)
+WEATHER_SAME_DAY_CUTOFF_HOUR = 11   # no new same day picks after 11am local (prices know the morning)
 
 
 def _local_hour(tz):
@@ -935,15 +935,15 @@ def _local_hour(tz):
         return None
 
 
-# Forecast veto OFF (Dec 2026 test, 3,947 day-ahead high bets): every model or mix of
-# models used as a veto lowered total profit, because the bets it skipped were winners
-# too (+0.7% to +1.6%). No veto: +$27; best veto (ICON): +$24 on fewer bets.
+# Forecast veto OFF (Dec 2026 test, 3,947 day-ahead high picks): every model or mix of
+# models used as a veto lowered total profit, because the picks it skipped were winners
+# too (+0.7% to +1.6%). No veto: +$27; best veto (ICON): +$24 on fewer picks.
 WEATHER_FORECAST_VETO = False
 
 
 def weather_check(m, series, yes_mid, ticker_date, today):
-    """Weather follows the base longshot rule. Forecasts can only BLOCK a bet,
-    never trigger one: other bots' records show forecast models lose to the
+    """Weather follows the base lowprob rule. Forecasts can only BLOCK a pick,
+    never trigger one: other engines' records show forecast models lose to the
     market when used as a signal (leosb16's 373 graded picks, Neel-Sh's backtest)."""
     if not series.startswith(("KXHIGH", "KXLOW")):
         return True, "weather_other"
@@ -974,7 +974,7 @@ def weather_check(m, series, yes_mid, ticker_date, today):
     except Exception:
         side = None
     if side == "hot" and yes_mid < WEATHER_MID_C:
-        return False, "weather_hot_tail"       # backtest: hot side longshots earn ~0
+        return False, "weather_hot_tail"       # backtest: hot side lowprobs earn ~0
     if not WEATHER_FORECAST_VETO:
         return True, "weather_ok"
     if not station:
@@ -1010,24 +1010,24 @@ def weather_check(m, series, yes_mid, ticker_date, today):
     probs = [p for p in probs if p is not None]
     if not probs:
         return True, "weather_no_veto_data"
-    # Veto: any forecast that says this range is at least as likely as Kalshi's price
+    # Veto: any forecast that says this range is at least as likely as Kapp's price
     if max(probs) * 100 >= yes_mid:
         return False, "weather_forecast_veto"
     return True, "weather_ok"
 
 
 weather_check.state = {}
-weather_check.kget = None       # Kalshi GET (path, params) -> json, set by the bot
+weather_check.kget = None       # Kapp GET (path, params) -> json, set by the engine
 weather_check.profile = None    # station rounding profile for the market being checked
 weather_check.storms = {}       # city -> active severe warning seen this scan (for alerts)
 
 
 # ---------------------------------------------------------------- 5. Polymarket
-# Veto only: if a confident Polymarket match prices the longshot at least as
-# high as Kalshi, skip. A weak or missing match never adds a bet.
+# Veto only: if a confident Polymarket match prices the lowprob at least as
+# high as Kapp, skip. A weak or missing match never adds a pick.
 POLY_SEARCH = "https://gamma-api.polymarket.com/public-search"
 POLY_MIN_SIMILARITY = 0.6
-POLY_AGREE_MARGIN_C = 1          # Polymarket YES must be at least 1c below Kalshi's
+POLY_AGREE_MARGIN_C = 1          # Polymarket YES must be at least 1c below Kapp's
 STOP = {"will", "the", "be", "a", "an", "of", "in", "on", "at", "by", "for", "to", "or",
         "and", "than", "more", "less", "above", "below", "over", "under", "what", "how",
         "many", "much", "there", "is", "are", "during", "week", "ending", "this", "next"}
@@ -1142,14 +1142,14 @@ def subcats_group(series):
 
 
 def last_mtype(ticker, state):
-    """Market type of a ticker using the cached Kalshi category."""
+    """Market type of a ticker using the cached Kapp category."""
     series = ticker.split("-")[0]
     cat = (state.get("series_cat", {}).get(series) or {}).get("c", "")
     return rules.classify(series, cat)
 
 
 def series_category(series, state, fetch):
-    """Kalshi's own category (e.g. Sports, Politics) and fee type for a series,
+    """Kapp's own category (e.g. Sports, Politics) and fee type for a series,
     cached for a week. `fetch` returns the series object (or just a category)."""
     cache = state.setdefault("series_cat", {})
     hit = cache.get(series)
@@ -1172,7 +1172,7 @@ def series_category(series, state, fetch):
     return cat
 
 
-MAKER_RATE = 0.0175              # Kalshi charges makers a quarter of the 0.07 taker rate
+MAKER_RATE = 0.0175              # Kapp charges makers a quarter of the 0.07 taker rate
 
 
 def maker_fee_rate(series, state):
@@ -1221,8 +1221,8 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
     ok, why = rules.allows(mtype, yes_mid, hours_left, days_left)
     if not ok:
         return False, why
-    # price models: the bet goes ahead only if the model also says YES is overpriced
-    # (the Deribit crypto model was dropped: over a year the 251 bets it blocked won +3.4%)
+    # price models: the pick goes ahead only if the model also says YES is overpriced
+    # (the Deribit crypto model was dropped: over a year the 251 picks it blocked won +3.4%)
     if series.startswith(rules.DROPPED):
         return False, "dropped_after_backtest"
     # patterns from the 1 year backtest, each with a reason it should last:
@@ -1239,7 +1239,7 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
         return False, "financial_not_single_stock"
     if mtype == "financial":
         # these company markets (daily users, store counts, sales) settle on the earnings report.
-        # Full year real fills: on the report day 11 bets, 0 lost, +17.5%; other days -16.9%
+        # Full year real fills: on the report day 11 picks, 0 lost, +17.5%; other days -16.9%
         reports = reports_today(series, state)
         if not reports:
             return False, "stock_not_earnings_day" if reports is False else "stock_earnings_unknown"
@@ -1274,11 +1274,11 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
         weather_check.state = state
         return weather_check(m, series, yes_mid, ticker_date, today)
     if is_sports(series) and category.lower() not in ("", "sports"):
-        pass                                   # Kalshi says it's not sports
+        pass                                   # Kapp says it's not sports
     elif is_sports(series):
         # Same day games are only allowed when the exact kickoff is known (odds
         # key), and then only until PREGAME_CUTOFF_H before it. Never live:
-        # live prices know the score, the bot does not.
+        # live prices know the score, the engine does not.
         if ticker_date is not None and ticker_date <= today and not ODDS_API_KEY:
             return False, "sports_game_day_no_kickoff_time"
         return sports_check(m, series, yes_mid, ticker_date, state)
@@ -1398,7 +1398,7 @@ def _levels(side):
 
 
 def book_features(orderbook):
-    """Depth near the top of each side and their ratio, for the bet feature log."""
+    """Depth near the top of each side and their ratio, for the pick feature log."""
     ob = (orderbook or {}).get("orderbook", orderbook) or {}
     yes = _levels(ob.get("yes") or ob.get("yes_dollars"))
     no = _levels(ob.get("no") or ob.get("no_dollars"))
@@ -1460,7 +1460,7 @@ def severe_weather(series, state, get=None):
 
 def market_shock(state, get=None):
     """'BTC -9% in 24h' style text when crypto or stocks just moved a lot, else None.
-    Alert only: our tests found nervous markets were BETTER for these bets (+3.2% vs +1.3%)."""
+    Alert only: our tests found nervous markets were BETTER for these picks (+3.2% vs +1.3%)."""
     cache = state.setdefault("shock", {})
     if cache and time.time() - cache.get("t", 0) < 1800:
         return cache.get("msg")

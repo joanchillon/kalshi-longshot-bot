@@ -1,6 +1,6 @@
 {
   "api_key_id": "PASTE_YOUR_KEY_ID_HERE",
-  "private_key_file": "kalshi_private_key.pem",
+  "private_key_file": "kapp_private_key.pem",
   "dry_run": true,
 
   "yes_min": 6,
@@ -11,7 +11,7 @@
   "max_days_to_close": 7,
   "min_net_return": 0.02,
 
-  "risk_per_bet": 0.06,
+  "risk_per_pick": 0.06,
   "cash_reserve": 0.10,
   "max_new_orders_per_run": 5,
   "max_per_series": 2,

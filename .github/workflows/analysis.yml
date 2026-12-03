@@ -20,15 +20,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q requests cryptography
-      - name: Join bets with real-world data
+      - name: Join picks with real-world data
         env:
-          BOT_DATA_DIR: /tmp/btdata
+          ENGINE_DATA_DIR: /tmp/btdata
         run: mkdir -p /tmp/btdata && python ${{ github.event.inputs.script || 'analyze_world.py' }}
       - name: Save
         run: |
           mkdir -p /tmp/wa && cp data/world_analysis.md data/forecast_test.md data/selfcheck.md data/sell_test.md /tmp/wa/ 2>/dev/null || true
-          git config user.name "kalshi-bot"
-          git config user.email "kalshi-bot@users.noreply.github.com"
+          git config user.name "kapp-engine"
+          git config user.email "kapp-engine@users.noreply.github.com"
           git fetch -q origin main && git reset -q --hard origin/main
           cp /tmp/wa/* data/ 2>/dev/null || true
           git add data/world_analysis.md data/forecast_test.md data/selfcheck.md data/sell_test.md 2>/dev/null || true

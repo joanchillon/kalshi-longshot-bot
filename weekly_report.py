@@ -1,5 +1,5 @@
 """
-Weekly summary of settled bets. Run by .github/workflows/weekly.yml, which
+Weekly summary of settled picks. Run by .github/workflows/weekly.yml, which
 opens a GitHub issue with this text. GitHub emails the issue to the repo owner.
 
 Also writes data/results_by_series.csv (all time wins/losses per series) so we
@@ -23,8 +23,8 @@ def parse(ts):
 
 
 def edge_vs_price(rows):
-    """Win rate vs the win rate the prices implied. For a NO bet bought at 90c the
-    price implies a 90% chance to win. Positive edge = the bot beats the market."""
+    """Win rate vs the win rate the prices implied. For a NO pick bought at 90c the
+    price implies a 90% chance to win. Positive edge = the engine beats the market."""
     n, wins, implied = 0, 0, 0.0
     for r in rows:
         try:
@@ -55,7 +55,7 @@ def wilson(wins, n, z=1.96):
 def edge_line(label, rows):
     n, won, imp = edge_vs_price(rows)
     if n < 10:
-        return f"**{label}:** not enough settled bets yet to judge ({n} of 10 needed)"
+        return f"**{label}:** not enough settled picks yet to judge ({n} of 10 needed)"
     edge = (won - imp) * 100
     lo, hi = wilson(round(won * n), n)
     if lo > imp:
@@ -65,11 +65,11 @@ def edge_line(label, rows):
     else:
         verdict = "too early to tell apart from luck"
     return (f"**{label}:** won {won:.0%} (likely range {lo:.0%} to {hi:.0%}) vs {imp:.0%} "
-            f"implied by price, edge {edge:+.1f} pts over {n} bets: {verdict}")
+            f"implied by price, edge {edge:+.1f} pts over {n} picks: {verdict}")
 
 
 def bucket_table(rows):
-    """All time results by the YES price we bet against, in 5c buckets."""
+    """All time results by the YES price we pick against, in 5c buckets."""
     buckets = {}
     for r in rows:
         try:
@@ -87,7 +87,7 @@ def bucket_table(rows):
             b[3] += int(r["profit_c"])
         except (ValueError, KeyError):
             continue
-    out = [["yes_price_bucket", "bets", "won", "implied", "low_95", "high_95", "profit_usd"]]
+    out = [["yes_price_bucket", "picks", "won", "implied", "low_95", "high_95", "profit_usd"]]
     for key in sorted(buckets, key=lambda k: int(k.split("-")[0])):
         n, w, imp, prof = buckets[key]
         lo, hi = wilson(w, n)
@@ -128,18 +128,18 @@ def fill_line(rows):
 
 
 def clv_line(rows):
-    """Closing line value for sports bets."""
+    """Closing line value for sports picks."""
     vals = [float(r["clv_c"]) for r in rows if r.get("clv_c") not in (None, "")]
     if not vals:
         return None
     avg = sum(vals) / len(vals)
     if len(vals) < 10:
-        return f"**Sports vs closing line:** {avg:+.1f} pts on average over {len(vals)} bets (too few to judge yet)"
+        return f"**Sports vs closing line:** {avg:+.1f} pts on average over {len(vals)} picks (too few to judge yet)"
     verdict = "beating the closing line" if avg > 0 else "not beating the closing line"
-    return f"**Sports vs closing line:** {avg:+.1f} pts on average over {len(vals)} bets ({verdict})"
+    return f"**Sports vs closing line:** {avg:+.1f} pts on average over {len(vals)} picks ({verdict})"
 
 
-# What the real trade tape backtest said each type should earn per $1 bet (Dec 2026)
+# What the real trade tape backtest said each type should earn per $1 pick (Dec 2026)
 EXPECTED = {"weather": (95.9, 0.6), "weather middle": (70.0, 10.0), "politics": (94.5, 7.1), "elections": (91.7, 5.1),
             "culture": (94.1, 1.9), "financial": (91.2, 6.3)}
 JUDGE_FROM = "2026-12-01T16:00"          # when the current rules went live
@@ -157,7 +157,7 @@ def expected_table(rows):
     except (OSError, ValueError):
         cats = {}
     first = {}
-    for r in read_csv("bot_log.csv"):
+    for r in read_csv("engine_log.csv"):
         if r.get("action") == "buy_no" and r.get("ticker"):
             first.setdefault(r["ticker"], r.get("time", ""))
     new = {t for t, ts in first.items() if ts >= JUDGE_FROM}   # bought under the current rules
@@ -176,7 +176,7 @@ def expected_table(rows):
     if not by:
         return []
     out = ["", "**Real vs backtest, since the current rules went live**", "",
-           "| type | bets | won | expected won | profit | expected profit |", "|---|---|---|---|---|---|"]
+           "| type | picks | won | expected won | profit | expected profit |", "|---|---|---|---|---|---|"]
     for t, rs in sorted(by.items(), key=lambda kv: -len(kv[1])):
         won = sum(r["outcome"] == "win" for r in rs) / len(rs) * 100
         cost = sum(int(r["cost_c"]) for r in rs)
@@ -186,8 +186,8 @@ def expected_table(rows):
                    f"{f'{ep:+.1f}%' if ep is not None else 'n/a'} |")
     n = sum(len(v) for v in by.values())
     out.append("")
-    out.append(f"Under 100 bets per type this is mostly luck. Stop rule: at 300 bets ({n} so far), "
-               "if overall profit is below zero the bot pauses itself and emails you.")
+    out.append(f"Under 100 picks per type this is mostly luck. Stop rule: at 300 picks ({n} so far), "
+               "if overall profit is below zero the engine pauses itself and emails you.")
     return out
 
 
@@ -225,9 +225,9 @@ def main():
     with open(os.path.join(DATA, "results_by_bucket.csv"), "w", newline="") as f:
         csv.writer(f).writerows(bucket_table(rows))
 
-    title = f"Kalshi weekly: {len(week)} bets, {wins} wins, {losses} losses"
+    title = f"Kapp weekly: {len(week)} picks, {wins} wins, {losses} losses"
     body = [
-        f"**Bets settled this week:** {len(week)}",
+        f"**Picks settled this week:** {len(week)}",
         f"**Wins:** {wins}",
         f"**Losses:** {losses}",
         f"**Profit this week:** ${profit:+.2f}",
@@ -243,7 +243,7 @@ def main():
     body += expected_table(rows)
     body.append("")
     body.append(f"**[Open the dashboard]({SHEET_URL})** (balance, profit and charts) · "
-                f"[every bet]({SHEET_URL.replace('gid=0', 'gid=900100')})")
+                f"[every pick]({SHEET_URL.replace('gid=0', 'gid=900100')})")
     owner = os.environ.get("REPORT_MENTION", "")
     if owner:
         body.append(f"\n@{owner}")

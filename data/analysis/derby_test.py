@@ -1,11 +1,12 @@
-"""Football derbies on Kalshi: in big rivalry games, does backing the favorite, the underdog
+"""Football derbies on Kapp: in big rivalry games, does backing the favorite, the underdog
 or the draw pay, compared with all other games? Prices are the ask (what you'd pay) about
 3 hours before the market closes, i.e. around kickoff. Writes data/forecast_test.md."""
 import collections, datetime as dt, os, time
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
-B = "https://external-api.kalshi.com/trade-api/v2"
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))))); import endpoints
+B = endpoints.EXTERNAL + "/trade-api/v2"
 S = requests.Session()
 SERIES = ("KXLALIGAGAME", "KXEPLGAME", "KXSERIEAGAME", "KXBUNDESLIGAGAME", "KXLIGUE1GAME", "KXUCLGAME")
 DERBIES = {frozenset(p) for p in [
@@ -89,7 +90,7 @@ for e, ms in games.items():
     for kind, x in (("favorite", team[0]), ("underdog", team[1]), ("draw", tie)):
         rows.append((e, derby, kind, x[1], x[2], x[3] == "yes"))
 
-lines = ["# Football derbies vs all other games (Kalshi, buy at the ask about 3h before close)", ""]
+lines = ["# Football derbies vs all other games (Kapp, buy at the ask about 3h before close)", ""]
 
 
 def roi(b, side):
@@ -104,22 +105,22 @@ def roi(b, side):
 
 n_derby = len({r[0] for r in rows if r[1]})
 lines += [f"Derby games found: {n_derby}. Other games: {len({r[0] for r in rows if not r[1]})}.", "",
-          "| Bet | Derbies | All other games |", "|---|---|---|"]
+          "| Pick | Derbies | All other games |", "|---|---|---|"]
 for kind in ("favorite", "underdog", "draw"):
     for side in ("YES", "NO"):
         d = [r for r in rows if r[1] and r[2] == kind]
         o = [r for r in rows if not r[1] and r[2] == kind]
-        lines.append(f"| {'Back' if side == 'YES' else 'Bet against'} the {kind} | {roi(d, side)} | {roi(o, side)} |")
+        lines.append(f"| {'Back' if side == 'YES' else 'Pick against'} the {kind} | {roi(d, side)} | {roi(o, side)} |")
 # derbies by date halves
 d = sorted([r for r in rows if r[1]], key=lambda r: r[0].split("-")[1])
 h = len({r[0] for r in d}) // 2
 first = {r[0] for r in d[:h * 3]}
-lines += ["", "Derbies, first vs second half of the period:", "", "| Bet | First half | Second half |", "|---|---|---|"]
+lines += ["", "Derbies, first vs second half of the period:", "", "| Pick | First half | Second half |", "|---|---|---|"]
 for kind in ("favorite", "underdog", "draw"):
     for side in ("YES", "NO"):
         a = [r for r in d if r[0] in first and r[2] == kind]
         b = [r for r in d if r[0] not in first and r[2] == kind]
-        lines.append(f"| {'Back' if side == 'YES' else 'Bet against'} the {kind} | {roi(a, side)} | {roi(b, side)} |")
+        lines.append(f"| {'Back' if side == 'YES' else 'Pick against'} the {kind} | {roi(a, side)} | {roi(b, side)} |")
 lines += ["", "Derbies found:", ""] + sorted({f"- {r[0]}" for r in rows if r[1]})
 out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "forecast_test.md")
 open(out, "w").write("\n".join(lines) + "\n")

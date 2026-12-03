@@ -1,6 +1,6 @@
-"""Do weather model forecasts tell us which middle brackets to bet against?
+"""Do weather model forecasts tell us which middle brackets to pick against?
 
-For every weather middle bet in the backtests (last year and the year before), fetch the model
+For every weather middle pick in the backtests (last year and the year before), fetch the model
 forecast of that day's high that existed one and two days earlier (Open-Meteo previous runs
 archive, free) and compare it with the bracket:
   * profit by distance between the bracket and the forecast high
@@ -13,12 +13,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 import edges
 
 D = "data/"
-LY = ["backtest_bets_trades_rules.csv", "backtest_bets_trades_spread3_rules.csv", "backtest_bets_trades_spread4_rules.csv",
-      "backtest_bets_trades_spread5_rules.csv"]
-PY = ["backtest_bets_oos365_trades.csv", "backtest_bets_oos365_trades_spread3_rules.csv",
-      "backtest_bets_oos365_trades_spread4_rules.csv", "backtest_bets_oos365_trades_spread5_rules.csv",
-      "backtest_bets_oos365_trades_spread8_rules.csv"]
-ALLF = sorted(f for f in os.listdir(D) if f.startswith("backtest_bets") and f.endswith(".csv"))
+LY = ["backtest_picks_trades_rules.csv", "backtest_picks_trades_spread3_rules.csv", "backtest_picks_trades_spread4_rules.csv",
+      "backtest_picks_trades_spread5_rules.csv"]
+PY = ["backtest_picks_oos365_trades.csv", "backtest_picks_oos365_trades_spread3_rules.csv",
+      "backtest_picks_oos365_trades_spread4_rules.csv", "backtest_picks_oos365_trades_spread5_rules.csv",
+      "backtest_picks_oos365_trades_spread8_rules.csv"]
+ALLF = sorted(f for f in os.listdir(D) if f.startswith("backtest_picks") and f.endswith(".csv"))
 
 
 def strikes():
@@ -34,7 +34,7 @@ EV = strikes()
 
 
 def band(y):
-    return "tails 2-5c (we bet 2-4.6)" if y < 5 else "5-30c (we skip)" if y < 30 else "middles 30-80c (we bet)" if y <= 80 else "80-98c (we skip)"
+    return "tails 2-5c (we pick 2-4.6)" if y < 5 else "5-30c (we skip)" if y < 30 else "middles 30-80c (we pick)" if y <= 80 else "80-98c (we skip)"
 URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
 
 
@@ -131,10 +131,10 @@ def st(rs):
     for x in rs:
         k = float(x["no_price"]) + float(x["fee"]); c += k; p += (100 if x["result"] == "no" else 0) - k; w += x["result"] == "no"
     return f"win {w / len(rs):.0%}, {p / c:+.0%} ({len(rs)})"
-out = ["# Weather middle bets vs Polymarket's price for the same bracket", "",
+out = ["# Weather middle picks vs Polymarket's price for the same bracket", "",
        "Lookup results: " + str(dict(DBG)), "",
        "Matched: " + str({k: sum(x["ticker"] in P for x in v) for k, v in W.items()}) + " of " + str({k: len(v) for k, v in W.items()}), "",
-       "| Kalshi YES minus Polymarket YES | " + " | ".join(W) + " |", "|---|" + "---|" * len(W)]
+       "| Kapp YES minus Polymarket YES | " + " | ".join(W) + " |", "|---|" + "---|" * len(W)]
 for lab, f in (("Polymarket 10+ pts lower (agrees YES too high)", lambda d: d >= 10), ("Polymarket 3-10 pts lower", lambda d: 3 <= d < 10),
                ("about equal (within 3)", lambda d: -3 < d < 3), ("Polymarket 3-10 pts higher", lambda d: -10 < d <= -3),
                ("Polymarket 10+ pts higher", lambda d: d <= -10)):

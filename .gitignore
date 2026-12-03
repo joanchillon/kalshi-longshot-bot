@@ -4,7 +4,7 @@ config.json
 .env
 
 # runtime files when run locally (the data/ folder is committed by GitHub Actions)
-/bot_log.csv
+/engine_log.csv
 /equity.csv
 /state.json
 /PAUSED.flag

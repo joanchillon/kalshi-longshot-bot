@@ -5,11 +5,11 @@ d = tempfile.mkdtemp()
 health.DATA, health.SENT = d, os.path.join(d, "health_sent.json")
 now = time.time()
 open(os.path.join(d, "equity.csv"), "w").write("2026-12-02T10:00:00+00:00,248.65,40\n2026-12-02T15:00:00+00:00,234.03,45\n")
-open(os.path.join(d, "bets.csv"), "w").write("fill_time,ticker,contracts,no_price_c,cost_usd\nA,X,1,90,0.9\nA,X,1,90,0.9\n")
+open(os.path.join(d, "picks.csv"), "w").write("fill_time,ticker,contracts,no_price_c,cost_usd\nA,X,1,90,0.9\nA,X,1,90,0.9\n")
 out = {"status": {"last_error": None, "last_scan": now - 30 * 60, "live_guard": {"connected": False, "error": "x"}},
        "log_rows": ["t,error,a", "t,error,b", "t,crash,c"]}
 issues = health.check(out, {"peak_equity_c": 23403}, now=now)
-for k in ("no_scan", "guard_down", "errors", "peak_low", "dups_bets.csv"):
+for k in ("no_scan", "guard_down", "errors", "peak_low", "dups_picks.csv"):
     assert k in issues, (k, issues)
 due = health.report(issues, now=now)
 assert len(due) == len(issues)

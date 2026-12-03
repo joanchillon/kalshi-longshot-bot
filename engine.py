@@ -1,16 +1,16 @@
 """
-Kalshi longshot fade bot
+Kapp lowprob fade engine
 ========================
-Strategy: buy NO on markets where YES is a cheap longshot (about 4c to 15c),
+Strategy: buy NO on markets where YES is a cheap lowprob (about 4c to 15c),
 using resting limit orders (maker side), small sizes, many unrelated markets.
 
-Runs on YOUR computer with YOUR Kalshi API key. Hold to settlement.
+Runs on YOUR computer with YOUR Kapp API key. Hold to settlement.
 
 Setup: see README.md. Your key ID and settings go in config.json
 (copied from config.example.json), which is never committed to git.
 
 Safety built in:
-  * Bets 1% to 2% of equity per market (many small bets beat few big ones).
+  * Picks 1% to 2% of equity per market (many small picks beat few big ones).
   * Max one position per event, max two per series (no stacking one game).
   * Keeps a cash reserve.
   * Pauses itself if equity falls 30% from its peak (delete PAUSED.flag to resume).
@@ -27,6 +27,7 @@ import re
 import os
 import sys
 import time
+import endpoints
 import uuid
 
 import requests
@@ -38,15 +39,15 @@ import rules
 
 # ---------------------------------------------------------------- settings
 API_KEY_ID = "PASTE_YOUR_KEY_ID_HERE"
-PRIVATE_KEY_FILE = "kalshi_private_key.pem"
+PRIVATE_KEY_FILE = "kapp_private_key.pem"
 DRY_RUN = True                     # flip to False when you are happy
 
-BASE = "https://api.elections.kalshi.com"
+BASE = endpoints.API
 API = "/trade-api/v2"
 
-# What counts as a longshot (YES price, cents)
+# What counts as a lowprob (YES price, cents)
 # widest range of any market type (rules.py narrows it per type); was a fixed 5c floor,
-# which silently blocked the 2-5c weather bets the backtest liked best
+# which silently blocked the 2-5c weather picks the backtest liked best
 YES_MIN = min(r["yes"][0] for r in rules.TYPES.values() if r)
 YES_MAX = max([r["yes"][1] for r in rules.TYPES.values() if r] + [90])   # 90: non-weather cheap NO band
 MAX_SPREAD = 3                     # skip markets with a wider bid/ask gap (cents)
@@ -63,14 +64,14 @@ MAX_NEW_ORDERS_PER_RUN = 10
 MAX_PER_SERIES = 4                 # 4 vs 2 (year, real fills): same money on the unseen half, +7% on the year, worst drop 29% -> 15%
 MAX_PER_CITY = 5          # sweep: a cap of 2 cost money over the year; 5 is about the same as none
 MAX_PER_WEATHER_SYSTEM = 99  # was 3; full year real fills: no cap $641 vs $538 (cap 3), same worst drop
-MAX_PER_CATEGORY = 25              # many small bets beat few big ones (year simulation)
+MAX_PER_CATEGORY = 25              # many small picks beat few big ones (year simulation)
 MAX_PER_WEATHER = 50               # weather tails and middle brackets were each simulated with 25
 DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
-DAILY_LOSS_LIMIT = 0.15            # no new bets for the rest of the day after losing 15% today
-MAX_AT_RISK = 0.95                 # open bets plus resting orders: at most 95% of equity
+DAILY_LOSS_LIMIT = 0.15            # no new picks for the rest of the day after losing 15% today
+MAX_AT_RISK = 0.95                 # open picks plus resting orders: at most 95% of equity
 STALE_ORDER_HOURS = 30 / 60        # keep our place in line; the 1-minute guard pulls orders when YES climbs
-ORDER_LIFETIME_MIN = 30            # unfilled orders expire on Kalshi after this (matches STALE_ORDER_HOURS)
-# Stop-loss OFF: over 16,354 backtested bets, holding to the end made +1.49% per $1;
+ORDER_LIFETIME_MIN = 30            # unfilled orders expire on Kapp after this (matches STALE_ORDER_HOURS)
+# Stop-loss OFF: over 16,354 backtested picks, holding to the end made +1.49% per $1;
 # selling at YES 50c made +1.05%, at 30c +0.71%, at 15c -0.16%. Set a number to turn it back on.
 STOP_LOSS_YES_C = None
 MAX_RECENT_MOVE = 0.5              # skip if YES rose 50%+ since yesterday (news)
@@ -79,18 +80,18 @@ MAKER_FEE_RATE = 0.0175            # assumed until the series' real fee type is 
 LOOP_MINUTES = 30
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(HERE, os.environ.get("BOT_DATA_DIR", ""))
+DATA_DIR = os.path.join(HERE, endpoints.env("ENGINE_DATA_DIR", "DATA_DIR", ""))
 os.makedirs(DATA_DIR, exist_ok=True)
-LOG_FILE = os.path.join(DATA_DIR, "bot_log.csv")
+LOG_FILE = os.path.join(DATA_DIR, "engine_log.csv")
 EQUITY_FILE = os.path.join(DATA_DIR, "equity.csv")
 STATE_FILE = os.path.join(DATA_DIR, "state.json")
 PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
 SETTLE_FILE = os.path.join(DATA_DIR, "settlements.csv")
 FILL_FILE = os.path.join(DATA_DIR, "fill_quality.csv")
-FEATURE_FILE = os.path.join(DATA_DIR, "bet_features.csv")
+FEATURE_FILE = os.path.join(DATA_DIR, "pick_features.csv")
 CERTAIN_FILE = os.path.join(DATA_DIR, "certain_no.csv")
-# data accuracy logs (no bets): what the market looked like when we decided, what really
-# happened to every order we posted, and the raw station readings weather bets settle on
+# data accuracy logs (no picks): what the market looked like when we decided, what really
+# happened to every order we posted, and the raw station readings weather picks settle on
 SCANLOG_FILE = os.path.join(DATA_DIR, "scan_log.csv")
 SCANLOG_FIELDS = ["time", "ticker", "yes_bid_c", "yes_ask_c", "volume_24h", "hours_left", "decision",
                   "yes_depth3", "no_depth3"]
@@ -102,13 +103,13 @@ METAR_FIELDS = ["station", "obs_time", "temp_c"]
 SCANLOG_TYPES = ("politics", "elections", "financial")   # live log of "result already known" markets
 CERTAIN_FIELDS = ["time", "ticker", "yes_bid_c", "yes_ask_c", "no_ask_c", "volume_24h", "high_so_far_f",
                   "yes_min_f", "hours_to_close"]
-BET_FILE = os.path.join(DATA_DIR, "bets.csv")          # every fill the bot gets, for the Bets sheet
-BET_FIELDS = ["fill_time", "ticker", "contracts", "no_price_c", "cost_usd"]
+PICK_FILE = os.path.join(DATA_DIR, "picks.csv")          # every fill the engine gets, for the Picks sheet
+PICK_FIELDS = ["fill_time", "ticker", "contracts", "no_price_c", "cost_usd"]
 FEATURE_FIELDS = ["time", "ticker", "mtype", "yes_mid", "spread", "hours_left", "vol24",
                   "yes_move_24h", "yes_move_open", "book_yes_top3", "book_no_top3", "book_ratio",
                   "yes_taker_1h", "no_taker_1h", "yes_trades_1h", "biggest_yes_1h", "temp_margin_f",
                   "score"]
-# every order with the bot's own estimate, scored against results later (scorecard.py)
+# every order with the engine's own estimate, scored against results later (scorecard.py)
 PRED_FILE = os.path.join(DATA_DIR, "predictions.csv")
 PRED_FIELDS = ["time", "ticker", "mtype", "kind", "yes_mid", "no_price_c", "frac", "model_yes_pct", "gap"]
 CLV_FILE = os.path.join(DATA_DIR, "clv.csv")
@@ -133,17 +134,17 @@ def load_config():
 def load_env():
     """GitHub Actions passes secrets as environment variables."""
     global API_KEY_ID, DRY_RUN
-    if os.environ.get("KALSHI_API_KEY_ID"):
-        API_KEY_ID = os.environ["KALSHI_API_KEY_ID"].strip()
+    if endpoints.env("K_API_KEY_ID", "API_KEY_ID"):
+        API_KEY_ID = endpoints.env("K_API_KEY_ID", "API_KEY_ID").strip()
     if os.environ.get("DRY_RUN"):
         DRY_RUN = os.environ["DRY_RUN"].strip().lower() not in ("false", "0", "no")
 
 
 # ---------------------------------------------------------------- API client
-class Kalshi:
+class Kapp:
     def __init__(self, key_id, key_path):
         self.key_id = key_id
-        pem = os.environ.get("KALSHI_PRIVATE_KEY")
+        pem = endpoints.env("K_PRIVATE_KEY", "PRIVATE_KEY")
         if pem:
             data = pem.strip().encode() + b"\n"
         else:
@@ -162,9 +163,9 @@ class Kalshi:
             hashes.SHA256(),
         )
         return {
-            "KALSHI-ACCESS-KEY": self.key_id,
-            "KALSHI-ACCESS-TIMESTAMP": ts,
-            "KALSHI-ACCESS-SIGNATURE": base64.b64encode(sig).decode(),
+            endpoints.HEADER + "KEY": self.key_id,
+            endpoints.HEADER + "TIMESTAMP": ts,
+            endpoints.HEADER + "SIGNATURE": base64.b64encode(sig).decode(),
             "Content-Type": "application/json",
         }
 
@@ -331,7 +332,7 @@ def merge_settlements(path, rows):
 
 
 def fee_cents(count, price_c, rate=None):
-    """Kalshi fee for one order, rounded up to the cent per order (as Kalshi does)."""
+    """Kapp fee for one order, rounded up to the cent per order (as Kapp does)."""
     rate = MAKER_FEE_RATE if rate is None else rate
     if rate <= 0:
         return 0
@@ -381,7 +382,7 @@ def account_snapshot(k):
     cash = int(bal.get("balance", 0))
     positions = [p for p in k.paged("/portfolio/positions", "market_positions",
                                     {"limit": 200})
-                 if num(p, "position") != 0]       # Kalshi may send position_fp (fractional) only
+                 if num(p, "position") != 0]       # Kapp may send position_fp (fractional) only
     exposure = sum(abs(money_c(p, "market_exposure")) for p in positions)
     equity = int(bal.get("portfolio_value", 0) or 0) + cash if "portfolio_value" in bal \
         else cash + exposure
@@ -452,7 +453,7 @@ def guard(k):
     market makers do to avoid being picked off."""
     st = load_state()
     placed = st.get("placed_mid", {})
-    mine = set(st.get("bot_tickers", []))
+    mine = set(st.get("engine_tickers", []))
     try:
         resting = list(k.paged("/portfolio/orders", "orders", {"status": "resting", "limit": 200}))
     except Exception:
@@ -508,7 +509,7 @@ def raise_alarms(st):
     for city, event in list(edges.weather_check.storms.items()):
         key = f"storm:{city}:{event}:{today}"
         if key not in seen:
-            log(["STORM", city, "", "", "", "", f"{event}: no new weather bets there while it lasts"])
+            log(["STORM", city, "", "", "", "", f"{event}: no new weather picks there while it lasts"])
             seen[key] = 1
     shock = edges.market_shock(edges.weather_check.state)
     if shock and f"shock:{today}" not in seen:
@@ -521,7 +522,7 @@ def raise_alarms(st):
 def watch_certain_no(m, st):
     """Log, once a day per market, same-day high-temperature markets where today's reading
     has already passed every YES value (so NO should win) and what NO costs right now.
-    No bets: after 2 to 3 weeks the log shows whether buying NO there would have paid."""
+    No picks: after 2 to 3 weeks the log shows whether buying NO there would have paid."""
     t = m["ticker"]
     seen = st.setdefault("certain_seen", {})
     day = now().date().isoformat()
@@ -649,7 +650,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
     }
     out = []
     stats = {"scanned": 0, "parlay": 0, "no_quotes": 0, "wide_spread": 0,
-             "not_longshot": 0, "low_volume": 0, "low_return": 0, "already_happened": 0,
+             "not_lowprob": 0, "low_volume": 0, "low_return": 0, "already_happened": 0,
              "passed": 0}
     sample = None
     news_times = []                        # when CPI, Fed, jobs numbers come out
@@ -676,7 +677,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
         yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
         if t.startswith("KXHIGH"):
             try:
-                watch_certain_no(m, st)        # log only: no bets (see watch_certain_no)
+                watch_certain_no(m, st)        # log only: no picks (see watch_certain_no)
             except Exception:
                 pass
         if not yb or not ya or ya <= yb:
@@ -687,7 +688,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
             continue
         yes_mid = (yb + ya) / 2
         if not (YES_MIN <= yes_mid <= YES_MAX):
-            stats["not_longshot"] += 1
+            stats["not_lowprob"] += 1
             continue
         try:
             hl0 = (parse_ts(m["close_time"]) - t0).total_seconds() / 3600
@@ -720,7 +721,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
                                            # hard in the afternoon and still fill (Dec 2026 sim: +8%/+3%/+12%)
         # first pass without fees (most series charge makers nothing); the real fee
         # check comes below once the series' fee type is known. Assuming the fee here
-        # wrongly threw out the cheapest weather bets.
+        # wrongly threw out the cheapest weather picks.
         net = (100 - price) / price
         if net < MIN_NET_RETURN:
             skip("low_return")
@@ -747,7 +748,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
             skip(reason)
             continue
         # Losses have this in common: YES climbed from where the market opened to our price
-        # (1,300 such bets were priced about right: no edge). Skip markets that rose to us.
+        # (1,300 such picks were priced about right: no edge). Skip markets that rose to us.
         first = opening_mid(k, m, st)
         mid_band = weather_mid or rules.mid_no(edges.last_mtype(t, st), yes_mid)
         if first is not None and yes_mid - first > ROSE_SINCE_OPEN_C and not mid_band:
@@ -784,9 +785,9 @@ def find_candidates(k, st=None, blocked=frozenset()):
         clv_info = st.pop("last_sports_match", None) if reason == "sports_ok" else None
         days = max((parse_ts(m["close_time"]) - t0).total_seconds() / 86400, 0.5)
         # rank by expected profit per dollar per day held (real fill backtest edge for this
-        # kind of bet, divided by how long the money is locked), so when cash or the
-        # 10-orders-a-run limit is tight the fastest, best paying bets go first.
-        # The old score (payout / days) favoured pricier longshots, which lose more often.
+        # kind of pick, divided by how long the money is locked), so when cash or the
+        # 10-orders-a-run limit is tight the fastest, best paying picks go first.
+        # The old score (payout / days) favoured pricier lowprobs, which lose more often.
         held_days = max(hours_left / 24 + (0.5 if mtype_now == "weather" else 0.125), 0.25)
         score = edges.expected_edge(mtype_now, yes_mid) / held_days + math.log10(vol + 10) * 1e-6
         out.append({"ticker": t, "event": m.get("event_ticker", t),
@@ -798,7 +799,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
                     "market": {kk: m.get(kk) for kk in ("floor_strike", "cap_strike", "strike_type")},
                     "mtype": edges.last_mtype(t, st), "ends": min(ends), "reason": reason,
                     "yes_mid": yes_mid})
-    # stock and crypto bets that would still be open when big news drops: skip
+    # stock and crypto picks that would still be open when big news drops: skip
     kept = []
     for c in out:
         if c["mtype"] in rules.NEWS_SENSITIVE and any(
@@ -827,7 +828,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
 
 
 def shard_balances(k, total_cash):
-    """Cash per exchange shard. Kalshi keeps separate balances per shard and
+    """Cash per exchange shard. Kapp keeps separate balances per shard and
     API orders can only use the balance on the market's own shard."""
     out = {}
     for idx in range(4):
@@ -842,7 +843,7 @@ def shard_balances(k, total_cash):
 
 
 FILL_FIELDS = ["fill_time", "ticker", "no_paid_c", "mark_1h_c", "move_c"]
-CLV_FIELDS = ["game_start", "ticker", "team", "yes_sold_c", "fair_at_bet_c", "fair_close_c", "clv_c"]
+CLV_FIELDS = ["game_start", "ticker", "team", "yes_sold_c", "fair_at_pick_c", "fair_close_c", "clv_c"]
 FILL_MARK_AFTER_H = 1
 
 
@@ -859,7 +860,7 @@ def append_rows(path, fields, rows):
 
 
 def _is_no_buy(f):
-    """True for a fill that bought NO (what the bot does), in old or new field names."""
+    """True for a fill that bought NO (what the engine does), in old or new field names."""
     side = str(f.get("side") or f.get("outcome_side") or "").lower()
     action = str(f.get("action") or "buy").lower()
     book = str(f.get("book_side") or "").lower()
@@ -871,7 +872,7 @@ def _is_no_buy(f):
 
 
 def track_fills(k, st):
-    """Fill quality: record what each NO bet the bot bought is worth one hour
+    """Fill quality: record what each NO pick the engine bought is worth one hour
     after it filled. If prices keep moving against us right after fills, the
     orders are being picked off by better informed traders."""
     pend = st.setdefault("fills_pending", {})
@@ -893,7 +894,7 @@ def track_fills(k, st):
             continue
         pend[key] = {"t": t, "paid": paid, "when": when}
         qty = num(f, "count")
-        append_rows(BET_FILE, BET_FIELDS, [{"fill_time": when, "ticker": t, "contracts": qty,
+        append_rows(PICK_FILE, PICK_FIELDS, [{"fill_time": when, "ticker": t, "contracts": qty,
                                             "no_price_c": paid, "cost_usd": round(qty * paid / 100, 2)}])
         newest = max(newest, int(parse_ts(when).timestamp()))
     st["fills_ts"] = newest
@@ -924,7 +925,7 @@ def track_fills(k, st):
 
 
 def track_clv(st):
-    """Closing line value for sports bets: compare the YES price we sold (by
+    """Closing line value for sports picks: compare the YES price we sold (by
     buying NO) with the books' fair price right before the game. Positive =
     we sold above the closing fair price, the best early sign of a real edge."""
     pend = st.get("clv_pending") or {}
@@ -943,7 +944,7 @@ def track_clv(st):
         if close is None:
             continue
         rows.append({"game_start": p["start"], "ticker": t, "team": p["team"],
-                     "yes_sold_c": p["yes_c"], "fair_at_bet_c": p["fair_c"],
+                     "yes_sold_c": p["yes_c"], "fair_at_pick_c": p["fair_c"],
                      "fair_close_c": round(close * 100, 2),
                      "clv_c": round(p["yes_c"] - close * 100, 2)})
         pend.pop(t)
@@ -951,17 +952,17 @@ def track_clv(st):
     return len(rows)
 
 
-ADD_ON_YES_C = 15        # weather bet going against us: YES bid first reaches this...
+ADD_ON_YES_C = 15        # weather pick going against us: YES bid first reaches this...
 ADD_ON_FRAC = 0.02       # ...buy NO once more with 2% of equity (backtest: the cheap NO after a spike won
                          # 76% at ~75c, +8% to +12% per $1 on both halves last year, +6.5% the year before)
 TAKER_FEE_RATE = 0.07
-ADD_ON_MIN_NO_C = 85     # the add-on was tested on tail bets only
+ADD_ON_MIN_NO_C = 85     # the add-on was tested on tail picks only
 
 
 def add_on_spikes(k, st, positions, resting, cash, equity):
-    """Once per market, when YES on one of our weather NO bets climbs to ADD_ON_YES_C or more,
+    """Once per market, when YES on one of our weather NO picks climbs to ADD_ON_YES_C or more,
     buy more NO at the current NO ask (immediate or cancel). Returns cents spent."""
-    mine = set(st.get("bot_tickers", []))
+    mine = set(st.get("engine_tickers", []))
     done = st.setdefault("added_on", [])
     busy = {o["ticker"] for o in resting}
     resting_cost = sum(int(num(o, "remaining_count") * (cents(o, "no_price") or 0)) for o in resting)
@@ -975,7 +976,7 @@ def add_on_spikes(k, st, positions, resting, cash, equity):
                 or not t.startswith(WEATHER_PREFIXES):
             continue
         if abs(money_c(p, "market_exposure")) < ADD_ON_MIN_NO_C * abs(num(p, "position")):
-            continue                     # only cheap-tail bets (NO bought at 85c+), not middle brackets
+            continue                     # only cheap-tail picks (NO bought at 85c+), not middle brackets
         m = k.req("GET", f"/markets/{t}").get("market", {})
         yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
         if not yb or not ya or yb < ADD_ON_YES_C or yb >= 99:
@@ -1013,12 +1014,12 @@ def add_on_spikes(k, st, positions, resting, cash, equity):
 
 
 def stop_loss(k):
-    """Sell NO bets the bot made once YES reaches STOP_LOSS_YES_C (the longshot
-    is now the favourite). Never touches positions the bot did not open."""
+    """Sell NO picks the engine made once YES reaches STOP_LOSS_YES_C (the lowprob
+    is now the favourite). Never touches positions the engine did not open."""
     if STOP_LOSS_YES_C is None:
-        return 0                          # hold every bet to settlement
+        return 0                          # hold every pick to settlement
     st = load_state()
-    mine = set(st.get("bot_tickers", []))
+    mine = set(st.get("engine_tickers", []))
     if not mine:
         return 0
     sold = 0
@@ -1051,7 +1052,7 @@ def stop_loss(k):
 
 
 def record_features(k, c):
-    """Save what this bet looked like when we placed it, so winners and losers can be
+    """Save what this pick looked like when we placed it, so winners and losers can be
     compared once they settle (the backtest found no difference at entry except price;
     these are the signals it could not see: order book, who is trading, live readings)."""
     f = dict(c.get("features") or {}, time=now().isoformat(timespec="seconds"),
@@ -1080,7 +1081,7 @@ def record_features(k, c):
 
 
 def make_room(k, st, resting, cand, need_c):
-    """Cash is short for a better bet: cancel our unfilled resting orders that rank
+    """Cash is short for a better pick: cancel our unfilled resting orders that rank
     lower (expected profit per dollar per day) until enough is free. Returns cents freed."""
     scores = st.get("order_score", {})
     worse = sorted((o for o in resting
@@ -1098,7 +1099,7 @@ def make_room(k, st, resting, cand, need_c):
         freed += cost
         resting.remove(o)
         log(["cancel", o["ticker"], cents(o, "no_price"), "", "", "",
-             f"made room for a better bet ({cand['ticker']})"])
+             f"made room for a better pick ({cand['ticker']})"])
     return freed
 
 
@@ -1128,14 +1129,14 @@ def run_once(k):
     day_stop = equity <= st["day_start_equity_c"] * (1 - DAILY_LOSS_LIMIT)
     if day_stop and not st.get("day_stopped"):
         log(["DAY_STOP", "", "", "", "", "",
-             f"down {1 - equity / st['day_start_equity_c']:.0%} today, no new bets until tomorrow"])
+             f"down {1 - equity / st['day_start_equity_c']:.0%} today, no new picks until tomorrow"])
         st["day_stopped"] = True
     save_state(st)
 
     try:
         added = merge_settlements(SETTLE_FILE, fetch_settlements(k))
         if added:
-            print(f"Saved {added} newly settled bets.")
+            print(f"Saved {added} newly settled picks.")
     except Exception as e:
         log(["warn", "", "", "", "", "", f"settlements: {str(e)[:150]}"])
 
@@ -1165,7 +1166,7 @@ def run_once(k):
         except Exception as e:
             log(["warn", "", "", "", "", "", f"add on: {str(e)[:150]}"])
     if day_stop:
-        print("Daily loss limit reached: no new bets today.")
+        print("Daily loss limit reached: no new picks today.")
         return
 
     held_tickers = {p["ticker"] for p in positions} | {o["ticker"] for o in resting}
@@ -1225,7 +1226,7 @@ def run_once(k):
             continue
         city = edges.city_of(c["series"])
         if city and city_count.get(city, 0) >= MAX_PER_CITY:
-            continue                             # same weather station already carries 2 bets
+            continue                             # same weather station already carries 2 picks
         rk = (edges.weather_region(c["series"]), ticker_date(c["ticker"])) if city else None
         if rk and region_count.get(rk, 0) >= MAX_PER_WEATHER_SYSTEM:
             continue                             # same region, same day: one weather system
@@ -1234,7 +1235,7 @@ def run_once(k):
         if cat_count.get(cat, 0) >= cap:
             continue                     # too much riding on one category
         raw_cat = (st.get("series_cat", {}).get(c["series"]) or {}).get("c", "")
-        frac = edges.bet_fraction(rules.classify(c["series"], raw_cat), c["price"], type_stats)
+        frac = edges.pick_fraction(rules.classify(c["series"], raw_cat), c["price"], type_stats)
         if c.get("mtype") == "weather":
             try:
                 cond = edges.day_conditions(c["series"], ticker_date(c["ticker"]), edges.weather_check.state)
@@ -1255,12 +1256,12 @@ def run_once(k):
                 c["gap"] = None
             if c["gap"] is not None and c["gap"] >= edges.MID_BOOST_GAP:
                 frac = edges.MID_BOOST_FRAC        # market far above the model: double size
-        bet_budget = int(frac * equity)            # bigger where the edge is proven
-        count = max(1, min(bet_budget, spendable) // c["price"])   # shrink to fit the room left
+        pick_budget = int(frac * equity)            # bigger where the edge is proven
+        count = max(1, min(pick_budget, spendable) // c["price"])   # shrink to fit the room left
         cost = count * c["price"] + fee_cents(count, c["price"], c.get("fee_rate"))
         if cost > spendable and not DRY_RUN:
             spendable += make_room(k, st, resting, c, cost - spendable)
-        if cost > max(bet_budget * 1.5, equity * 0.03) or cost > spendable:   # 1 contract ok on small balances
+        if cost > max(pick_budget * 1.5, equity * 0.03) or cost > spendable:   # 1 contract ok on small balances
             continue
         if shard_cash.get(c["shard"], 0) < cost:
             continue                     # no money on that market's shard
@@ -1295,7 +1296,7 @@ def run_once(k):
                 if len(pm) > 300:
                     for old in list(pm)[:-300]:
                         pm.pop(old, None)
-                bt = st.setdefault("bot_tickers", [])
+                bt = st.setdefault("engine_tickers", [])
                 if c["ticker"] not in bt:
                     bt.append(c["ticker"])
                     del bt[:-500]
@@ -1307,7 +1308,7 @@ def run_once(k):
                     ym = c.get("yes_mid")
                     kind = ("weather middle" if c.get("mtype") == "weather" and (ym or 0) >= edges.WEATHER_MID_C
                             else "weather tail" if c.get("mtype") == "weather"
-                            else "cheap NO band" if rules.mid_no(c.get("mtype"), ym) else "longshot")
+                            else "cheap NO band" if rules.mid_no(c.get("mtype"), ym) else "lowprob")
                     append_rows(PRED_FILE, PRED_FIELDS, [{
                         "time": now().isoformat(timespec="seconds"), "ticker": c["ticker"], "mtype": c.get("mtype"), "kind": kind,
                         "yes_mid": ym, "no_price_c": c["price"], "frac": round(frac, 4),
@@ -1349,8 +1350,8 @@ def main():
     load_config()
     load_env()
     if API_KEY_ID.startswith("PASTE"):
-        sys.exit("No Kalshi key ID found. Add the KALSHI_API_KEY_ID secret.")
-    k = Kalshi(API_KEY_ID, os.path.join(HERE, PRIVATE_KEY_FILE))
+        sys.exit("No Kapp key ID found. Add the API key ID secret.")
+    k = Kapp(API_KEY_ID, os.path.join(HERE, PRIVATE_KEY_FILE))
     print("DRY RUN, no real orders." if DRY_RUN else "LIVE MODE.")
     while True:
         try:

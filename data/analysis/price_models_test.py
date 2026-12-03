@@ -1,7 +1,7 @@
 """Do the crypto and stock-index price models (models.py: lognormal from the coin/index price and
-its volatility index) say which cheap-NO and longshot bets are best? For every crypto (BTC, ETH)
+its volatility index) say which cheap-NO and lowprob picks are best? For every crypto (BTC, ETH)
 and stock-index (S&P, Nasdaq, Dow, Russell) market in the backtests, rebuild the model's YES chance
-at the moment of the bet from history (Deribit perpetual + DVOL hourly; Yahoo hourly index + VIX),
+at the moment of the pick from history (Deribit perpetual + DVOL hourly; Yahoo hourly index + VIX),
 then compare profit by how far the market's YES price is above the model.
 Writes data/sell_test.md (tables + raw model chances). Run on GitHub."""
 import csv, os, re, sys, time, math, bisect, collections, datetime as dt
@@ -10,8 +10,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 import models
 
 D = "data/"
-LYF = [f for f in os.listdir(D) if f.startswith("backtest_bets_trades") and f.endswith(".csv")]
-PYF = [f for f in os.listdir(D) if f.startswith("backtest_bets_oos365") and f.endswith(".csv")]
+LYF = [f for f in os.listdir(D) if f.startswith("backtest_picks_trades") and f.endswith(".csv")]
+PYF = [f for f in os.listdir(D) if f.startswith("backtest_picks_oos365") and f.endswith(".csv")]
 S = requests.Session()
 
 
@@ -150,7 +150,7 @@ def st(rs):
 out = ["# Crypto and stock-index price models vs results", "",
        "Rows with a model chance: " + str({k: sum(x["ticker"] in M for x in v) for k, v in W.items()}) +
        " of " + str({k: len(v) for k, v in W.items()}), ""]
-for band, lo, hi in (("longshots YES 2-30", 2, 30), ("cheap NO band YES 50-90", 50, 90.01)):
+for band, lo, hi in (("lowprobs YES 2-30", 2, 30), ("cheap NO band YES 50-90", 50, 90.01)):
     out += [f"## {band}: NO profit by market YES minus model YES", "", "| gap | " + " | ".join(W) + " |", "|---|" + "---|" * len(W)]
     for lab, f in (("model above market (gap < 0)", lambda g: g < 0), ("0-10 pts", lambda g: 0 <= g < 10),
                    ("10-30 pts", lambda g: 10 <= g < 30), ("30+ pts", lambda g: g >= 30)):

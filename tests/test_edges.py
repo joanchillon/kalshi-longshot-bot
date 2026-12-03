@@ -33,18 +33,18 @@ assert edges.insider_risk({"ticker": "KXFOO-1", "title": "Will the CEO announce 
 assert not edges.insider_risk({"ticker": "KXNFLGAME-30DEC01KCLAR-KC", "title": "Kansas City wins"})
 
 # --- auto block (thresholds shrunk so a small file can trigger it)
-edges.AUTO_BLOCK_MIN_BETS = edges.AUTO_BLOCK_MIN_GROUP_BETS = 5
+edges.AUTO_BLOCK_MIN_PICKS = edges.AUTO_BLOCK_MIN_GROUP_PICKS = 5
 tmp = tempfile.mkdtemp()
 path = os.path.join(tmp, "s.csv")
 with open(path, "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["ticker", "profit_c", "cost_c"])
     for i in range(5):
-        w.writerow([f"KXBAD-{i}", "-50" if i < 2 else "10", "100"])     # 5 bets, -70 net
+        w.writerow([f"KXBAD-{i}", "-50" if i < 2 else "10", "100"])     # 5 picks, -70 net
     for i in range(4):
         w.writerow([f"KXFEW-{i}", "-300", "300"])                       # too few to judge
 blocked = edges.blocked_series(path)
-assert blocked == {"KXBAD", "TYPE:other"}, blocked        # all 9 bets are type "other", net loss
+assert blocked == {"KXBAD", "TYPE:other"}, blocked        # all 9 picks are type "other", net loss
 assert edges.check({"ticker": "KXBAD-9", "title": ""}, 10, None, today, {}, blocked)[1] == "auto_blocked"
 
 # --- weather: base rule, forecasts can only veto (veto is off live; test the code path)
@@ -57,7 +57,7 @@ state = {"nws_cache": {key: {"t": time.time(), "high": 50.0}},
          "ens_cache": {key: {"t": time.time(), "highs": {"gfs": ens, "ecmwf": ens + [50.0] * 5}}}}
 far = {"ticker": "KXHIGHNY-30DEC02-B60.5", "strike_type": "between", "floor_strike": 60, "cap_strike": 61}
 near = {"ticker": "KXHIGHNY-30DEC02-B50.5", "strike_type": "between", "floor_strike": 50, "cap_strike": 51}
-# forecasts agree 60-61F is unlikely -> no veto, bet allowed (even with a tiny gap)
+# forecasts agree 60-61F is unlikely -> no veto, pick allowed (even with a tiny gap)
 assert edges.check(far, 7, tomorrow, today, state, set()) == (True, "weather_ok")
 # forecasts say 50-51F is likely -> veto
 assert edges.check(near, 8, tomorrow, today, state, set()) == (False, "weather_forecast_veto")
@@ -97,7 +97,7 @@ edges.ODDS_API_KEY = ""
 assert edges.check({"ticker": "KXNFLTD-30DEC03KCLAR-X", "title": "X: 2+ TDs"}, 10, None, today, {}, set(),
                    fetch_category=lambda s: {"category": "Sports", "fee_type": "quadratic"}) == (True, "sports_unchecked")
 
-# --- sports with key: books say Rams 12%, Kalshi YES 10 -> fair, skip; YES 18 (6c above, needs 5) -> bet NO
+# --- sports with key: books say Rams 12%, Kapp YES 10 -> fair, skip; YES 18 (6c above, needs 5) -> pick NO
 edges.ODDS_API_KEY = "test"
 st = {"odds_cache": {"americanfootball_nfl": {"t": time.time(), "games": [
     {"start": iso2, "probs": {"Kansas City Chiefs": 0.88, "Los Angeles Rams": 0.12}}]}}}
@@ -134,11 +134,11 @@ assert edges.check(fam, 15, d1, d1, st1, set()) == (False, "sports_no_match")   
 stl, dl = game_in(-0.5)
 assert edges.check(fam, 15, dl, dl, stl, set()) == (False, "sports_no_match")     # live: never
 
-# Kalshi says Sports even when the name has no sports word -> must go through the sportsbook check
+# Kapp says Sports even when the name has no sports word -> must go through the sportsbook check
 cup = {"ticker": "KXDFBPOKALADVANCE-30DEC09BMUBSC-BSC", "title": "Hertha To Advance"}
 assert edges.check(cup, 15, today + dt.timedelta(days=3), today, {}, set(),
                    fetch_category=lambda s: "Sports")[1] == "sports_unverifiable"
-# Kalshi says Politics -> insider filter
+# Kapp says Politics -> insider filter
 assert edges.check({"ticker": "KXFOO-1", "title": "x"}, 10, None, today, {}, set(),
                    fetch_category=lambda s: "Politics")[1] != "insider_risk"    # politics is traded now
 # category is cached: second call doesn't fetch
@@ -158,7 +158,7 @@ rules.TYPES["other"] = {"yes": (6, 20), "cutoff_h": 4, "max_days": 7}   # Polyma
 km = {"ticker": "KXCLAIMSX-30DEC03-195000",
       "title": "Will initial jobless claims be above 195,000 for the week ending Dec 3?"}
 same_q = "Will initial jobless claims be above 195k for the week ending December 3?"
-edges.check.poly_search = fake_poly(0.06, same_q)          # Polymarket 6c vs Kalshi 15c: agrees
+edges.check.poly_search = fake_poly(0.06, same_q)          # Polymarket 6c vs Kapp 15c: agrees
 assert edges.check(km, 15, None, today, {}, set()) == (True, "poly_agrees")
 edges.check.poly_search = fake_poly(0.20, same_q)          # Polymarket 20c: disagrees -> skip
 assert edges.check(km, 15, None, today, {}, set()) == (False, "poly_disagrees")
@@ -177,7 +177,7 @@ path2 = os.path.join(tmp, "s2.csv")
 with open(path2, "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["ticker", "profit_c", "cost_c", "no_count"])
-    for i in range(15):                      # 15 bets bought at NO 95 (YES 5): net loss
+    for i in range(15):                      # 15 picks bought at NO 95 (YES 5): net loss
         w.writerow([f"KXS{i}-1", "-276" if i < 2 else "10", "276", "3"])
 b = edges.blocked_series(path2, {f"KXS{i}": {"c": "Economics"} for i in range(15)})
 assert "BAND:6-10" in b and "CAT:Economics" in b, b
@@ -199,7 +199,7 @@ edges.check({"ticker": "KXGASX-1", "title": "x"}, 10, None, today, free_state, s
 assert edges.maker_fee_rate("KXGASX", free_state) == 0.0
 assert edges.maker_fee_rate("KXNEVERSEEN", {}) == 0.0175     # unknown -> assume the fee
 
-# --- devig: worst case for us = highest fair probability for the longshot
+# --- devig: worst case for us = highest fair probability for the lowprob
 w = edges.devig_worst_case({"Fav": 1.12, "Dog": 7.5})
 q = [1 / 1.12, 1 / 7.5]
 assert abs(w["Dog"] - max(f(q)[1] for f in (edges._devig_multiplicative, edges._devig_additive,
@@ -212,7 +212,7 @@ rules.TYPES["other"] = _saved_other
 print("All edge checks passed.")
 
 # --- real thresholds: one early loss must not block a series or type
-edges.AUTO_BLOCK_MIN_BETS, edges.AUTO_BLOCK_MIN_GROUP_BETS = 100, 300
+edges.AUTO_BLOCK_MIN_PICKS, edges.AUTO_BLOCK_MIN_GROUP_PICKS = 100, 300
 p3 = os.path.join(tmp, "s3.csv")
 with open(p3, "w", newline="") as f:
     w = csv.writer(f)

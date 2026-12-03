@@ -1,4 +1,4 @@
-"""Join backtest bets with real-world data and see what matters. Runs on GitHub (needs internet).
+"""Join backtest picks with real-world data and see what matters. Runs on GitHub (needs internet).
 Writes data/world_analysis.md.
   * markets calm or nervous: VIX (stocks), OVX (oil), GVZ (gold), Deribit DVOL (crypto)
   * weather: was it a rainy or windy day at the station?
@@ -10,7 +10,7 @@ import requests
 import edges, models, subcats
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
-rows = [r for r in csv.DictReader(open(os.path.join(OUT, "backtest_bets.csv"))) if r.get("live") == "True"]
+rows = [r for r in csv.DictReader(open(os.path.join(OUT, "backtest_picks.csv"))) if r.get("live") == "True"]
 H = {"User-Agent": "Mozilla/5.0"}
 
 
@@ -27,7 +27,7 @@ def st(rs):
 
 
 def table(title, groups, lines):
-    lines.append(f"\n### {title}\n\n| group | bets | profit | z | 1st half | 2nd half |\n|---|---|---|---|---|---|")
+    lines.append(f"\n### {title}\n\n| group | picks | profit | z | 1st half | 2nd half |\n|---|---|---|---|---|---|")
     for k in sorted(groups):
         v = groups[k]
         res = st(v)
@@ -72,7 +72,7 @@ def regime(series_map, day):
     return tag, ("spiking (+15% in 5 days)" if now > prev * 1.15 else "not spiking")
 
 
-lines = ["# Real-world data vs our results", f"Run {dt.datetime.utcnow():%Y-%m-%d %H:%M} UTC, {len(rows)} bets.\n"]
+lines = ["# Real-world data vs our results", f"Run {dt.datetime.utcnow():%Y-%m-%d %H:%M} UTC, {len(rows)} picks.\n"]
 
 # ---- fear gauges
 gauges = {}
@@ -111,8 +111,8 @@ for r in rows:
     lvl[f"ALL markets-driven: {res[0]}"].append(r)
     spk[f"ALL markets-driven: {res[1]}"].append(r)
     spk[f"{grp}: {res[1]}"].append(r)
-table("Fear gauge level when we bet (vs its past year)", lvl, lines)
-table("Fear gauge spiking when we bet", spk, lines)
+table("Fear gauge level when we pick (vs its past year)", lvl, lines)
+table("Fear gauge spiking when we pick", spk, lines)
 
 # ---- weather: rain and wind on the day
 wx = defaultdict(dict)

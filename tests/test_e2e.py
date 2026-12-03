@@ -1,5 +1,5 @@
-import os as _os, tempfile as _tf; _os.environ.setdefault("BOT_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
-"""End to end: the live bot (real money mode) against a fake exchange, over many runs, with
+import os as _os, tempfile as _tf; _os.environ.setdefault("ENGINE_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
+"""End to end: the live engine (real money mode) against a fake exchange, over many runs, with
 fills, price spikes, a restart and a drawdown. Checks the money rules hold at every step
 instead of testing one function at a time.
 Run:  python tests/test_e2e.py"""
@@ -15,13 +15,13 @@ def _offline(*a, **k):
 
 _rq.get = _rq.post = _offline
 _rq.Session.request = lambda self, *a, **k: _offline()
-import kalshi_bot as kb  # noqa: E402
+import engine as kb  # noqa: E402
 import edges  # noqa: E402
 edges.MODEL_DROPS_UTC = ()   # the quiet window around model updates depends on the clock; off in tests
 
 tmp = tempfile.mkdtemp()
 for name in ("LOG_FILE", "EQUITY_FILE", "STATE_FILE", "PAUSE_FLAG", "SETTLE_FILE", "FILL_FILE",
-             "FEATURE_FILE", "BET_FILE", "CERTAIN_FILE", "CLV_FILE", "SCANLOG_FILE", "ORDERS_FILE", "METAR_FILE"):
+             "FEATURE_FILE", "PICK_FILE", "CERTAIN_FILE", "CLV_FILE", "SCANLOG_FILE", "ORDERS_FILE", "METAR_FILE"):
     setattr(kb, name, os.path.join(tmp, name.lower() + ".csv"))
 kb.DATA_DIR = tmp
 kb.DRY_RUN = False
@@ -122,7 +122,7 @@ class Exchange:
         if b.get("time_in_force") == "immediate_or_cancel":        # add on: fills now
             self._fill(t, no_price, count)
             return {"order_id": str(uuid.uuid4()), "fill_count": count}
-        assert b.get("post_only"), "regular bets must be maker orders"
+        assert b.get("post_only"), "regular picks must be maker orders"
         assert no_price < 100 - self.markets[t]["yes_bid"], "a maker order would cross"
         oid = str(uuid.uuid4())
         self.orders[oid] = {"order_id": oid, "ticker": t, "no_price": no_price, "remaining_count": count,
@@ -143,12 +143,12 @@ class Exchange:
             del self.orders[oid]
 
 
-def bets_by(ex):
+def picks_by(ex):
     return set(ex.pos) | {o["ticker"] for o in ex.orders.values()}
 
 
 def check_invariants(ex, label):
-    held = bets_by(ex)
+    held = picks_by(ex)
     tickers = [o["ticker"] for o in ex.orders.values()]
     assert len(tickers) == len(set(tickers)), f"{label}: two orders on one market"
     assert not (set(tickers) & set(ex.pos)) or label.startswith("after add"), f"{label}: order on a held market"
@@ -164,7 +164,7 @@ def check_invariants(ex, label):
         band = "mid" if y >= 30 and t not in ex_addon else "tail"
         events.setdefault((ev, band), []).append(t)
     for k, ts in events.items():
-        assert len(ts) == 1, f"{label}: two {k[1]} bets in {k[0]}: {ts}"
+        assert len(ts) == 1, f"{label}: two {k[1]} picks in {k[0]}: {ts}"
     per_city, per_series = {}, {}
     for t in held:
         s = t.split("-")[0]
@@ -190,12 +190,12 @@ ex = Exchange(25000)                       # $250
 st0 = {"series_cat": {}}
 kb.save_state(st0)
 
-# run 1: bets go out
+# run 1: picks go out
 kb.run_once(ex)
 check_invariants(ex, "run 1")
 n1 = len(ex.orders)
 assert n1 > 5, n1
-assert not any(t.endswith("B46.5") or t.endswith("B48.5") for t in bets_by(ex)), "gap or above 80 bet"
+assert not any(t.endswith("B46.5") or t.endswith("B48.5") for t in picks_by(ex)), "gap or above 80 pick"
 
 # fills, then a second run: nothing new on held markets, no repeats
 ex.fill_all()
@@ -212,7 +212,7 @@ ex.markets[tail].update(yes_bid=20, yes_ask=22)
 mid = next(t for t in ex.pos if t.endswith("B42.5"))
 ex.markets[mid].update(yes_bid=70, yes_ask=72)
 ex_addon.add(tail)
-ex.cash += 20000                          # the add-on, like any bet, needs room under the 95% limit
+ex.cash += 20000                          # the add-on, like any pick, needs room under the 95% limit
 before = len(ex.fills)
 kb.run_once(ex)
 adds = [f for f in ex.fills[before:] if f["ticker"] == tail]
@@ -220,7 +220,7 @@ assert len(adds) == 1, (adds, tail, ex.pos[tail])
 assert not any(f["ticker"] == mid for f in ex.fills[before:]), "add-on on a middle bracket"
 check_invariants(ex, "after add-on")
 
-# restart: the bot's memory is wiped, then restored by merging (server.merge_state)
+# restart: the engine's memory is wiped, then restored by merging (server.merge_state)
 src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "server.py")).read()
 fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "merge_state")
 ns = {}
@@ -234,11 +234,11 @@ kb.save_state(ns["merge_state"](saved, kb.load_state()))
 assert kb.load_state()["peak_equity_c"] >= saved["peak_equity_c"]
 check_invariants(ex, "after add-on restart")
 
-# every fill reaches the bets log (a restart may repeat rows; the GitHub sync drops repeats)
-rows = {tuple(r) for r in list(csv.reader(open(kb.BET_FILE)))[1:]}
-assert {(f["ticker"], f["created_time"]) for f in ex.fills} <= {(r[1], r[0]) for r in rows}, "fill missing from bets log"
+# every fill reaches the picks log (a restart may repeat rows; the GitHub sync drops repeats)
+rows = {tuple(r) for r in list(csv.reader(open(kb.PICK_FILE)))[1:]}
+assert {(f["ticker"], f["created_time"]) for f in ex.fills} <= {(r[1], r[0]) for r in rows}, "fill missing from picks log"
 
-# drawdown: everything we hold collapses, the bot pauses and places nothing
+# drawdown: everything we hold collapses, the engine pauses and places nothing
 for t in ex.pos:
     ex.markets[t].update(yes_bid=97, yes_ask=99)
 st = kb.load_state()
@@ -247,5 +247,5 @@ kb.save_state(st)
 n_orders = len(ex.orders)
 kb.run_once(ex)
 assert os.path.exists(kb.PAUSE_FLAG), "no pause after a 30% drop"
-assert len(ex.orders) <= n_orders, "new bets while paused"
+assert len(ex.orders) <= n_orders, "new picks while paused"
 print("All end to end checks passed.")

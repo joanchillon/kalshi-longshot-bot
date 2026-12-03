@@ -1,5 +1,5 @@
 """Builds our own archive of ensemble forecasts (GFS 31 members, ECMWF 51 members) for every
-weather city, so in a few weeks we can test what other weather bots do: count how many
+weather city, so in a few weeks we can test what other weather engines do: count how many
 ensemble members land in each bracket instead of using a fixed normal curve.
 
 No free archive keeps past ensemble forecasts as they were at the time, so we save them now.

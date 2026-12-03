@@ -7,10 +7,10 @@ on:
         description: "How many days back"
         default: "180"
       all:
-        description: "1 = test every category, even ones the bot skips"
+        description: "1 = test every category, even ones the engine skips"
         default: "0"
       long:
-        description: "1 = let event categories bet up to 60 days before the end"
+        description: "1 = let event categories pick up to 60 days before the end"
         default: "0"
       mve:
         description: "1 = test parlay/combo markets"
@@ -28,7 +28,7 @@ on:
         description: "1 = check fills against the real trade tape"
         default: "0"
       spread:
-        description: "Widest bid/ask gap allowed (blank = live bot's 3c)"
+        description: "Widest bid/ask gap allowed (blank = live engine's 3c)"
         default: ""
       rules:
         description: "JSON rule overrides to test, e.g. {\"weather\": {\"yes\": [2, 10]}}"
@@ -43,7 +43,7 @@ jobs:
     timeout-minutes: 350                 # free public repos allow 6h jobs
     strategy:
       fail-fast: false
-      max-parallel: 4                     # leave GitHub runner slots free so the bot sync never queues
+      max-parallel: 4                     # leave GitHub runner slots free so the engine sync never queues
       matrix:
         part: [0, 1, 2, 3, 4, 5, 6, 7]       # 8 parts, each takes 1/8 of the series
     steps:
@@ -62,7 +62,7 @@ jobs:
         timeout-minutes: 320               # stop here so the steps below still save the download cache
         continue-on-error: true
         env:
-          BOT_DATA_DIR: /tmp/btdata
+          ENGINE_DATA_DIR: /tmp/btdata
           PART: ${{ matrix.part }}
           DAYS: ${{ github.event.inputs.days || '180' }}
         run: |
@@ -97,7 +97,7 @@ jobs:
           merge-multiple: true
       - name: Combine
         env:
-          BOT_DATA_DIR: /tmp/btdata
+          ENGINE_DATA_DIR: /tmp/btdata
           BT_DAYS: ${{ github.event.inputs.days || '180' }}
           BT_ALL: ${{ github.event.inputs.all || '0' }}
           BT_LONG: ${{ github.event.inputs.long || '0' }}
@@ -111,11 +111,11 @@ jobs:
         run: mkdir -p /tmp/btdata && python backtest.py combine /tmp/parts
       - name: Save results
         run: |
-          git config user.name "kalshi-bot"
-          git config user.email "kalshi-bot@users.noreply.github.com"
-          mkdir -p /tmp/res && cp data/backtest*.md data/backtest_bets*.csv /tmp/res/
-          git fetch -q origin main && git reset -q --hard origin/main   # bot commits land meanwhile
+          git config user.name "kapp-engine"
+          git config user.email "kapp-engine@users.noreply.github.com"
+          mkdir -p /tmp/res && cp data/backtest*.md data/backtest_picks*.csv /tmp/res/
+          git fetch -q origin main && git reset -q --hard origin/main   # engine commits land meanwhile
           cp /tmp/res/* data/
-          git add data/backtest*.md data/backtest_bets*.csv
+          git add data/backtest*.md data/backtest_picks*.csv
           git commit -m "Backtest results" || exit 0
           git push -q

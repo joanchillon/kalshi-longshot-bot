@@ -1,4 +1,4 @@
-"""Offline checks for the price models, weather calibration and bet sizing."""
+"""Offline checks for the price models, weather calibration and pick sizing."""
 import csv, datetime as dt, os, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import requests as _rq  # noqa: E402
@@ -100,7 +100,7 @@ edges.weather_check.kget = fake_c
 ok_, why_ = edges.check({"ticker": "KXHIGHNY-30DEC03-B56", "strike_type": "between", "floor_strike": 56,
                          "cap_strike": 56}, 15, None, dt.date(2030, 12, 1), {}, set(),
                         fetch_category=lambda s: {"category": "Climate and Weather", "fee_type": "quadratic"})
-check("impossible bin bet even outside the weather price band", ok_ and why_ == "weather_impossible_value")
+check("impossible bin pick even outside the weather price band", ok_ and why_ == "weather_impossible_value")
 edges.weather_check.kget = None
 
 # ---- weather side and size tilts
@@ -143,12 +143,12 @@ check("storm warning seen", edges.severe_weather("KXHIGHTATL", {}, get=fake_aler
 check("minor alert ignored", edges.severe_weather("KXHIGHTATL", {}, get=lambda u, p: {"features": [{"properties": {"event": "Frost Advisory"}}]}) is None)
 
 # ---- sizing
-check("weather at 92c sizes within the cap", edges.SIZE_MIN <= edges.bet_fraction("weather", 92) <= edges.SIZE_MAX)
-check("sports starts at the floor", abs(edges.bet_fraction("sports", 90) - edges.SIZE_MIN) < 1e-9)
-bad = {"sports": [60, -6.0]}           # lost 10c per bet on 60 bets
-check("losing type drops to floor", abs(edges.bet_fraction("sports", 90, bad) - edges.SIZE_MIN) < 1e-9)
+check("weather at 92c sizes within the cap", edges.SIZE_MIN <= edges.pick_fraction("weather", 92) <= edges.SIZE_MAX)
+check("sports starts at the floor", abs(edges.pick_fraction("sports", 90) - edges.SIZE_MIN) < 1e-9)
+bad = {"sports": [60, -6.0]}           # lost 10c per pick on 60 picks
+check("losing type drops to floor", abs(edges.pick_fraction("sports", 90, bad) - edges.SIZE_MIN) < 1e-9)
 good = {"other": [100, 5.0]}
-check("flat sizing ignores track record", edges.bet_fraction("other", 85, good) == edges.bet_fraction("other", 85))
+check("flat sizing ignores track record", edges.pick_fraction("other", 85, good) == edges.pick_fraction("other", 85))
 with tempfile.TemporaryDirectory() as d:
     path = os.path.join(d, "s.csv")
     with open(path, "w", newline="") as f:

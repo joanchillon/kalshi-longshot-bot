@@ -2,28 +2,28 @@
 Rule sets per market type.
 
 Each market is sorted into a type, and each type has its own price range,
-how close to the end the bot may still bet, and how far ahead it may bet.
-The numbers come from what other Kalshi bots measured (see README):
+how close to the end the engine may still pick, and how far ahead it may pick.
+The numbers come from what other Kapp engines measured (see README):
 
-  weather       Base longshot rule; forecasts can only veto (edges.py).
-                Same day bets stop at 11am local (edges.py).
+  weather       Base lowprob rule; forecasts can only veto (edges.py).
+                Same day picks stop at 11am local (edges.py).
   financial     Index/FX/yield ranges: priced near efficiently, stop 2h before.
   published     Gas, diesel, TSA counts: slow moving published numbers.
   econ_release  CPI, jobs, Fed, GDP: efficiently priced, lost money for others. Skip.
   sports        Checked against the sportsbooks (edges.py), never live.
-  crypto        Crypto and commodity price levels (need money in Kalshi's crypto pot).
+  crypto        Crypto and commodity price levels (need money in Kapp's crypto pot).
   skip          Politics, mentions, company news, 15 minute crypto: insider risk or proven losers.
   other         Everything else: the general rule.
 """
 
 TYPES = {
-    #               YES range   stop new bets this many   longest
-    #               (cents)     hours before it ends      bet (days)
+    #               YES range   stop new picks this many   longest
+    #               (cents)     hours before it ends      pick (days)
     # full year walk forward (Dec 2026): skipping 5-7c weather, elections only in their last
-    # 3 days, no culture and no stocks, at 2.5% a bet: $100 -> $180 on the unseen half
+    # 3 days, no culture and no stocks, at 2.5% a pick: $100 -> $180 on the unseen half
     # (current rules $138) and $369 over the year ($286)
     # second sweep: weather only 2-5c (7-8.5c also cost money over the year), elections
-    # until 2h before the end, at 3% a bet, no tight city cap: $100 -> $211 unseen half
+    # until 2h before the end, at 3% a pick, no tight city cap: $100 -> $211 unseen half
     # (was $197), $569 over the year (was $365)
     # weather: cheap tails 2-4.5c (+0.6%, both halves) and the middle brackets 30-70c, which
     # the crowd prices too high (2F brackets at 34-54c won ~27%): resting NO there made +10%/+20%
@@ -31,23 +31,23 @@ TYPES = {
     # 70-80c (cheap NO on a shaky favorite) made money in all four half-years of two years
     # (+38% last year, +53% the year before); 80-98c lost, so the band stops at 80
     "weather":      {"yes": (2, 80), "skip_yes": (4.6, 30), "cutoff_h": 6, "max_days": 2},
-    # Dec 2026 real trade tape test (120 days, only bets that would really have filled):
+    # Dec 2026 real trade tape test (120 days, only picks that would really have filled):
     # these lost money once fills were real, because informed YES buyers are the ones who fill us
     # single stocks only (edges.py), same day only: full year real fills $100 -> $216 unseen
-    # half (without: $211), $641 over the year ($569). Small sample (about 18 bets a year).
+    # half (without: $211), $641 over the year ($569). Small sample (about 18 picks a year).
     "financial":    {"yes": (6, 20), "cutoff_h": 1, "max_days": 1},
-    "published":    None,     # gas: filled bets -3.4% (both halves negative)
-    "published_wk": None,     # too few bets, filled -1.5%
+    "published":    None,     # gas: filled picks -3.4% (both halves negative)
+    "published_wk": None,     # too few picks, filled -1.5%
     "sports":       None,     # dropped: no edge in backtest or research (sportsbooks price games well)
-    "crypto":       None,     # filled bets -1.0%
+    "crypto":       None,     # filled picks -1.0%
     "other":        None,
     # added from the 120 day all-category backtest (Nov 2026):
     "elections":    {"yes": (6, 20), "cutoff_h": 2, "max_days": 3},    # last 3 days: +11% filled, both halves
     "culture":      None,     # year test: better off
-    "tech":         None,     # filled bets -7.7%
+    "tech":         None,     # filled picks -7.7%
     # non-election politics: short-dated loses (under 7 days: -1.6% to -22.7%), but 7-60 days out
-    # won 96% (+11.4% at 7-21d, +7.6% at 21-60d, 97 bets): only bet it a week or more ahead
-    "politics":     {"yes": (6, 20), "cutoff_h": 168, "max_days": 14},   # filled bets +7.1% (both halves)
+    # won 96% (+11.4% at 7-21d, +7.6% at 21-60d, 97 picks): only pick it a week or more ahead
+    "politics":     {"yes": (6, 20), "cutoff_h": 168, "max_days": 14},   # filled picks +7.1% (both halves)
     "mentions":     None,     # -0.6%, and resolution disputes are common
     "econ_release": None,     # skip
     "skip":         None,     # skip
@@ -94,7 +94,7 @@ COMPANY_SERIES_HINTS = ("POS", "SALES", "DELIVERIES", "EARNINGS", "REVENUE")
 def classify(series, category=""):
     s, c = series.upper(), (category or "").lower()
     if s.endswith("15M") or "15M" in s:
-        return "skip"                                     # every tested 15 min bot lost
+        return "skip"                                     # every tested 15 min engine lost
     if s.startswith(WEATHER_PREFIXES) or "weather" in c:
         return "weather"
     if s.endswith(COMPANY_SERIES_HINTS):
@@ -129,9 +129,9 @@ def classify(series, category=""):
 
 
 # Cheap NO on shaky favorites outside weather (Dec 2026 niche search, 3 periods):
-# YES 70-80c on every non-weather type except culture: +31%/+22%/+66% per $1 (1,789 bets);
-# YES 50-70c except culture and mentions: +47%/+26%/+6% (757 bets). Added to the live bot:
-# +27%/+15%/+16% total gains in the $100 sim. Bets from 1 hour to 14 days before the end.
+# YES 70-80c on every non-weather type except culture: +31%/+22%/+66% per $1 (1,789 picks);
+# YES 50-70c except culture and mentions: +47%/+26%/+6% (757 picks). Added to the live engine:
+# +27%/+15%/+16% total gains in the $100 sim. Picks from 1 hour to 14 days before the end.
 MID_NO_TYPES = ("crypto", "econ_release", "elections", "financial", "mentions", "politics",
                 "published", "published_wk", "tech")
 MID_NO_CUTOFF_H = 1
@@ -139,7 +139,7 @@ MID_NO_MAX_DAYS = 14
 
 
 def mid_no(mtype, yes_mid):
-    """True for a non-weather cheap-NO bet on a shaky favorite (R1: 70-90c, R2: 50-70c).
+    """True for a non-weather cheap-NO pick on a shaky favorite (R1: 70-90c, R2: 50-70c).
     80-90c added Dec 3: +33%/+27%/+63% per $1, +12%/+2%/+6% total gains (bigger drops)."""
     if mtype not in MID_NO_TYPES or yes_mid is None:
         return False

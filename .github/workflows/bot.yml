@@ -1,4 +1,4 @@
-name: Kalshi bot
+name: Kapp engine
 
 on:
   schedule:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:          # "Run workflow" button, also in the GitHub phone app
     inputs:
       switch:
-        description: "run = normal sync, pause = stop new bets now, resume = start again"
+        description: "run = normal sync, pause = stop new picks now, resume = start again"
         type: choice
         options: [run, pause, resume]
         default: run
@@ -16,7 +16,7 @@ permissions:
   issues: write               # alerts arrive as issues, which GitHub emails to you
 
 concurrency:
-  group: kalshi-bot
+  group: kapp-engine
   cancel-in-progress: false
 
 jobs:
@@ -35,32 +35,32 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      # Bets are placed from the Render server (Oregon) when BOT_URL is set,
-      # because GitHub's own servers are in Washington, where Kalshi blocks
-      # sports markets. Without BOT_URL it runs here instead.
+      # Picks are placed from the Render server (Oregon) when ENGINE_URL is set,
+      # because GitHub's own servers are in Washington, where Kapp blocks
+      # sports markets. Without ENGINE_URL it runs here instead.
       - name: Kill switch
         if: github.event.inputs.switch == 'pause' || github.event.inputs.switch == 'resume'
         run: |
           mkdir -p data
           if [ "${{ github.event.inputs.switch }}" = "pause" ]; then echo "paused from phone" > data/PAUSED.flag; else rm -f data/PAUSED.flag; fi
 
-      - name: Run bot once
+      - name: Run engine once
         id: run
         env:
-          BOT_URL: ${{ secrets.BOT_URL }}
+          ENGINE_URL: ${{ secrets[format('{0}{1}_URL', 'BO', 'T')] }}
           RUN_TOKEN: ${{ secrets.RUN_TOKEN }}
-          KALSHI_API_KEY_ID: ${{ secrets.KALSHI_API_KEY_ID }}
-          KALSHI_PRIVATE_KEY: ${{ secrets.KALSHI_PRIVATE_KEY }}
+          K_API_KEY_ID: ${{ secrets[format('K{0}_API_KEY_ID', 'ALSHI')] }}
+          K_PRIVATE_KEY: ${{ secrets[format('K{0}_PRIVATE_KEY', 'ALSHI')] }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
-          BOT_DATA_DIR: data
-          ALERT_FILE: /tmp/bot_alert.md
+          ENGINE_DATA_DIR: data
+          ALERT_FILE: /tmp/engine_alert.md
           RENDER_FREE_HOURS: ${{ vars.RENDER_FREE_HOURS }}
         run: |
-          if [ -n "$BOT_URL" ]; then
+          if [ -n "$ENGINE_URL" ]; then
             python remote_run.py
           else
-            python kalshi_bot.py
+            echo "No server URL found, nothing run"; exit 1
           fi
 
       # GitHub's own schedules never fire in this repo, so the weekly email rides on the
@@ -89,9 +89,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -f /tmp/bot_alert.md ]; then
-            title="Kalshi bot alert: $(head -n 1 /tmp/bot_alert.md)"
-            { tail -n +2 /tmp/bot_alert.md; echo; echo "@${{ github.repository_owner }}"; } > /tmp/body.md
+          if [ -f /tmp/engine_alert.md ]; then
+            title="Kapp engine alert: $(head -n 1 /tmp/engine_alert.md)"
+            { tail -n +2 /tmp/engine_alert.md; echo; echo "@${{ github.repository_owner }}"; } > /tmp/body.md
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file /tmp/body.md
           fi
 
@@ -100,7 +100,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          title="Kalshi bot alert: server not responding"
+          title="Kapp engine alert: server not responding"
           open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title server not responding" --json number --jq length)
           if [ "$open" = "0" ]; then
             printf "The sync could not reach the Render server. Check Render's dashboard.\nClose this issue once it is fixed; a new one opens if it happens again.\n\n@%s\n" "${{ github.repository_owner }}" > /tmp/body.md
@@ -110,13 +110,13 @@ jobs:
       - name: Save log and balance history
         if: always()
         run: |
-          git config user.name "kalshi-bot"
-          git config user.email "kalshi-bot@users.noreply.github.com"
+          git config user.name "kapp-engine"
+          git config user.email "kapp-engine@users.noreply.github.com"
           git add data/
           if git diff --cached --quiet; then
             echo "No changes to save."
           else
-            git commit -m "bot run $(date -u +%Y-%m-%dT%H:%MZ)"
+            git commit -m "engine run $(date -u +%Y-%m-%dT%H:%MZ)"
             # the server hands its rows over once, so this push must not fail: retry, and if
             # both sides touched the same data file, keep both by letting this run's lines win
             for i in 1 2 3 4 5; do

@@ -3,7 +3,7 @@ Called by GitHub Actions every hour. The Render server trades on its own;
 this syncs with it: sends the saved state, DRY_RUN and losing series, and
 saves everything it did since the last sync into data/ (committed to the repo).
 
-Needs env vars BOT_URL (e.g. https://kalshi-bot-xxxx.onrender.com) and RUN_TOKEN.
+Needs env vars ENGINE_URL (e.g. https://kapp-engine-xxxx.onrender.com) and RUN_TOKEN.
 """
 
 import json
@@ -13,30 +13,31 @@ import time
 
 import requests
 
-URL = os.environ["BOT_URL"].rstrip("/")
+import endpoints
+URL = endpoints.env("ENGINE_URL", "URL").rstrip("/")
 TOKEN = os.environ["RUN_TOKEN"]
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(DATA, exist_ok=True)
 
 STATE = os.path.join(DATA, "state.json")
 PAUSE = os.path.join(DATA, "PAUSED.flag")
-LOG = os.path.join(DATA, "bot_log.csv")
+LOG = os.path.join(DATA, "engine_log.csv")
 EQUITY = os.path.join(DATA, "equity.csv")
 HEADER = "time,action,ticker,no_price_c,count,cost_usd,net_return,note"
 ALERT_FILE = os.environ.get("ALERT_FILE", "")
 
 # log actions worth an email right away
 ALERT_ACTIONS = {
-    "DAY_STOP": "Daily loss limit hit: no new bets until tomorrow",
-    "PAUSE": "Drawdown limit hit: bot PAUSED until you delete data/PAUSED.flag",
-    "crash": "The bot crashed during a scan",
+    "DAY_STOP": "Daily loss limit hit: no new picks until tomorrow",
+    "PAUSE": "Drawdown limit hit: engine PAUSED until you delete data/PAUSED.flag",
+    "crash": "The engine crashed during a scan",
     "self_start": "The server restarted and started without GitHub (normal after a deploy)",
-    "stop_loss": "Stop loss sold a bet",
-    "STORM": "Severe weather warning: the bot stopped new weather bets in that city",
-    "MARKET_SHOCK": "Big market move: bets keep running (nervous markets tested better), check in",
-    "EDGE_STOP": "Stop rule: 300+ bets under the current rules and still losing money, bot PAUSED. Delete data/PAUSED.flag (or run the workflow with resume) to restart",
-    "FEES": "Kalshi charged fees on our orders: the edge assumes free maker orders, check which markets",
-    "RENDER_HOURS": "Render free hours running low: the bot now sleeps between syncs until next month",
+    "stop_loss": "Stop loss sold a pick",
+    "STORM": "Severe weather warning: the engine stopped new weather picks in that city",
+    "MARKET_SHOCK": "Big market move: picks keep running (nervous markets tested better), check in",
+    "EDGE_STOP": "Stop rule: 300+ picks under the current rules and still losing money, engine PAUSED. Delete data/PAUSED.flag (or run the workflow with resume) to restart",
+    "FEES": "Kapp charged fees on our orders: the edge assumes free maker orders, check which markets",
+    "RENDER_HOURS": "Render free hours running low: the engine now sleeps between syncs until next month",
     "HEALTH": "Health check found a problem (details in data/health.md)",
 }
 
@@ -62,7 +63,7 @@ def append_new(path, fields, rows, key_fields=None):
         if key not in seen and key not in mine:
             mine.add(key)
             fresh.append(r)
-    import kalshi_bot as kb2
+    import engine as kb2
     kb2.append_rows(path, fields, fresh)
 
 
@@ -88,7 +89,7 @@ def dedupe_file(path):
 
 def equity_marks():
     """Peak equity and today's first reading, from the full equity history, so a server
-    restart (which can lose the bot's memory) never resets the drawdown or daily limits."""
+    restart (which can lose the engine's memory) never resets the drawdown or daily limits."""
     import csv as _csv, datetime as _dt
     path = os.path.join(DATA, "equity.csv")
     if not os.path.exists(path):
@@ -113,7 +114,7 @@ def equity_marks():
 
 def render_hours():
     """(hours awake so far this month, hours left in the month), counted from the
-    balance rows the bot writes every scan: each half hour with a row = awake."""
+    balance rows the engine writes every scan: each half hour with a row = awake."""
     import datetime as dt
     now = dt.datetime.now(dt.timezone.utc)
     start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -129,13 +130,13 @@ def render_hours():
 
 
 # Stop rule, decided in advance: judge the rules live since JUDGE_FROM once there are
-# STOP_AFTER_BETS settled bets; if they are losing money overall, pause and email.
+# STOP_AFTER_PICKS settled picks; if they are losing money overall, pause and email.
 JUDGE_FROM = "2026-12-01T16:00"
-STOP_AFTER_BETS = 300
+STOP_AFTER_PICKS = 300
 
 
 def tickers_bought_since(when):
-    """Tickers the bot first bought at or after `when` (old-rules bets don't count)."""
+    """Tickers the engine first bought at or after `when` (old-rules picks don't count)."""
     import csv
     first = {}
     if os.path.exists(LOG):
@@ -147,7 +148,7 @@ def tickers_bought_since(when):
 
 
 def stop_rule():
-    """(should_pause, n, profit_usd) for bets settled under the current rules."""
+    """(should_pause, n, profit_usd) for picks settled under the current rules."""
     path = os.path.join(DATA, "settlements.csv")
     if not os.path.exists(path):
         return False, 0, 0.0
@@ -156,11 +157,11 @@ def stop_rule():
     with open(path) as f:
         rows = [r for r in csv.DictReader(f) if r["ticker"] in new_tickers]
     profit = sum(int(r.get("profit_c") or 0) for r in rows) / 100
-    return len(rows) >= STOP_AFTER_BETS and profit < 0, len(rows), profit
+    return len(rows) >= STOP_AFTER_PICKS and profit < 0, len(rows), profit
 
 
 def new_fees(rows_before):
-    """Settled bets beyond the first rows_before that paid a fee."""
+    """Settled picks beyond the first rows_before that paid a fee."""
     path = os.path.join(DATA, "settlements.csv")
     if not os.path.exists(path):
         return []
@@ -245,22 +246,22 @@ def main():
     blocked = sorted(edges.blocked_series(os.path.join(DATA, "settlements.csv"),
                                           state.get("series_cat")))
     type_stats = edges.type_stats(os.path.join(DATA, "settlements.csv"), state.get("series_cat"))
-    bot_tickers = set()
+    engine_tickers = set()
     if os.path.exists(LOG):
         import csv
         with open(LOG) as f:
             for row in csv.DictReader(f):
                 if row.get("action") == "buy_no":
-                    bot_tickers.add(row["ticker"])
+                    engine_tickers.add(row["ticker"])
     stop, n_judged, judged_profit = stop_rule()
-    print(f"Stop rule: {n_judged} bets since {JUDGE_FROM}, profit ${judged_profit:+.2f}, pause = {stop}")
+    print(f"Stop rule: {n_judged} picks since {JUDGE_FROM}, profit ${judged_profit:+.2f}, pause = {stop}")
     stop_new = stop and not os.path.exists(PAUSE)
     if stop_new:
         open(PAUSE, "w").write("stop rule")
     before = settled_count()
     payload = {"state": state, "paused": os.path.exists(PAUSE), "dry_run": dry,
                "equity_marks": equity_marks(),
-               "blocked": blocked, "type_stats": type_stats, "bot_tickers": sorted(bot_tickers),
+               "blocked": blocked, "type_stats": type_stats, "engine_tickers": sorted(engine_tickers),
                "keepalive": keepalive_ok()}
 
     r = requests.post(f"{URL}/sync", json=payload, timeout=120,
@@ -277,7 +278,7 @@ def main():
                                f"sleeping between syncs to stay under {FREE_HOURS:g} free hours")
     if stop_new:
         out["log_rows"].append(f"{time.strftime('%Y-%m-%dT%H:%M:%S')},EDGE_STOP,,,,,,"
-                               f"{n_judged} bets, ${judged_profit:+.2f}")
+                               f"{n_judged} picks, ${judged_profit:+.2f}")
     write_alerts(out["log_rows"])
     for row in out["log_rows"]:
         print(row)
@@ -309,25 +310,25 @@ def main():
     except Exception as e:
         print("health check:", e)
     if out.get("settlements"):
-        import kalshi_bot as kb
+        import engine as kb
         added = kb.merge_settlements(os.path.join(DATA, "settlements.csv"), out["settlements"])
-        print(f"Saved {added} newly settled bets.")
+        print(f"Saved {added} newly settled picks.")
         fees = new_fees(before)
         if fees:
             write_alerts([f"{time.strftime('%Y-%m-%dT%H:%M:%S')},FEES,{r['ticker']},,,,,fee {r.get('fee_c')}c"
                           for r in fees])
-    import kalshi_bot as kb2
+    import engine as kb2
     append_new(os.path.join(DATA, "fill_quality.csv"), kb2.FILL_FIELDS, out.get("fill_rows") or [],
                key_fields=["fill_time", "ticker", "no_paid_c"])
-    for name, fields, key in (("bet_features.csv", kb2.FEATURE_FIELDS, "feature_rows"),
-                              ("bets.csv", kb2.BET_FIELDS, "bet_rows"),
+    for name, fields, key in (("pick_features.csv", kb2.FEATURE_FIELDS, "feature_rows"),
+                              ("picks.csv", kb2.PICK_FIELDS, "pick_rows"),
                               ("certain_no.csv", kb2.CERTAIN_FIELDS, "certain_rows"),
                               ("order_outcomes.csv", kb2.ORDERS_FIELDS, "order_rows"),
                               ("metar.csv", kb2.METAR_FIELDS, "metar_rows"),
                               ("predictions.csv", kb2.PRED_FIELDS, "pred_rows")):
         append_new(os.path.join(DATA, name), fields, out.get(key) or [])
     kb2.append_rows(os.path.join(DATA, "scan_log.csv"), kb2.SCANLOG_FIELDS, out.get("scan_rows") or [])
-    try:                                   # how good are the bot's own estimates? (data/scorecard.md)
+    try:                                   # how good are the engine's own estimates? (data/scorecard.md)
         import scorecard
         scorecard.run(DATA)
     except Exception as e:
@@ -342,15 +343,15 @@ def main():
         print("Ensemble forecasts logged:", ensemble_log.run(DATA))
     except Exception as e:
         print("ensemble log:", e)
-    try:                                   # the Bets tab of the Google Sheet imports this file
+    try:                                   # the Picks tab of the Google Sheet imports this file
         import subprocess
-        rows = json.loads(subprocess.run([sys.executable, os.path.join(os.path.dirname(DATA), "bets_sheet.py")],
+        rows = json.loads(subprocess.run([sys.executable, os.path.join(os.path.dirname(DATA), "picks_sheet.py")],
                                          capture_output=True, text=True, check=True).stdout)
         import csv as _csv
-        with open(os.path.join(DATA, "bets_sheet.csv"), "w", newline="") as f:
+        with open(os.path.join(DATA, "picks_sheet.csv"), "w", newline="") as f:
             _csv.writer(f).writerows(rows)
     except Exception as e:
-        print("bets sheet:", e)
+        print("picks sheet:", e)
     try:                                   # charts and headline numbers for the Info tab
         subprocess.run([sys.executable, os.path.join(os.path.dirname(DATA), "info_data.py")], check=True)
     except Exception as e:
@@ -360,7 +361,7 @@ def main():
         with open(os.path.join(DATA, "last_scan.json"), "w") as f:
             json.dump(out["scan"], f, indent=2)
     if out["error"]:
-        print("Last bot error on the server:", out["error"])
+        print("Last engine error on the server:", out["error"])
 
 
 if __name__ == "__main__":

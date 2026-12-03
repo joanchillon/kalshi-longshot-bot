@@ -2,7 +2,7 @@
 
 Rows with a model chance: {'first half': 103, 'second half': 466, 'year before': 0} of {'first half': 824, 'second half': 829, 'year before': 296}
 
-## longshots YES 2-30: NO profit by market YES minus model YES
+## lowprobs YES 2-30: NO profit by market YES minus model YES
 
 | gap | first half | second half | year before |
 |---|---|---|---|

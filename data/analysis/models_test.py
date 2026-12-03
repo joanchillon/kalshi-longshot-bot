@@ -1,6 +1,6 @@
-"""Do weather model forecasts tell us which middle brackets to bet against?
+"""Do weather model forecasts tell us which middle brackets to pick against?
 
-For every weather middle bet in the backtests (last year and the year before), fetch the model
+For every weather middle pick in the backtests (last year and the year before), fetch the model
 forecast of that day's high that existed one and two days earlier (Open-Meteo previous runs
 archive, free) and compare it with the bracket:
   * profit by distance between the bracket and the forecast high
@@ -13,12 +13,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 import edges
 
 D = "data/"
-LY = ["backtest_bets_trades_rules.csv", "backtest_bets_trades_spread3_rules.csv", "backtest_bets_trades_spread4_rules.csv",
-      "backtest_bets_trades_spread5_rules.csv"]
-PY = ["backtest_bets_oos365_trades.csv", "backtest_bets_oos365_trades_spread3_rules.csv",
-      "backtest_bets_oos365_trades_spread4_rules.csv", "backtest_bets_oos365_trades_spread5_rules.csv",
-      "backtest_bets_oos365_trades_spread8_rules.csv"]
-ALLF = sorted(f for f in os.listdir(D) if f.startswith("backtest_bets") and f.endswith(".csv"))
+LY = ["backtest_picks_trades_rules.csv", "backtest_picks_trades_spread3_rules.csv", "backtest_picks_trades_spread4_rules.csv",
+      "backtest_picks_trades_spread5_rules.csv"]
+PY = ["backtest_picks_oos365_trades.csv", "backtest_picks_oos365_trades_spread3_rules.csv",
+      "backtest_picks_oos365_trades_spread4_rules.csv", "backtest_picks_oos365_trades_spread5_rules.csv",
+      "backtest_picks_oos365_trades_spread8_rules.csv"]
+ALLF = sorted(f for f in os.listdir(D) if f.startswith("backtest_picks") and f.endswith(".csv"))
 
 
 def strikes():
@@ -34,7 +34,7 @@ EV = strikes()
 
 
 def band(y):
-    return "tails 2-5c (we bet 2-4.6)" if y < 5 else "5-30c (we skip)" if y < 30 else "middles 30-80c (we bet)" if y <= 80 else "80-98c (we skip)"
+    return "tails 2-5c (we pick 2-4.6)" if y < 5 else "5-30c (we skip)" if y < 30 else "middles 30-80c (we pick)" if y <= 80 else "80-98c (we skip)"
 URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
 
 
@@ -138,8 +138,8 @@ def feats(x):
     spread = max(f.values()) - min(f.values())
     return inside, min(dists), spread
 cov = {k: sum(feats(x) is not None for x in v) for k, v in W.items()}
-out = ["# Weather middle bets vs three models (GFS, ECMWF, ICON; forecast made 1 day before)", "",
-       f"Bets with all three models: {cov}. Win rate and profit per $1 of NO, cautious fills.", ""]
+out = ["# Weather middle picks vs three models (GFS, ECMWF, ICON; forecast made 1 day before)", "",
+       f"Picks with all three models: {cov}. Win rate and profit per $1 of NO, cautious fills.", ""]
 groups = [
     ("models whose forecast is in or next to the bracket", lambda f: f"{f[0]} of 3"),
     ("closest model to the bracket", lambda f: "under 1.5F" if f[1] < 1.5 else "1.5-3F" if f[1] < 3 else "3-5F" if f[1] < 5 else "5F+"),

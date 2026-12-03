@@ -1,9 +1,9 @@
 """
-End to end self check against live Kalshi data, without placing anything.
+End to end self check against live Kapp data, without placing anything.
 
-Runs the bot's real scan (find_candidates) with a read-only public client, then checks
+Runs the engine's real scan (find_candidates) with a read-only public client, then checks
 every candidate against the rules it is supposed to obey, and lists how every
-longshot priced market got classified so a wrong category stands out.
+lowprob priced market got classified so a wrong category stands out.
 Writes data/selfcheck.md. Run from GitHub: Actions > World analysis > script selfcheck.py
 """
 
@@ -14,15 +14,16 @@ import sys
 import requests
 
 import edges
-import kalshi_bot as kb
+import engine as kb
 import rules
 
 
-if os.environ.get("KALSHI_BASE"):
-    kb.BASE = os.environ["KALSHI_BASE"]      # e.g. https://external-api.kalshi.com
+import endpoints
+if endpoints.env("K_BASE", "BASE"):
+    kb.BASE = endpoints.env("K_BASE", "BASE")      # e.g. endpoints.EXTERNAL
 
 
-class PublicKalshi:
+class PublicKapp:
     """Read only: public market data needs no key."""
 
     def __init__(self):
@@ -51,7 +52,7 @@ class PublicKalshi:
 
 
 def problems_for(c, st):
-    """Every rule the live bot must obey for a candidate it would bet."""
+    """Every rule the live engine must obey for a candidate it would pick."""
     out = []
     series = c["series"]
     cat = (st.get("series_cat", {}).get(series) or {}).get("c", "")
@@ -86,14 +87,14 @@ def problems_for(c, st):
 
 
 def main():
-    k = PublicKalshi()
+    k = PublicKapp()
     st = {}
     kb.DRY_RUN = True
     cands = kb.find_candidates(k, st, set())
     lines = ["# Self check", "", f"Run {kb.now().isoformat(timespec='minutes')}", "",
              f"Scan filters: `{getattr(kb.find_candidates, 'last_stats', {})}`", ""]
     bad = 0
-    lines += ["", f"## {len(cands)} candidates the bot would bet now", "",
+    lines += ["", f"## {len(cands)} candidates the engine would pick now", "",
               "| ticker | type | reason | YES | NO price | net | problems |", "|---|---|---|---|---|---|---|"]
     for c in cands:
         cat = (st.get("series_cat", {}).get(c["series"]) or {}).get("c", "")
@@ -104,7 +105,7 @@ def main():
                      f"{'; '.join(probs) or 'ok'} |")
     lines += ["", f"**Candidates breaking a rule: {bad}**", ""]
 
-    # how every longshot priced market in the window is classified
+    # how every lowprob priced market in the window is classified
     by_type = collections.defaultdict(collections.Counter)
     cats = st.get("series_cat", {})
     t0 = kb.now()
@@ -118,7 +119,7 @@ def main():
         s = kb.series_of(m["ticker"])
         cat = (cats.get(s) or {}).get("c", "")
         by_type[rules.classify(s, cat)][f"{s} ({cat or 'no category cached'})"] += 1
-    lines += ["## How longshot priced markets are classified", ""]
+    lines += ["## How lowprob priced markets are classified", ""]
     for t, cnt in sorted(by_type.items(), key=lambda kv: -sum(kv[1].values())):
         on = "ON" if rules.TYPES.get(t) else "off"
         lines.append(f"**{t}** ({on}): {sum(cnt.values())} markets. Top series: "

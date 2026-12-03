@@ -21,7 +21,7 @@ Profit per $1, cautious fills. NO = our usual resting NO order; YES = resting or
 | YES overpriced 10-30 pts | NO | few (14) | few (10) | few (2) |
 | YES overpriced 30+ pts | NO | -23% (559) | -29% (444) | -39% (293) |
 
-## middles 30-80c (we bet)
+## middles 30-80c (we pick)
 
 | Market vs model | side | first half | second half | year before |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@ Profit per $1, cautious fills. NO = our usual resting NO order; YES = resting or
 | YES overpriced 10-30 pts | NO | +9% (2033) | +14% (1489) | +5% (1336) |
 | YES overpriced 30+ pts | NO | +23% (937) | +38% (1433) | +20% (949) |
 
-## tails 2-5c (we bet 2-4.6)
+## tails 2-5c (we pick 2-4.6)
 
 | Market vs model | side | first half | second half | year before |
 |---|---|---|---|---|

@@ -1,5 +1,5 @@
 """Builds our own archive of NWS forecasts for every weather city, so later we can test
-betting against the forecast the market was actually trading on.
+trading against the forecast the market was actually trading on.
 
 Runs inside the GitHub sync (remote_run.py), never on the trading server. Every 6 hours it
 saves the next 3 days (6 day/night periods) of temperature and rain chance per city to

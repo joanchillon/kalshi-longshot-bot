@@ -1,10 +1,10 @@
-# Weather middle bets vs Polymarket's price for the same bracket
+# Weather middle picks vs Polymarket's price for the same bracket
 
 Lookup results: {'no event': 4891, 'no bracket': 1752, 'ok': 1182, 'no price history': 8}
 
 Matched: {'first half': 379, 'second half': 803, 'year before': 0} of {'first half': 2711, 'second half': 2716, 'year before': 2406}
 
-| Kalshi YES minus Polymarket YES | first half | second half | year before |
+| Kapp YES minus Polymarket YES | first half | second half | year before |
 |---|---|---|---|
 | Polymarket 10+ pts lower (agrees YES too high) | win 65%, +15% (122) | win 61%, +13% (303) | few (0) |
 | Polymarket 3-10 pts lower | win 74%, +20% (106) | win 77%, +33% (165) | few (0) |
