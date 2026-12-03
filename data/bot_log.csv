@@ -672,3 +672,7 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-03T18:10:35+00:00,buy_no,KXRAIN-26DEC04-WPB,63,10,6.30,58.7%,"filled 0.00 | Will it rain in West Palm Beach on Dec 4, 2026?"
 2026-12-03T18:14:05+00:00,buy_no,KXHIGHDEN-26DEC04-T51,48,2,0.96,108.3%,"filled 0.00 | Will the maximum temperature be >51° on Dec 4, 202"
 2026-12-03T18:21:26+00:00,buy_no,KXHIGHTNOLA-26DEC04-T83,50,12,6.00,100.0%,"filled 0.00 | Will the maximum temperature be >83° on Dec 4, 202"
+2026-12-03T18:40:10+00:00,cancel,KXRAIN-26DEC04-WPB,,,,,live guard: YES rising
+2026-12-03T18:42:52+00:00,buy_no,KXRAIN-26DEC04-TPA,40,15,6.00,150.0%,"filled 0.00 | Will it rain in Tampa on Dec 4, 2026?"
+2026-12-03T18:46:17+00:00,buy_no,KXHIGHDEN-26DEC04-T51,48,12,5.76,108.3%,"filled 0.00 | Will the maximum temperature be >51° on Dec 4, 202"
+2026-12-03T18:56:43+00:00,buy_no,KXHIGHTNOLA-26DEC04-T83,49,12,5.88,104.1%,"filled 0.00 | Will the maximum temperature be >83° on Dec 4, 202"
