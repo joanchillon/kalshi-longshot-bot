@@ -1,31 +1,31 @@
 {
-  "time": "2026-12-03T08:27:44+00:00",
+  "time": "2026-12-03T08:59:27+00:00",
   "filters": {
-    "scanned": 45409,
+    "scanned": 45490,
     "parlay": 0,
-    "no_quotes": 13268,
-    "wide_spread": 22772,
-    "not_longshot": 1682,
-    "low_volume": 1816,
+    "no_quotes": 14216,
+    "wide_spread": 22606,
+    "not_longshot": 1509,
+    "low_volume": 1394,
     "low_return": 0,
     "already_happened": 4947,
-    "passed": 6,
-    "type_sports_skipped": 409,
+    "passed": 5,
+    "type_sports_skipped": 318,
     "type_weather_too_far_ahead": 2,
     "type_tech_skipped": 7,
-    "maker_fee_series": 368,
-    "type_econ_release_skipped": 13,
-    "recent_move": 23,
+    "maker_fee_series": 344,
+    "type_econ_release_skipped": 12,
+    "recent_move": 37,
     "type_culture_skipped": 20,
     "type_politics_price": 17,
     "type_financial_price": 11,
-    "type_politics_too_close_to_end": 8,
-    "type_published_wk_skipped": 13,
-    "type_crypto_skipped": 5,
-    "weather_heavy_trading": 12,
+    "type_politics_too_close_to_end": 9,
+    "type_published_wk_skipped": 12,
+    "type_crypto_skipped": 4,
+    "weather_heavy_trading": 11,
     "weather_reading_in_play": 1,
-    "type_weather_price_gap": 2,
     "weather_hot_tail": 6,
+    "type_weather_price_gap": 1,
     "weather_same_day_cutoff": 1
   },
   "top_candidates": [
@@ -33,53 +33,46 @@
       "ticker": "KXRAIN-26DEC03-WPB",
       "price": 34,
       "net": 1.9411764705882353,
-      "days": 0.8558763407754629,
+      "days": 0.8339126345023149,
       "title": "Will it rain in West Palm Beach on Dec 3, 2026?"
     },
     {
-      "ticker": "KXHIGHNY-26DEC03-B54.5",
-      "price": 53,
-      "net": 0.8867924528301887,
-      "days": 0.8975430074421296,
-      "title": "Will the maximum temperature be 54-55\u00b0 on Dec 3, 2026?"
-    },
-    {
       "ticker": "KXHIGHNY-26DEC03-B56.5",
-      "price": 46,
-      "net": 1.173913043478261,
-      "days": 0.8975430074421296,
+      "price": 44,
+      "net": 1.2727272727272727,
+      "days": 0.8755793011689815,
       "title": "Will the maximum temperature be 56-57\u00b0 on Dec 3, 2026?"
     },
     {
       "ticker": "KXGOVTSHUTDOWN-26DEC12",
       "price": 83,
       "net": 0.20481927710843373,
-      "days": 9.27254300744213,
+      "days": 9.250579301168981,
       "title": "Will the US government be shut down on Dec 12, 2026?"
     },
     {
       "ticker": "KXHIGHTPHX-26DEC03-B69.5",
       "price": 95,
       "net": 0.05263157894736842,
-      "days": 0.9392096741087963,
+      "days": 0.9172459678356483,
       "title": "Will the maximum temperature be 69-70\u00b0 on Dec 3, 2026?"
     },
     {
       "ticker": "KXHIGHLAX-26DEC03-T65",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 1.0225430074421296,
+      "days": 1.0005793011689816,
       "title": "Will the maximum temperature be <65\u00b0 on Dec 3, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-17T08:27:00Z",
-    "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.9500",
-    "no_bid_dollars": "0.0800",
-    "previous_price_dollars": "0.0000",
-    "previous_yes_ask_dollars": "0.0000",
-    "previous_yes_bid_dollars": "0.0000",
+    "close_time": "2026-12-17T08:59:00Z",
+    "last_price_dollars": "0.8800",
+    "no_ask_dollars": "0.1600",
+    "no_bid_dollars": "0.1100",
+    "previous_price_dollars": "0.8800",
+    "previous_yes_ask_dollars": "0.8800",
+    "previous_yes_bid_dollars": "0.8300",
     "price_level_structure": "linear_cent",
     "price_ranges": [
       {
@@ -88,12 +81,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC030327ADRIROSE-TIE",
+    "ticker": "KXCBDNORWAY-26DEC17-HOLD",
     "volume_24h_fp": "0.00",
-    "volume_fp": "0.00",
-    "yes_ask_dollars": "0.9200",
-    "yes_ask_size_fp": "2.00",
-    "yes_bid_dollars": "0.0500",
-    "yes_bid_size_fp": "10.00"
+    "volume_fp": "149.32",
+    "yes_ask_dollars": "0.8900",
+    "yes_ask_size_fp": "5.00",
+    "yes_bid_dollars": "0.8400",
+    "yes_bid_size_fp": "15.00"
   }
 }
