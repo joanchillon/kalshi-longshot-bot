@@ -1,89 +1,37 @@
-# Real-world data vs our results
-Run 2026-12-01 09:13 UTC, 16354 bets.
+# Weather middle bets vs three models (GFS, ECMWF, ICON; forecast made 1 day before)
 
+Bets with all three models: {'first half': 3092, 'second half': 3174, 'year before': 2406}. Win rate and profit per $1 of NO, cautious fills.
 
-### Fear gauge level when we bet (vs its past year)
+## By models whose forecast is in or next to the bracket
 
-| group | bets | profit | z | 1st half | 2nd half |
-|---|---|---|---|---|---|
-| ALL markets-driven: calm (bottom third) | 2208 | +1.3% | +1.7 | +3.2% | +0.9% |
-| ALL markets-driven: nervous (top third) | 2288 | +3.2% | +4.6 | +2.2% | +3.6% |
-| ALL markets-driven: normal | 2221 | +1.6% | +2.2 | +0.7% | +1.9% |
-| Commodities: calm (bottom third) | 122 | +4.5% | +1.6 |  | +4.2% |
-| Commodities: nervous (top third) | 469 | +2.8% | +1.7 | +2.7% | +3.0% |
-| Commodities: normal | 569 | +2.5% | +1.8 | +12.4% | +2.0% |
-| Crypto: calm (bottom third) | 365 | +2.6% | +1.6 | -0.3% | +2.8% |
-| Crypto: nervous (top third) | 121 | +4.2% | +1.5 |  | +4.5% |
-| Crypto: normal | 201 | +1.1% | +0.4 |  | +0.7% |
-| FX & rates: calm (bottom third) | 172 | +1.1% | +0.3 |  | +0.7% |
-| FX & rates: nervous (top third) | 103 | +0.1% | +0.0 | -1.1% | +0.9% |
-| FX & rates: normal | 135 | +1.3% | +0.3 | +0.3% | +1.6% |
-| Official numbers: calm (bottom third) | 305 | +1.6% | +0.9 |  | +1.0% |
-| Official numbers: nervous (top third) | 448 | +3.8% | +2.6 | +6.2% | +3.7% |
-| Official numbers: normal | 219 | +1.4% | +0.6 | +1.0% | +1.6% |
-| Other: calm (bottom third) | 920 | +1.7% | +1.4 | +3.1% | +1.0% |
-| Other: nervous (top third) | 819 | +3.5% | +3.1 | +2.1% | +4.4% |
-| Other: normal | 781 | +2.6% | +2.2 | +1.5% | +3.4% |
-| Stocks: calm (bottom third) | 270 | +0.4% | +0.2 | +1.6% | +0.3% |
-| Stocks: nervous (top third) | 281 | +3.3% | +1.8 | +2.2% | +3.7% |
-| Stocks: normal | 268 | +0.2% | +0.2 | -1.5% | +1.4% |
+| | first half | second half | year before |
+|---|---|---|---|
+| 0 of 3 | win 64%, +9% (1244) | win 66%, +15% (1181) | win 63%, +6% (934) |
+| 1 of 3 | win 68%, +12% (996) | win 71%, +26% (971) | win 66%, +9% (826) |
+| 2 of 3 | win 68%, +13% (648) | win 71%, +26% (745) | win 67%, +11% (474) |
+| 3 of 3 | win 75%, +25% (204) | win 76%, +35% (277) | win 74%, +20% (172) |
 
-### Fear gauge spiking when we bet
+## By closest model to the bracket
 
-| group | bets | profit | z | 1st half | 2nd half |
-|---|---|---|---|---|---|
-| ALL markets-driven: not spiking | 5713 | +1.9% | +4.1 | +1.7% | +1.9% |
-| ALL markets-driven: spiking (+15% in 5 days) | 1004 | +3.1% | +2.9 | +3.7% | +3.0% |
-| Commodities: not spiking | 1065 | +3.1% | +3.0 | +3.5% | +2.9% |
-| Commodities: spiking (+15% in 5 days) | 95 | -0.0% | -0.0 |  | -1.7% |
-| Company data: not spiking | 42 | +0.6% | +0.1 |  | -2.5% |
-| Crypto & markets: not spiking | 52 | -30.2% | -4.2 | -23.8% | -34.9% |
-| Crypto: not spiking | 625 | +2.7% | +2.1 | +1.4% | +2.8% |
-| Crypto: spiking (+15% in 5 days) | 62 | -0.1% | -0.1 |  | -0.1% |
-| FX & rates: not spiking | 363 | +1.5% | +0.7 | +0.4% | +1.7% |
-| FX & rates: spiking (+15% in 5 days) | 47 | -3.3% | -0.6 |  | -3.9% |
-| Official numbers: not spiking | 706 | +2.7% | +2.2 | +6.5% | +2.1% |
-| Official numbers: spiking (+15% in 5 days) | 266 | +2.4% | +1.2 |  | +3.1% |
-| Other: not spiking | 2152 | +2.4% | +3.3 | +2.1% | +2.6% |
-| Other: spiking (+15% in 5 days) | 368 | +3.6% | +2.1 | +3.7% | +3.6% |
-| Stocks: not spiking | 687 | -0.1% | -0.0 | -0.5% | +0.0% |
-| Stocks: spiking (+15% in 5 days) | 132 | +8.9% | +4.7 | +7.6% | +9.2% |
+| | first half | second half | year before |
+|---|---|---|---|
+| 1.5-3F | win 68%, +10% (702) | win 67%, +15% (646) | win 66%, +9% (539) |
+| 3-5F | win 69%, +13% (195) | win 69%, +15% (168) | win 68%, +9% (170) |
+| 5F+ | win 55%, +1% (347) | win 63%, +14% (367) | win 50%, -5% (225) |
+| under 1.5F | win 69%, +14% (1848) | win 72%, +27% (1993) | win 67%, +11% (1472) |
 
-### Weather: rain on the day
+## By how much the models disagree
 
-| group | bets | profit | z | 1st half | 2nd half |
-|---|---|---|---|---|---|
-| dry day | 4133 | +2.0% | +5.1 | +2.3% | +1.7% |
-| light rain | 2459 | +0.3% | +0.5 | -0.2% | +0.6% |
-| rainy day (0.25in+) | 1160 | -0.8% | -1.0 | +1.2% | -2.2% |
+| | first half | second half | year before |
+|---|---|---|---|
+| 2-4F apart | win 66%, +10% (1139) | win 71%, +25% (1332) | win 64%, +8% (888) |
+| 4F+ apart | win 68%, +12% (1171) | win 66%, +15% (995) | win 67%, +12% (891) |
+| agree (<2F apart) | win 68%, +14% (782) | win 72%, +27% (847) | win 64%, +6% (627) |
 
-### Weather: wind on the day
+## All three models 3F+ away from the bracket and agreeing within 4F
 
-| group | bets | profit | z | 1st half | 2nd half |
-|---|---|---|---|---|---|
-| breezy (15-25) | 636 | +2.0% | +1.9 | +1.1% | +3.5% |
-| calm (<15 mph) | 7109 | +1.0% | +2.9 | +1.5% | +0.6% |
+| | first half | second half | year before |
+|---|---|---|---|
+| that subset | win 59%, +5% (316) | win 66%, +15% (332) | win 61%, +6% (251) |
+| all middles with models | win 67%, +12% (3092) | win 70%, +23% (3174) | win 65%, +9% (2406) |
 
-### Weather: clouds on the day
-
-| group | bets | profit | z | 1st half | 2nd half |
-|---|---|---|---|---|---|
-| clear (<30% cloud) | 2269 | +2.0% | +3.8 | +1.8% | +2.1% |
-| overcast (70%+) | 2450 | -0.6% | -1.0 | +0.5% | -1.9% |
-| partly (30-70%) | 3033 | +1.7% | +3.5 | +2.3% | +1.2% |
-
-### Weather: temperature swing from the day before (fronts)
-
-| group | bets | profit | z | 1st half | 2nd half |
-|---|---|---|---|---|---|
-| big swing (10F+, front) | 954 | -0.6% | -0.6 | -0.8% | +0.1% |
-| changing (4-10F) | 2236 | +1.9% | +3.6 | +1.9% | +2.0% |
-| steady (<4F vs day before) | 4562 | +0.9% | +2.3 | +2.1% | +0.3% |
-
-### Gas: wholesale gasoline futures over the prior 2 weeks
-
-| group | bets | profit | z | 1st half | 2nd half |
-|---|---|---|---|---|---|
-| wholesale down 3%+ | 424 | +1.9% | +1.2 |  | +1.7% |
-| wholesale flat | 263 | +5.4% | +3.1 | +10.2% | +4.8% |
-| wholesale up 3%+ in 2 weeks | 147 | +2.4% | +0.9 | -8.9% | +4.6% |
