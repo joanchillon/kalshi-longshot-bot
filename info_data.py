@@ -12,6 +12,9 @@ import datetime as dt
 import json
 import os
 from collections import OrderedDict, defaultdict
+from zoneinfo import ZoneInfo
+
+PT = ZoneInfo("America/Los_Angeles")   # reporting days in Pacific time (follows daylight saving)
 
 import rules
 
@@ -52,7 +55,7 @@ def main():
                 if len(parts) < 2:
                     continue
                 try:
-                    t = dt.datetime.fromisoformat(parts[0]) - dt.timedelta(hours=8)
+                    t = dt.datetime.fromisoformat(parts[0]).astimezone(PT)
                     balance[t.date().isoformat()] = float(parts[1])
                 except ValueError:
                     continue
@@ -61,7 +64,7 @@ def main():
     by_type = defaultdict(lambda: [0, 0, 0, 0.0, 0.0])  # picks, wins, losses, profit, staked
     for r in settled:
         try:
-            t = dt.datetime.fromisoformat(r["settled_time"].replace("Z", "+00:00")) - dt.timedelta(hours=8)
+            t = dt.datetime.fromisoformat(r["settled_time"].replace("Z", "+00:00")).astimezone(PT)
         except ValueError:
             continue
         d = t.date().isoformat()

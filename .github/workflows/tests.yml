@@ -1,0 +1,31 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths: ["*.py", "tests/**", "requirements.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Run every test file
+        env:
+          ENGINE_DATA_DIR: /tmp/testdata
+        run: |
+          mkdir -p /tmp/testdata
+          fail=0
+          for t in tests/test_*.py; do
+            if python "$t" > /tmp/out.txt 2>&1; then echo "ok   $t"; else echo "FAIL $t"; cat /tmp/out.txt; fail=1; fi
+          done
+          exit $fail

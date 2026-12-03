@@ -67,6 +67,28 @@ def append_new(path, fields, rows, key_fields=None):
     kb2.append_rows(path, fields, fresh)
 
 
+ACK = os.path.join(DATA, "sync_ack.txt")
+
+
+def read_ack():
+    try:
+        return open(ACK).read().strip()
+    except OSError:
+        return ""
+
+
+def new_lines(path, rows):
+    """Rows not already in the file (exact line match)."""
+    if not rows or not os.path.exists(path):
+        return rows
+    have = set(open(path).read().splitlines())
+    out, mine = [], set()
+    for r in rows:
+        if r not in have and r not in mine:
+            mine.add(r); out.append(r)
+    return out
+
+
 def dedupe_file(path):
     import csv as _csv
     if not os.path.exists(path):
@@ -94,7 +116,9 @@ def equity_marks():
     path = os.path.join(DATA, "equity.csv")
     if not os.path.exists(path):
         return {}
-    day = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(hours=5)).date().isoformat()
+    from zoneinfo import ZoneInfo as _Z
+    _et = _Z("America/New_York")
+    day = _dt.datetime.now(_dt.timezone.utc).astimezone(_et).date().isoformat()
     peak, first = 0, None
     with open(path) as f:
         for row in _csv.reader(f):
@@ -104,7 +128,7 @@ def equity_marks():
             except (ValueError, IndexError):
                 continue
             peak = max(peak, c)
-            if first is None and (t - _dt.timedelta(hours=5)).date().isoformat() == day:
+            if first is None and t.astimezone(_et).date().isoformat() == day:
                 first = c
     out = {"peak_equity_c": peak, "day": day}
     if first is not None:
@@ -262,7 +286,7 @@ def main():
     payload = {"state": state, "paused": os.path.exists(PAUSE), "dry_run": dry,
                "equity_marks": equity_marks(),
                "blocked": blocked, "type_stats": type_stats, "engine_tickers": sorted(engine_tickers),
-               "keepalive": keepalive_ok()}
+               "keepalive": keepalive_ok(), "ack": read_ack()}
 
     r = requests.post(f"{URL}/sync", json=payload, timeout=120,
                       headers={"Authorization": f"Bearer {TOKEN}"})
@@ -283,6 +307,8 @@ def main():
     for row in out["log_rows"]:
         print(row)
 
+    out["log_rows"] = new_lines(LOG, out["log_rows"])          # a resent batch adds nothing twice
+    out["equity_rows"] = new_lines(EQUITY, out["equity_rows"])
     if out["log_rows"]:
         new = not os.path.exists(LOG)
         with open(LOG, "a") as f:
@@ -292,6 +318,9 @@ def main():
     if out["equity_rows"]:
         with open(EQUITY, "a") as f:
             f.write("\n".join(out["equity_rows"]) + "\n")
+    if out.get("batch_id"):
+        with open(ACK, "w") as f:                          # committed with the data: the server
+            f.write(out["batch_id"])                       # frees the batch once it reads this back
     with open(STATE, "w") as f:
         json.dump(out["state"], f)
     if out["paused"]:
@@ -327,7 +356,7 @@ def main():
                               ("metar.csv", kb2.METAR_FIELDS, "metar_rows"),
                               ("predictions.csv", kb2.PRED_FIELDS, "pred_rows")):
         append_new(os.path.join(DATA, name), fields, out.get(key) or [])
-    kb2.append_rows(os.path.join(DATA, "scan_log.csv"), kb2.SCANLOG_FIELDS, out.get("scan_rows") or [])
+    (append_new if out.get("resent") else kb2.append_rows)(os.path.join(DATA, "scan_log.csv"), kb2.SCANLOG_FIELDS, out.get("scan_rows") or [])
     try:                                   # how good are the engine's own estimates? (data/scorecard.md)
         import scorecard
         scorecard.run(DATA)
@@ -356,7 +385,7 @@ def main():
         subprocess.run([sys.executable, os.path.join(os.path.dirname(DATA), "info_data.py")], check=True)
     except Exception as e:
         print("info data:", e)
-    kb2.append_rows(os.path.join(DATA, "clv.csv"), kb2.CLV_FIELDS, out.get("clv_rows") or [])
+    (append_new if out.get("resent") else kb2.append_rows)(os.path.join(DATA, "clv.csv"), kb2.CLV_FIELDS, out.get("clv_rows") or [])
     if out["scan"]:
         with open(os.path.join(DATA, "last_scan.json"), "w") as f:
             json.dump(out["scan"], f, indent=2)

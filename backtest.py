@@ -767,6 +767,9 @@ def live_rule(b):
 
 def combine(paths, title=None):
     picks, stats = [], {}
+    want = int(os.environ.get("BT_PARTS") or 0)
+    if want and len(paths) < want:                   # a slice crashed: don't publish a partial test as whole
+        sys.exit(f"only {len(paths)} of {want} backtest parts arrived; results not saved")
     for p in paths:
         with open(p) as f:
             picks += list(csv.DictReader(f))
@@ -812,6 +815,8 @@ def combine(paths, title=None):
           "Assumes every resting NO order filled at our price (optimistic) and also shows "
           "paying the ask (pessimistic). Weather and sports show the plain rule; the live engine "
           "adds forecast and sharp odds checks on top.\n",
+          f"Coverage: {len(paths)} part(s); markets not replayed because a slice ran out of time: "
+          f"{stats.get('out_of_time', 0)}, replay errors: {stats.get('replay_error', 0)}.\n",
           summarize(live, "What today's rules would have pick"),
           "\n".join(month_lines),
           summarize([b for b in crypto if b["model"] == "veto"], "Crypto picks the model blocked"),

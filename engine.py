@@ -1,20 +1,20 @@
 """
-Kapp lowprob fade engine
-========================
-Strategy: buy NO on markets where YES is a cheap lowprob (about 4c to 15c),
-using resting limit orders (maker side), small sizes, many unrelated markets.
+Kapp NO engine
+==============
+Buys NO with resting maker orders and holds to settlement. What it trades and at what
+prices lives in rules.py (weather tails 2 to 4.5c, weather middles 30 to 80c, the cheap NO
+band 50 to 90c on non-weather types); sizing and forecast checks in edges.py.
 
-Runs on YOUR computer with YOUR Kapp API key. Hold to settlement.
-
-Setup: see README.md. Your key ID and settings go in config.json
-(copied from config.example.json), which is never committed to git.
+Runs on the Render server (server.py) and is synced by GitHub Actions (remote_run.py).
+The key comes from the server's settings; config.json (copied from config.example.json,
+never committed) only matters when running it by hand.
 
 Safety built in:
-  * Picks 1% to 2% of equity per market (many small picks beat few big ones).
-  * Max one position per event, max two per series (no stacking one game).
-  * Keeps a cash reserve.
-  * Pauses itself if equity falls 30% from its peak (delete PAUSED.flag to resume).
-  * Cancels unfilled orders after a few hours and reprices next run.
+  * 3% of equity per pick (9% on weather middles the forecast says are overpriced).
+  * One position per event, at most 4 per series and 5 per weather city.
+  * Pauses itself if equity falls 30% from its peak (delete PAUSED.flag to resume);
+    stops new picks for the day after a 15% daily loss.
+  * Unfilled orders expire after 30 minutes and are repriced on the next scan.
 """
 
 import argparse
@@ -28,6 +28,9 @@ import os
 import sys
 import time
 import endpoints
+from zoneinfo import ZoneInfo
+
+ET = ZoneInfo("America/New_York")   # Kapp's day (follows daylight saving)
 import uuid
 
 import requests
@@ -252,7 +255,7 @@ def event_already_happened(ticker):
         day = dt.date(2000 + int(yy), MONTHS[mon], int(dd))
     except ValueError:
         return False
-    today_et = (now() - dt.timedelta(hours=5)).date()
+    today_et = now().astimezone(ET).date()
     return day < today_et
 
 
@@ -642,7 +645,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
     edges.weather_check.storms = {}
     edges.weather_check.kget = lambda path, params: k.req("GET", path, params=params)
     t0 = now()
-    today_et = (t0 - dt.timedelta(hours=5)).date()
+    today_et = t0.astimezone(ET).date()
     params = {
         "status": "open", "limit": 1000, "mve_filter": "exclude",
         "min_close_ts": int((t0 + dt.timedelta(hours=MIN_HOURS_TO_CLOSE)).timestamp()),
@@ -1123,7 +1126,7 @@ def run_once(k):
         return
 
     # daily loss limit, measured from the first reading of the day (US Eastern)
-    day = (now() - dt.timedelta(hours=5)).date().isoformat()
+    day = now().astimezone(ET).date().isoformat()
     if st.get("day") != day:
         st["day"], st["day_start_equity_c"], st["day_stopped"] = day, equity, False
     day_stop = equity <= st["day_start_equity_c"] * (1 - DAILY_LOSS_LIMIT)

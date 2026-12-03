@@ -108,6 +108,7 @@ jobs:
           BT_TRADES: ${{ github.event.inputs.trades || '0' }}
           BT_TO: ${{ github.event.inputs.to || '0' }}
           BT_MAX_SPREAD: ${{ github.event.inputs.spread }}
+          BT_PARTS: "8"
         run: mkdir -p /tmp/btdata && python backtest.py combine /tmp/parts
       - name: Save results
         run: |
