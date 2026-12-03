@@ -100,17 +100,23 @@ def event(ser, d):
     return evc[slug]
 def ts(s):
     return int(dt.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp())
+DBG = collections.Counter()
 def one(x):
     lo, hi = int(round(x["_lo"])), int(round(x["_hi"]))
     e = event(x["series"], day_of(x))
-    if not e: return None
+    if not e: DBG["no event"] += 1; return None
     mk = [k for k in e["markets"] if (k.get("groupItemTitle") or "").replace(" ", "") == f"{lo}-{hi}\u00b0F"]
-    if not mk: return None
+    if not mk: DBG["no bracket"] += 1; return None
     tok = json.loads(mk[0]["clobTokenIds"])[0]
     t = ts(x["entry"])
     h = g(C + "/prices-history", market=tok, startTs=t - 6 * 3600, endTs=t + 600, fidelity=10)
     pts = [p for p in ((h or {}).get("history") or []) if p["t"] <= t + 600]
-    return (x["ticker"], pts[-1]["p"] * 100) if pts else None
+    if not pts:
+        DBG["no price history"] += 1
+        if DBG["no price history"] < 4: print("history sample", x["ticker"], str(h)[:300])
+        return None
+    DBG["ok"] += 1
+    return (x["ticker"], pts[-1]["p"] * 100)
 ly = [x for x in rows(LY) if 30 <= float(x["yes_mid"]) <= 80 and x["series"] in CITY]
 py = [x for x in rows(PY) if 30 <= float(x["yes_mid"]) <= 80 and x["series"] in CITY]
 P = {}
@@ -126,11 +132,12 @@ def st(rs):
         k = float(x["no_price"]) + float(x["fee"]); c += k; p += (100 if x["result"] == "no" else 0) - k; w += x["result"] == "no"
     return f"win {w / len(rs):.0%}, {p / c:+.0%} ({len(rs)})"
 out = ["# Weather middle bets vs Polymarket's price for the same bracket", "",
+       "Lookup results: " + str(dict(DBG)), "",
        "Matched: " + str({k: sum(x["ticker"] in P for x in v) for k, v in W.items()}) + " of " + str({k: len(v) for k, v in W.items()}), "",
        "| Kalshi YES minus Polymarket YES | " + " | ".join(W) + " |", "|---|" + "---|" * len(W)]
 for lab, f in (("Polymarket 10+ pts lower (agrees YES too high)", lambda d: d >= 10), ("Polymarket 3-10 pts lower", lambda d: 3 <= d < 10),
                ("about equal (within 3)", lambda d: -3 < d < 3), ("Polymarket 3-10 pts higher", lambda d: -10 < d <= -3),
                ("Polymarket 10+ pts higher", lambda d: d <= -10)):
     out.append(f"| {lab} | " + " | ".join(st([x for x in v if x["ticker"] in P and f(float(x["yes_mid"]) - P[x["ticker"]])]) for v in W.values()) + " |")
-open(D + "selfcheck.md", "w").write("\n".join(out) + "\n")
+open(D + "world_analysis.md", "w").write("\n".join(out) + "\n")
 print("\n".join(out))
