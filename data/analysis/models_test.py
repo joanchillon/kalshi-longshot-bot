@@ -155,5 +155,10 @@ out += ["## All three models 3F+ away from the bracket and agreeing within 4F", 
         "| | " + " | ".join(W) + " |", "|---|" + "---|" * len(W),
         "| that subset | " + " | ".join(stat([x for x in v if feats(x) and feats(x)[1] >= 3 and feats(x)[2] < 4]) for v in W.values()) + " |",
         "| all middles with models | " + " | ".join(stat([x for x in v if feats(x)]) for v in W.values()) + " |", ""]
+out += ["", "## Raw forecasts (series,date,gfs,ecmwf,icon)", "```"]
+for ser, m in sorted(F.items()):
+    for d, f in sorted(m.items()):
+        out.append(f"{ser},{d}," + ",".join("" if f.get(k) is None else str(round(f[k], 1)) for k in MODELS))
+out.append("```")
 open(D + "world_analysis.md", "w").write("\n".join(out) + "\n")
 print("\n".join(out))
