@@ -702,3 +702,24 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-03T19:58:08+00:00,cancel,KXCBDECISIONCANADA-26DEC-H25,10,,,,made room for a better bet (KXBTCD-26DEC0317-T50249.99)
 2026-12-03T19:58:09+00:00,cancel,KXSUEZWEEKLY-26DEC06-T300,28,,,,made room for a better bet (KXBTCD-26DEC0317-T50249.99)
 2026-12-03T19:58:09+00:00,buy_no,KXHORMUZWEEKLY-26DEC06-T13,16,21,3.36,525.0%,filled 0.00 | Will there be more than 13 transit calls through t
+2026-12-03T20:08:20+00:00,self_start,,,,,,"no sync in 3 min, starting with Render's DRY_RUN=false"
+2026-12-03T20:08:59+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,24,4,0.96,316.7%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
+2026-12-03T20:08:59+00:00,buy_no,KXCBDECISIONCANADA-26DEC-H25,10,1,0.10,900.0%,filled 0.00 | Will Bank of Canada hike rates by 25bps at their D
+2026-12-03T20:12:26+00:00,buy_no,KXANTHSHARE-26DEC07-6.1,31,20,6.20,222.6%,filled 0.00 | Anthropic market share this week?
+2026-12-03T20:12:26+00:00,buy_no,KXDEEPSHARE-26DEC07-32.1,18,8,1.44,455.6%,filled 0.00 | DeepSeek market share this week?
+2026-12-03T20:12:26+00:00,buy_no,KXCBDSWEDEN-26DEC16-HOLD,10,1,0.10,900.0%,filled 0.00 | Will Sveriges Riksbank maintain the current rate a
+2026-12-03T20:15:55+00:00,cancel,KXCBDSWEDEN-26DEC16-HOLD,10,,,,made room for a better bet (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:15:56+00:00,cancel,KXCBDECISIONCANADA-26DEC-H25,10,,,,made room for a better bet (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:15:56+00:00,cancel,KXBABELMANDEBWEEKLY-26DEC06-T175,10,,,,made room for a better bet (KXBTCD-26DEC0317-T52499.99)
+2026-12-03T20:15:56+00:00,cancel,KXHORMUZPEAK-26DEC06-T4,44,,,,made room for a better bet (KXBTCD-26DEC0317-T52749.99)
+2026-12-03T20:15:56+00:00,buy_no,KXHORMUZWEEKLY-26DEC06-T13,15,26,3.90,566.7%,filled 0.00 | Will there be more than 13 transit calls through t
+2026-12-03T20:19:44+00:00,buy_no,KXHIGHDEN-26DEC04-T51,62,3,1.86,61.3%,"filled 0.00 | Will the maximum temperature be >51° on Dec 4, 202"
+2026-12-03T20:23:11+00:00,cancel,KXHORMUZWEEKLY-26DEC06-T13,15,,,,made room for a better bet (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:23:11+00:00,buy_no,KXHORMUZPEAK-26DEC06-T4,44,1,0.44,127.3%,filled 0.00 | Will the highest single-day number of transit call
+2026-12-03T20:23:11+00:00,buy_no,KXBABELMANDEBWEEKLY-26DEC06-T175,10,1,0.10,900.0%,filled 0.00 | Will there be more than 175 transit calls through 
+2026-12-03T20:26:39+00:00,buy_no,KXHORMUZWEEKLY-26DEC06-T15,39,16,6.24,156.4%,filled 0.00 | Will there be more than 15 transit calls through t
+2026-12-03T20:26:39+00:00,buy_no,KXSUEZWEEKLY-26DEC06-T300,27,14,3.78,270.4%,filled 0.00 | Will there be more than 300 transit calls through 
+2026-12-03T20:31:00+00:00,cancel,KXBABELMANDEBWEEKLY-26DEC06-T175,10,,,,made room for a better bet (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:31:01+00:00,cancel,KXHORMUZPEAK-26DEC06-T4,44,,,,made room for a better bet (KXBTCD-26DEC0317-T51999.99)
+2026-12-03T20:31:01+00:00,buy_no,KXLOWTNYC-26DEC04-T46,24,2,0.48,316.7%,"filled 0.00 | Will the minimum temperature be >46° on Dec 4, 202"
+2026-12-03T20:31:01+00:00,buy_no,KXCBDECISIONCANADA-26DEC-H25,10,1,0.10,900.0%,filled 0.00 | Will Bank of Canada hike rates by 25bps at their D

@@ -1,105 +1,92 @@
 {
-  "time": "2026-12-03T19:58:08+00:00",
+  "time": "2026-12-03T20:31:00+00:00",
   "filters": {
-    "scanned": 55722,
+    "scanned": 56261,
     "parlay": 0,
-    "no_quotes": 12673,
-    "wide_spread": 21770,
-    "not_longshot": 2851,
-    "low_volume": 11061,
+    "no_quotes": 12877,
+    "wide_spread": 22732,
+    "not_longshot": 2361,
+    "low_volume": 11021,
     "low_return": 0,
-    "already_happened": 4777,
-    "passed": 46,
-    "type_sports_skipped": 1399,
-    "type_financial_too_far_ahead": 9,
+    "already_happened": 4735,
+    "passed": 47,
+    "type_sports_skipped": 1312,
+    "type_financial_too_far_ahead": 8,
     "type_financial_price": 19,
-    "financial_not_single_stock": 10,
-    "type_weather_too_far_ahead": 4,
-    "type_tech_skipped": 8,
-    "maker_fee_series": 764,
-    "type_politics_price": 21,
-    "type_culture_skipped": 22,
-    "insider_risk": 1,
-    "type_econ_release_skipped": 18,
-    "recent_move": 105,
-    "type_politics_too_close_to_end": 19,
+    "financial_not_single_stock": 3,
+    "maker_fee_series": 767,
+    "type_weather_too_far_ahead": 3,
+    "type_tech_skipped": 6,
+    "type_culture_skipped": 29,
+    "type_politics_price": 18,
+    "insider_risk": 3,
+    "type_econ_release_skipped": 19,
+    "recent_move": 144,
+    "type_politics_too_close_to_end": 18,
     "touch_market": 1,
-    "type_published_wk_skipped": 4,
-    "gas_midweek": 1,
-    "type_weather_price_gap": 6,
-    "weather_hot_tail": 2,
-    "weather_heavy_trading": 19,
+    "type_published_wk_skipped": 5,
+    "dropped_after_backtest": 3,
+    "gas_midweek": 2,
+    "type_weather_price_gap": 9,
     "type_weather_price": 3,
-    "type_crypto_skipped": 91,
-    "weather_same_day_cutoff": 7,
+    "weather_heavy_trading": 17,
+    "weather_hot_tail": 1,
+    "type_crypto_skipped": 78,
+    "weather_same_day_cutoff": 4,
     "weather_reading_in_play": 2,
-    "dropped_after_backtest": 1,
-    "type_published_skipped": 1,
-    "news_release_ahead": 7
+    "type_published_skipped": 2,
+    "crypto_not_threshold": 1,
+    "news_release_ahead": 11
   },
   "top_candidates": [
     {
-      "ticker": "KXBTCD-26DEC0317-T50249.99",
-      "price": 13,
-      "net": 6.6923076923076925,
+      "ticker": "KXBTCD-26DEC0317-T51999.99",
+      "price": 28,
+      "net": 2.5714285714285716,
       "days": 0.5,
       "title": "Bitcoin price on Dec 3, 2026?"
     },
     {
-      "ticker": "KXBTCD-26DEC0317-T50999.99",
-      "price": 36,
-      "net": 1.7777777777777777,
+      "ticker": "KXBTCD-26DEC0317-T52249.99",
+      "price": 39,
+      "net": 1.564102564102564,
+      "days": 0.5,
+      "title": "Bitcoin price on Dec 3, 2026?"
+    },
+    {
+      "ticker": "KXBTCD-26DEC0317-T51749.99",
+      "price": 18,
+      "net": 4.555555555555555,
+      "days": 0.5,
+      "title": "Bitcoin price on Dec 3, 2026?"
+    },
+    {
+      "ticker": "KXBTCD-26DEC0317-T51499.99",
+      "price": 12,
+      "net": 7.333333333333333,
       "days": 0.5,
       "title": "Bitcoin price on Dec 3, 2026?"
     },
     {
       "ticker": "KXBTCD-26DEC0317-T51249.99",
-      "price": 45,
-      "net": 1.2222222222222223,
+      "price": 10,
+      "net": 9.0,
       "days": 0.5,
       "title": "Bitcoin price on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXBTCD-26DEC0317-T50499.99",
-      "price": 19,
-      "net": 4.2631578947368425,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXBTCD-26DEC0317-T50749.99",
-      "price": 27,
-      "net": 2.7037037037037037,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXNATGASD-26DEC0317-T3.655",
-      "price": 39,
-      "net": 1.564102564102564,
-      "days": 0.5,
-      "title": "Will the natural gas close price be above 3.655 USD/MMBtu on December 03, 2026 at 5:00 PM EST?"
     },
     {
       "ticker": "KXXRPD-26DEC0317-T0.8399",
-      "price": 25,
-      "net": 3.0,
+      "price": 13,
+      "net": 6.6923076923076925,
       "days": 0.5,
       "title": "Ripple price at Dec 3, 2026 at 5pm EST?"
     },
     {
-      "ticker": "KXSOLD-26DEC0317-T65.9999",
-      "price": 26,
-      "net": 2.8461538461538463,
+      "ticker": "KXNATGASD-26DEC0317-T3.685",
+      "price": 42,
+      "net": 1.380952380952381,
       "days": 0.5,
-      "title": "SOL price on Dec 3, 2026?"
-    },
-    {
-      "ticker": "KXNATGASD-26DEC0317-T3.650",
-      "price": 31,
-      "net": 2.225806451612903,
-      "days": 0.5,
-      "title": "Will the natural gas close price be above 3.650 USD/MMBtu on December 03, 2026 at 5:00 PM EST?"
+      "title": "Will the natural gas close price be above 3.685 USD/MMBtu on December 03, 2026 at 5:00 PM EST?"
     },
     {
       "ticker": "KXCBDECISIONINDIA-26DEC04-H25",
@@ -107,13 +94,27 @@
       "net": 3.1666666666666665,
       "days": 0.5,
       "title": "Will the Reserve Bank of India hike 1-25bps at the December Monetary Policy Committee meeting?"
+    },
+    {
+      "ticker": "KXRAIN-26DEC03-SDF",
+      "price": 26,
+      "net": 2.8461538461538463,
+      "days": 0.5,
+      "title": "Will it rain in Louisville on Dec 3, 2026?"
+    },
+    {
+      "ticker": "KXRAIN-26DEC03-LAX",
+      "price": 66,
+      "net": 0.5151515151515151,
+      "days": 0.5,
+      "title": "Will it rain in Los Angeles on Dec 3, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-17T19:57:00Z",
-    "last_price_dollars": "0.1100",
-    "no_ask_dollars": "0.8600",
-    "no_bid_dollars": "0.8300",
+    "close_time": "2026-12-17T20:28:00Z",
+    "last_price_dollars": "0.5000",
+    "no_ask_dollars": "0.5300",
+    "no_bid_dollars": "0.5000",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -125,12 +126,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC031457MEIANNI-TIE",
+    "ticker": "KXESOCCERGAME-26DEC031528ARKOZARO-ZARO",
     "volume_24h_fp": "0.00",
-    "volume_fp": "149.55",
-    "yes_ask_dollars": "0.1700",
-    "yes_ask_size_fp": "2438.11",
-    "yes_bid_dollars": "0.1400",
-    "yes_bid_size_fp": "2126.09"
+    "volume_fp": "211.85",
+    "yes_ask_dollars": "0.5000",
+    "yes_ask_size_fp": "1281.38",
+    "yes_bid_dollars": "0.4700",
+    "yes_bid_size_fp": "1182.91"
   }
 }
