@@ -679,3 +679,26 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-03T19:15:06+00:00,buy_no,KXRAIN-26DEC04-TPA,46,13,5.98,117.4%,"filled 0.00 | Will it rain in Tampa on Dec 4, 2026?"
 2026-12-03T19:15:06+00:00,buy_no,KXHIGHAUS-26DEC04-B82.5,44,1,0.44,127.3%,"filled 0.00 | Will the maximum temperature be 82-83° on Dec 4, 2 | model gap 43"
 2026-12-03T19:18:30+00:00,buy_no,KXHIGHDEN-26DEC04-T51,58,10,5.80,72.4%,"filled 0.00 | Will the maximum temperature be >51° on Dec 4, 202"
+2026-12-03T19:35:01+00:00,self_start,,,,,,"no sync in 3 min, starting with Render's DRY_RUN=false"
+2026-12-03T19:36:27+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,24,4,0.96,316.7%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
+2026-12-03T19:39:56+00:00,buy_no,KXANTHSHARE-26DEC07-6.1,32,19,6.08,212.5%,filled 0.00 | Anthropic market share this week?
+2026-12-03T19:39:56+00:00,buy_no,KXDEEPSHARE-26DEC07-32.1,18,8,1.44,455.6%,filled 0.00 | DeepSeek market share this week?
+2026-12-03T19:39:56+00:00,buy_no,KXBABELMANDEBWEEKLY-26DEC06-T175,10,1,0.10,900.0%,filled 0.00 | Will there be more than 175 transit calls through 
+2026-12-03T19:43:25+00:00,cancel,KXBABELMANDEBWEEKLY-26DEC06-T175,10,,,,made room for a better bet (KXBTCD-26DEC0317-T50999.99)
+2026-12-03T19:43:25+00:00,cancel,KXHIGHDEN-26DEC04-T51,58,,,,made room for a better bet (KXBTCD-26DEC0317-T50999.99)
+2026-12-03T19:43:26+00:00,buy_no,KXHIGHTSFO-26DEC04-B57.5,62,6,3.72,61.3%,"filled 0.00 | Will the maximum temperature be 57-58° on Dec 4, 2 | model gap 26"
+2026-12-03T19:43:26+00:00,buy_no,KXHORMUZWEEKLY-26DEC06-T13,16,1,0.16,525.0%,filled 0.00 | Will there be more than 13 transit calls through t
+2026-12-03T19:47:10+00:00,buy_no,KXRAIN-26DEC04-WPB,63,9,5.67,58.7%,"filled 0.00 | Will it rain in West Palm Beach on Dec 4, 2026?"
+2026-12-03T19:47:10+00:00,buy_no,KXHIGHDEN-26DEC04-T51,60,4,2.40,66.7%,"filled 0.00 | Will the maximum temperature be >51° on Dec 4, 202"
+2026-12-03T19:47:10+00:00,buy_no,KXHORMUZPEAK-26DEC06-T4,44,1,0.44,127.3%,filled 0.00 | Will the highest single-day number of transit call
+2026-12-03T19:47:10+00:00,buy_no,KXBABELMANDEBWEEKLY-26DEC06-T175,10,1,0.10,900.0%,filled 0.00 | Will there be more than 175 transit calls through 
+2026-12-03T19:50:48+00:00,cancel,KXHORMUZWEEKLY-26DEC06-T13,16,,,,made room for a better bet (KXBTCD-26DEC0317-T50999.99)
+2026-12-03T19:50:48+00:00,cancel,KXBABELMANDEBWEEKLY-26DEC06-T175,10,,,,made room for a better bet (KXBTCD-26DEC0317-T50999.99)
+2026-12-03T19:50:48+00:00,cancel,KXHORMUZPEAK-26DEC06-T4,44,,,,made room for a better bet (KXBTCD-26DEC0317-T50999.99)
+2026-12-03T19:50:48+00:00,cancel,KXHIGHTSFO-26DEC04-B57.5,62,,,,made room for a better bet (KXBTCD-26DEC0317-T50999.99)
+2026-12-03T19:50:48+00:00,buy_no,KXSUEZWEEKLY-26DEC06-T300,28,13,3.64,257.1%,filled 0.00 | Will there be more than 300 transit calls through 
+2026-12-03T19:50:48+00:00,buy_no,KXCBDECISIONCANADA-26DEC-H25,10,1,0.10,900.0%,filled 0.00 | Will Bank of Canada hike rates by 25bps at their D
+2026-12-03T19:54:16+00:00,buy_no,KXHIGHTSFO-26DEC04-B57.5,62,10,6.20,61.3%,"filled 0.00 | Will the maximum temperature be 57-58° on Dec 4, 2 | model gap 26"
+2026-12-03T19:58:08+00:00,cancel,KXCBDECISIONCANADA-26DEC-H25,10,,,,made room for a better bet (KXBTCD-26DEC0317-T50249.99)
+2026-12-03T19:58:09+00:00,cancel,KXSUEZWEEKLY-26DEC06-T300,28,,,,made room for a better bet (KXBTCD-26DEC0317-T50249.99)
+2026-12-03T19:58:09+00:00,buy_no,KXHORMUZWEEKLY-26DEC06-T13,16,21,3.36,525.0%,filled 0.00 | Will there be more than 13 transit calls through t
