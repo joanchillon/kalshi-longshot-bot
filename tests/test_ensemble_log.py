@@ -5,7 +5,7 @@ import ensemble_log, edges
 d = tempfile.mkdtemp()
 def get(params):
     daily = {"time": ["2026-12-03", "2026-12-04", "2026-12-05"]}
-    for model, n in (("gfs025", 31), ("ecmwf_ifs025", 51)):
+    for model, n in (("ncep_gefs025", 31), ("ecmwf_ifs025", 51)):
         for api in ("temperature_2m_max", "temperature_2m_min"):
             daily[f"{api}_{model}"] = [50, 51, 52]
             for m in range(1, n):
@@ -22,3 +22,9 @@ assert e["n"] == "50", e["n"]          # missing member value skipped
 assert ensemble_log.run(d, get=get, now=1_000_000 + 3600) == 0
 assert ensemble_log.run(d, get=get, now=1_000_000 + 7 * 3600) == n
 print("ensemble log ok")
+# service down: stops after 2 failures and retries next sync
+d2 = tempfile.mkdtemp()
+def bad(params): raise OSError("timeout")
+assert ensemble_log.run(d2, get=bad, now=1_000_000) == 0
+assert ensemble_log.run(d2, get=get, now=1_000_000 + 1800) == n
+print("ensemble retry ok")

@@ -13,13 +13,15 @@ import edges
 
 URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
 MODELS = {"gfs025": "gfs", "ecmwf_ifs025": "ecmwf"}
+TAGS = {"gfs": ("gfs", "gefs", "ncep"), "ecmwf": ("ecmwf",)}   # how each model shows up in column names
+MIN_SHARE = 0.8          # retry next sync unless most cities came back
 FIELDS = ["logged_at", "series", "model", "day", "var", "n", "mean", "members"]
 EVERY_S = 6 * 3600
 DAYS = 3
 
 
 def _get(params):
-    r = requests.get(URL, params=params, headers=edges.UA, timeout=30)
+    r = requests.get(URL, params=params, headers=edges.UA, timeout=12)
     r.raise_for_status()
     return r.json()
 
@@ -28,9 +30,11 @@ def _rows(series, j, stamp):
     daily = j.get("daily") or {}
     days = daily.get("time") or []
     out = []
-    for key, short in MODELS.items():
+    for short in MODELS.values():
         for var, api in (("high", "temperature_2m_max"), ("low", "temperature_2m_min")):
-            cols = [v for k, v in daily.items() if k.startswith(api) and key in k]
+            cols = [v for k, v in daily.items() if k.startswith(api) and any(t in k for t in TAGS[short])]
+            if not cols and var == "high":
+                print("ensemble: no", short, "columns; got", sorted({k[len(api):] for k in daily if k.startswith(api)})[:4])
             for i, day in enumerate(days):
                 vals = sorted(round(c[i], 1) for c in cols if i < len(c) and c[i] is not None)
                 if not vals:
@@ -54,15 +58,20 @@ def run(data_dir, get=None, now=None):
     if now - state.get("last", 0) < EVERY_S:
         return 0
     stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
-    rows = []
+    rows, ok, fails = [], 0, 0
     for series, info in edges.HIGH_SERIES.items():
+        if fails >= 2 and not ok:
+            break                       # the service is down: don't hold up the sync
+
         lat, lon, tz = info[:3]
         try:
             j = get({"latitude": lat, "longitude": lon, "timezone": tz, "forecast_days": DAYS,
                      "daily": "temperature_2m_max,temperature_2m_min", "temperature_unit": "fahrenheit",
                      "models": ",".join(MODELS)})
             rows += _rows(series, j, stamp)
+            ok += 1
         except Exception as e:
+            fails += 1
             print("ensemble forecast", series, e)
         time.sleep(0 if get is not _get else 0.5)
     path = os.path.join(data_dir, "ensemble_forecasts.csv")
@@ -72,7 +81,7 @@ def run(data_dir, get=None, now=None):
         if new:
             w.writeheader()
         w.writerows(rows)
-    if rows:
+    if ok >= MIN_SHARE * len(edges.HIGH_SERIES):
         state["last"] = now
     with open(state_path, "w") as f:
         json.dump(state, f, indent=1)
