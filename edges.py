@@ -735,6 +735,25 @@ MID_BOOST_GAP = 30           # YES price minus model chance, in points
 MID_BOOST_FRAC = 0.09        # bet size for those (others 3%); 3x beat 2x by +29%/+36%/+41%, same worst drop
 
 
+def nws_day_high(series, day, state):
+    """Official NWS forecast high for that day (daytime period), or None."""
+    lat, lon = HIGH_SERIES[series][:2]
+    urls = state.setdefault("nws_fc_url", {})
+    try:
+        if series not in urls:
+            urls[series] = requests.get(f"https://api.weather.gov/points/{lat},{lon}", headers=UA,
+                                        timeout=20).json()["properties"]["forecast"]
+        r = requests.get(urls[series], headers=UA, timeout=20)
+        r.raise_for_status()
+        for p in r.json()["properties"]["periods"]:
+            if p.get("isDaytime") and p.get("startTime", "")[:10] == day.isoformat():
+                return float(p["temperature"])
+    except Exception as e:
+        urls.pop(series, None)
+        print("nws_day_high:", series, str(e)[:120], flush=True)
+    return None
+
+
 def model_high(series, day, state, get=None):
     """Day's high (F, local standard time day) from the Open-Meteo best forecast, cached 1h."""
     cache = state.setdefault("om_high", {})
@@ -745,12 +764,23 @@ def model_high(series, day, state, get=None):
     lat, lon, tz = HIGH_SERIES[series][:3]
     import zoneinfo
     off = dt.datetime(2026, 1, 15, tzinfo=zoneinfo.ZoneInfo(tz)).utcoffset()
-    get = get or (lambda url, params: requests.get(url, params=params, headers=UA, timeout=20).json())
-    h = get(FORECAST_URL, {"latitude": lat, "longitude": lon, "hourly": "temperature_2m",
-                           "temperature_unit": "fahrenheit", "timezone": "GMT", "forecast_days": 4})["hourly"]
-    vals = [v for t, v in zip(h["time"], h["temperature_2m"])
-            if v is not None and (dt.datetime.fromisoformat(t) + off).date() == day]
-    high = max(vals) if len(vals) >= 20 else None
+    def _om(url, params):
+        r = requests.get(url, params=params, headers=UA, timeout=20)
+        r.raise_for_status()
+        return r.json()
+    high = None
+    try:
+        h = (get or _om)(FORECAST_URL, {"latitude": lat, "longitude": lon, "hourly": "temperature_2m",
+                                        "temperature_unit": "fahrenheit", "timezone": "GMT", "forecast_days": 4})["hourly"]
+        vals = [v for t, v in zip(h["time"], h["temperature_2m"])
+                if v is not None and (dt.datetime.fromisoformat(t) + off).date() == day]
+        high = max(vals) if len(vals) >= 20 else None
+    except Exception as e:
+        if time.time() - state.get("om_err_t", 0) > 3600:
+            state["om_err_t"] = time.time()
+            print("model_high: Open-Meteo failed, using NWS:", str(e)[:160], flush=True)
+    if high is None and get is None:
+        high = nws_day_high(series, day, state)
     cache[key] = {"t": time.time(), "high": high}
     for k in [k for k, v in cache.items() if time.time() - v["t"] > 2 * 86400]:
         cache.pop(k, None)
