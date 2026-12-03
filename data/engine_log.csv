@@ -765,3 +765,25 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-03T21:22:53+00:00,buy_no,KXUSGASCPI-26DEC10-T348,15,1,0.15,566.7%,filled 0.00 | Will Gasoline (All Types) in U.S. City Average for
 2026-12-03T21:29:51+00:00,buy_no,KXFEDCOMBO-26DEC-25H-0,40,4,1.60,150.0%,filled 0.00 | Will the Federal Funds Rate Decision be 25bp hike 
 2026-12-03T21:29:51+00:00,buy_no,KXCBDSWEDEN-26DEC16-HOLD,10,3,0.30,900.0%,filled 0.00 | Will Sveriges Riksbank maintain the current rate a
+2026-12-03T21:33:20+00:00,buy_no,KXOPENSHARE-26DEC07-17.3,12,13,1.56,733.3%,filled 0.00 | OpenAI market share this week?
+2026-12-03T21:33:20+00:00,cancel,KXCBDSWEDEN-26DEC16-HOLD,10,,,,made room for a better pick (KXHORMUZPEAK-26DEC06-T4)
+2026-12-03T21:33:20+00:00,cancel,KXUSGASCPI-26DEC10-T348,15,,,,made room for a better pick (KXHORMUZPEAK-26DEC06-T4)
+2026-12-03T21:33:20+00:00,buy_no,KXHORMUZPEAK-26DEC06-T4,44,1,0.44,127.3%,filled 0.00 | Will the highest single-day number of transit call
+2026-12-03T21:33:20+00:00,cancel,KXCPICOREYOY-26NOV-T2.8,26,,,,made room for a better pick (KXSUEZWEEKLY-26DEC06-T300)
+2026-12-03T21:33:20+00:00,buy_no,KXSUEZWEEKLY-26DEC06-T300,27,1,0.27,270.4%,filled 0.00 | Will there be more than 300 transit calls through 
+2026-12-03T21:36:45+00:00,buy_no,KXUSGASCPI-26DEC10-T348,15,1,0.15,566.7%,filled 0.00 | Will Gasoline (All Types) in U.S. City Average for
+2026-12-03T21:40:48+00:00,buy_no,KXBABELMANDEBWEEKLY-26DEC06-T175,10,1,0.10,900.0%,filled 0.00 | Will there be more than 175 transit calls through 
+2026-12-03T21:47:42+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,24,2,0.48,316.7%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
+2026-12-03T21:51:21+00:00,buy_no,KXANTHSHARE-26DEC07-6.1,26,26,6.76,284.6%,filled 0.00 | Anthropic market share this week?
+2026-12-03T21:51:21+00:00,buy_no,KXCPICOREYOY-26NOV-T2.8,26,3,0.78,284.6%,filled 0.00 | Will the rate of core CPI inflation be above 2.8% 
+2026-12-03T21:51:22+00:00,buy_no,KXCBDSWEDEN-26DEC16-HOLD,10,2,0.20,900.0%,filled 0.00 | Will Sveriges Riksbank maintain the current rate a
+2026-12-03T21:54:47+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,62,6.82,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-03T21:54:47+00:00,buy_no,KXCPICORE-26NOV-T0.1,17,36,6.12,488.2%,filled 0.00 | Will CPI Core rise more than 0.1% in November?
+2026-12-03T21:58:13+00:00,cancel,KXCBDSWEDEN-26DEC16-HOLD,10,,,,made room for a better pick (KXRAIN-26DEC04-TPA)
+2026-12-03T21:58:13+00:00,cancel,KXUSGASCPI-26DEC10-T348,15,,,,made room for a better pick (KXRAIN-26DEC04-TPA)
+2026-12-03T21:58:14+00:00,cancel,KXCPICOREYOY-26NOV-T2.8,26,,,,made room for a better pick (KXRAIN-26DEC04-TPA)
+2026-12-03T21:58:14+00:00,buy_no,KXRAIN-26DEC04-TPA,53,1,0.53,88.7%,"filled 0.00 | Will it rain in Tampa on Dec 4, 2026?"
+2026-12-03T21:58:15+00:00,buy_no,KXHIGHTSATX-26DEC04-B82.5,35,1,0.35,185.7%,"filled 0.00 | Will the maximum temperature be 82-83° on Dec 4, 2 | model gap 53"
+2026-12-03T21:58:15+00:00,cancel,KXCPICORE-26NOV-T0.1,17,,,,made room for a better pick (KXHIGHDEN-26DEC04-T51)
+2026-12-03T21:58:15+00:00,buy_no,KXHIGHDEN-26DEC04-T51,65,1,0.65,53.8%,"filled 0.00 | Will the maximum temperature be >51° on Dec 4, 202"
+2026-12-03T21:58:15+00:00,buy_no,KXHIGHTSFO-26DEC04-B59.5,40,14,5.60,150.0%,"filled 0.00 | Will the maximum temperature be 59-60° on Dec 4, 2 | model gap 48"
