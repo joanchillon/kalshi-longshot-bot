@@ -1,69 +1,55 @@
 {
-  "time": "2026-12-04T18:29:05+00:00",
+  "time": "2026-12-04T18:58:09+00:00",
   "filters": {
-    "scanned": 53384,
+    "scanned": 53329,
     "parlay": 0,
-    "no_quotes": 11115,
-    "wide_spread": 19932,
-    "not_lowprob": 2947,
-    "low_volume": 12494,
+    "no_quotes": 11035,
+    "wide_spread": 19685,
+    "not_lowprob": 3006,
+    "low_volume": 12689,
     "low_return": 0,
-    "already_happened": 4336,
-    "passed": 92,
-    "type_sports_skipped": 1322,
-    "sports_fav_too_close_to_end": 4,
-    "sports_fav_too_far_ahead": 14,
-    "recent_move": 106,
-    "type_financial_too_far_ahead": 6,
-    "type_econ_release_skipped": 16,
-    "type_financial_price": 23,
-    "maker_fee_series": 820,
-    "type_weather_too_far_ahead": 3,
+    "already_happened": 4324,
+    "passed": 91,
+    "type_sports_skipped": 1361,
+    "sports_fav_too_close_to_end": 5,
+    "sports_fav_too_far_ahead": 12,
+    "recent_move": 97,
+    "type_econ_release_skipped": 17,
+    "type_financial_price": 20,
+    "type_financial_too_far_ahead": 4,
+    "maker_fee_series": 841,
+    "type_weather_too_far_ahead": 4,
     "type_tech_skipped": 10,
     "type_politics_price": 14,
-    "type_culture_skipped": 21,
-    "type_politics_too_close_to_end": 9,
+    "type_culture_skipped": 20,
+    "type_politics_too_close_to_end": 8,
     "touch_market": 1,
     "band_surged_6h": 6,
-    "type_crypto_skipped": 38,
-    "type_weather_price": 5,
+    "type_crypto_skipped": 30,
+    "weather_heavy_trading": 12,
+    "type_weather_price": 4,
     "type_published_wk_skipped": 5,
-    "dropped_after_backtest": 1,
+    "dropped_after_backtest": 3,
     "weather_hot_tail": 3,
-    "type_weather_price_gap": 10,
-    "weather_heavy_trading": 15,
+    "type_weather_price_gap": 6,
     "weather_low_same_day": 1,
     "weather_reading_in_play": 3,
-    "weather_same_day_cutoff": 5,
+    "weather_same_day_cutoff": 6,
     "type_published_skipped": 3,
-    "financial_not_single_stock": 4
+    "financial_not_single_stock": 3
   },
   "top_candidates": [
     {
-      "ticker": "KXINXU-26DEC04H1600-T7299.9999",
-      "price": 49,
-      "net": 1.0408163265306123,
-      "days": 0.5,
-      "title": "Will the S&P 500 be above 7299.9999 on Dec 4, 2026 at 4pm EST?"
-    },
-    {
       "ticker": "KXINXU-26DEC04H1600-T7279.9999",
-      "price": 23,
-      "net": 3.347826086956522,
+      "price": 21,
+      "net": 3.761904761904762,
       "days": 0.5,
       "title": "Will the S&P 500 be above 7279.9999 on Dec 4, 2026 at 4pm EST?"
     },
     {
-      "ticker": "KXINXU-26DEC04H1600-T7264.9999",
-      "price": 11,
-      "net": 8.090909090909092,
-      "days": 0.5,
-      "title": "Will the S&P 500 be above 7264.9999 on Dec 4, 2026 at 4pm EST?"
-    },
-    {
       "ticker": "KXINXU-26DEC04H1600-T7284.9999",
-      "price": 28,
-      "net": 2.5714285714285716,
+      "price": 27,
+      "net": 2.7037037037037037,
       "days": 0.5,
       "title": "Will the S&P 500 be above 7284.9999 on Dec 4, 2026 at 4pm EST?"
     },
@@ -76,45 +62,59 @@
     },
     {
       "ticker": "KXINXU-26DEC04H1600-T7269.9999",
-      "price": 15,
-      "net": 5.666666666666667,
+      "price": 13,
+      "net": 6.6923076923076925,
       "days": 0.5,
       "title": "Will the S&P 500 be above 7269.9999 on Dec 4, 2026 at 4pm EST?"
     },
     {
       "ticker": "KXINXU-26DEC04H1600-T7274.9999",
-      "price": 18,
-      "net": 4.555555555555555,
+      "price": 17,
+      "net": 4.882352941176471,
       "days": 0.5,
       "title": "Will the S&P 500 be above 7274.9999 on Dec 4, 2026 at 4pm EST?"
     },
     {
-      "ticker": "KXAUTBUNDESGAME-26DEC04ALTRBS-RBS",
+      "ticker": "KXBTCD-26DEC0417-T48999.99",
+      "price": 48,
+      "net": 1.0833333333333333,
+      "days": 0.5,
+      "title": "Bitcoin price on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXEERSTEDIVGAME-26DEC04OSSALM-ALM",
+      "price": 34,
+      "net": 1.9411764705882353,
+      "days": 2.0015389852777776,
+      "title": "Almere wins"
+    },
+    {
+      "ticker": "KXETHD-26DEC0417-T1539.99",
       "price": 47,
       "net": 1.127659574468085,
-      "days": 2.0012610304976852,
-      "title": "Salzburg wins"
+      "days": 0.5,
+      "title": "Ethereum price at Dec 4, 2026 at 5pm EST?"
     },
     {
-      "ticker": "KXNLGAME-26DEC041345HCLAEHCK-HCLA",
-      "price": 45,
-      "net": 1.2222222222222223,
-      "days": 2.011677697164352,
-      "title": "HC Lausanne wins"
+      "ticker": "KXETHD-26DEC0417-T1499.99",
+      "price": 10,
+      "net": 9.0,
+      "days": 0.5,
+      "title": "Ethereum price at Dec 4, 2026 at 5pm EST?"
     },
     {
-      "ticker": "KXNLGAME-26DEC041345SCBSCL-SCB",
-      "price": 45,
-      "net": 1.2222222222222223,
-      "days": 2.011677697164352,
-      "title": "SC Bern wins"
+      "ticker": "KXBTCD-26DEC0417-T48499.99",
+      "price": 34,
+      "net": 1.9411764705882353,
+      "days": 0.5,
+      "title": "Bitcoin price on Dec 4, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T18:22:00Z",
-    "last_price_dollars": "0.0400",
-    "no_ask_dollars": "0.9700",
-    "no_bid_dollars": "0.8900",
+    "close_time": "2026-12-18T18:55:00Z",
+    "last_price_dollars": "0.0000",
+    "no_ask_dollars": "0.9000",
+    "no_bid_dollars": "0.1000",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -126,12 +126,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC041322MORDSTRU-TIE",
-    "volume_24h_fp": "2.30",
-    "volume_fp": "1667.63",
-    "yes_ask_dollars": "0.1100",
-    "yes_ask_size_fp": "94.00",
-    "yes_bid_dollars": "0.0300",
-    "yes_bid_size_fp": "7855.63"
+    "ticker": "KXATPCHALLENGERDOUBLES-26DEC04UZVVOLMITSTA-UZVVOL",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "0.00",
+    "yes_ask_dollars": "0.9000",
+    "yes_ask_size_fp": "1.00",
+    "yes_bid_dollars": "0.1000",
+    "yes_bid_size_fp": "1.00"
   }
 }

@@ -1122,3 +1122,6 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-04T18:14:23+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXBTCD-26DEC0417-T48999.99)
 2026-12-04T18:14:23+00:00,cancel,KXCHINAAI-26DEC07-XIAO,14,,,,made room for a better pick (KXBTCD-26DEC0417-T48999.99)
 2026-12-04T18:14:23+00:00,buy_no,KXEERSTEDIVGAME-26DEC04OSSALM-ALM,38,2,0.76,163.2%,filled 0.00 | Almere wins
+2026-12-04T18:47:13+00:00,buy_no,KXCS2GAME-26DEC041300ACEPRIV-PRIV,36,2,0.72,177.8%,filled 0.00 | PRIVATE wins
+2026-12-04T18:47:15+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,1,0.11,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-04T18:51:11+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXBTCD-26DEC0417-T48999.99)
