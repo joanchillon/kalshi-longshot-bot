@@ -470,7 +470,7 @@ def replay(m, mtype, series, fee_rate):
                 "vol24": int(sum(vols[-24:])), "vol_total": int(sum(vols)),
                 "mid_24h_ago": next((x for x in reversed(mids[:-24]) if x is not None), ""),
                 "mid_first": next((x for x in mids if x is not None), ""),
-                "hours_left": round(hours_left, 1),
+                "hours_left": round(hours_left, 1), "days_left": round(days_left, 2),
                 "life_frac": round(max(0.0, min(1.0, (when - kb.parse_ts(m.get("open_time") or m["close_time"]))
                                                 .total_seconds() / max(1, (close - kb.parse_ts(m.get("open_time") or m["close_time"])).total_seconds()))), 3),
                 "event_markets": "", "peak_yes": peak,
@@ -711,6 +711,7 @@ def main():
 
 
 FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "no_ask", "fee",
+          "days_left",
           "taker_fee", "model", "result", "cat", "vol24", "vol_total", "mid_24h_ago", "mid_first",
           "hours_left", "life_frac", "event_markets", "peak_yes"] + [f"stop{l}" for l in (15, 20, 25, 30, 40, 50, 60)] \
          + [f"tp{l}_h" for l in (97, 98, 99)] + ["band", "fill_h", "spread", "n_trades"] + [f"f{d}_{k}" for d in (0, 1, 2) for k in ("touch", "through")] \

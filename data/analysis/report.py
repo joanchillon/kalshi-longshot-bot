@@ -23,8 +23,11 @@ from collections import defaultdict
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, HERE)
 import rules  # noqa: E402
+import edges  # noqa: E402
 
 SURGE_C = 25                       # engine.BAND_SURGE_6H_C
+ROSE_SINCE_OPEN_C = 3              # engine.ROSE_SINCE_OPEN_C
+MAX_RECENT_MOVE, RECENT_MOVE_MIN_C = 0.5, 3   # engine: YES up 50%+ and 3c+ since yesterday
 WEATHER_MAX_VOL = 2000             # engine.WEATHER_MAX_VOLUME_24H
 REBUILT = ["type price ranges and timing (rules.allows, in the replay)",
            "order price per type (engine.order_price, in the replay)",
@@ -32,15 +35,20 @@ REBUILT = ["type price ranges and timing (rules.allows, in the replay)",
            "weather tails: skip 2,000+ contracts a day",
            "sports favorites: skip Dota 2",
            "single stock and election 6-20c tails: test mode, not bought",
-           "financial model veto (backtest 'live' column)"]
+           "financial model veto (backtest 'live' column)",
+           "series and date vetoes from edges.check(): dropped series, touch markets, crypto ranges "
+           "and cheapest crypto, gas midweek, non single stock financial, insider series words",
+           "engine checks: recent move since yesterday, rise since open (first candle), news windows; "
+           "low volume and low return are applied in the replay"]
 NOT_REBUILT = [  # every live veto in edges.check() and engine.find_candidates() not redone here
     "weather: severe warnings, hot tails, same-day reading in play, same-day cutoff, same-day lows, forecast veto",
     "sports tails: sportsbook fair price check (no odds history; sports favorites skip it live too)",
-    "stocks: earnings day calendar and stock model veto (tails are in test mode anyway)",
-    "gas: model veto and midweek skip", "crypto: threshold-only and volatility checks",
-    "Polymarket disagreement veto", "insider risk series", "touch markets", "maker fee series",
+    "stocks: earnings day calendar, same day only, stock model veto (tails are in test mode anyway)",
+    "gas: price model veto", "insider risk from market titles and categories (titles not in history)",
+    "Polymarket disagreement veto (politics and election tails)",
+    "maker fee series (fee type not in history)",
     "auto blocks from live results (category, price band)",
-    "recent price move, rise since open, YES pressure, low volume, low expected return",
+    "order book YES pressure (no order book history)", "real fee type per series (live redoes the return check with it)",
     "live guard pulling orders when YES rises", "weather add-on buys",
     "per city / series / event slot limits and cash limits",
     "one pick per event (the replay keeps only the first pick of each event, so a weather "
@@ -50,6 +58,41 @@ try:
     CAL = json.load(open(os.path.join(HERE, "data", "research", "fill_calibration.json")))
 except Exception:
     CAL = {}
+
+
+def series_vetoes(x, y):
+    """The live vetoes in edges.check() that need only the series, ticker and date (same order
+    and same functions as live). The ones needing outside data are in NOT_REBUILT."""
+    series, t, tk = x["series"], x["type"], x["ticker"]
+    if rules.sports_fav(t, y, series):
+        return None                                          # live returns ok right here
+    if series.startswith(rules.DROPPED):
+        return "dropped_after_backtest"
+    threshold = tk.rsplit("-", 1)[-1].startswith("T")
+    if rules.mid_no(t, y):
+        if rules.is_touch(series, t):
+            return "touch_market"
+        if t == "crypto" and not threshold:
+            return "crypto_not_threshold"
+        return None
+    if t == "crypto" and y < 8:
+        return "volatile_too_cheap"
+    if series.startswith(("KXAAAGAS", "KXGAS")):
+        try:
+            import datetime as dt
+            if dt.date.fromisoformat(x["entry"][:10]).weekday() in (1, 2, 3):
+                return "gas_midweek"
+        except ValueError:
+            pass
+    if t == "financial" and not edges.single_stock(series):
+        return "financial_not_single_stock"
+    if rules.is_touch(series, t):
+        return "touch_market"
+    if t == "crypto" and not threshold:
+        return "crypto_not_threshold"
+    if edges.insider_risk({"ticker": tk}, series_only=True):  # series words only: no titles in history
+        return "insider_risk"
+    return None
 
 
 def touch_share(x):
@@ -72,9 +115,30 @@ def keep(x):
     y, t = num(x, "yes_mid"), x["type"]
     if y is None or x.get("result") not in ("yes", "no"):
         return False
-    h = num(x, "hours_left")
-    if not rules.allows(t, y, h, None if h is None else h / 24, x["series"])[0]:
+    h, d = num(x, "hours_left"), num(x, "days_left")
+    if d is None and h is not None:
+        d = h / 24                     # older files: days to close not recorded (close >= end)
+    if not rules.allows(t, y, h, d, x["series"])[0]:
         return False                   # runs made with rule overrides: keep only today's rules
+    if series_vetoes(x, y):
+        return False
+    weather_mid = t == "weather" and y >= 30
+    band_ = weather_mid or rules.cheap_no(t, y, x["series"])
+    prev = num(x, "mid_24h_ago")
+    if prev and y - prev >= max(prev * MAX_RECENT_MOVE, RECENT_MOVE_MIN_C):
+        return False                   # recent_move (yesterday's price from the candles)
+    first = num(x, "mid_first")
+    if first is not None and y - first > ROSE_SINCE_OPEN_C and not band_:
+        return False                   # rose_since_open (first candle, live uses the first 6 hours)
+    try:
+        import datetime as dt
+        when = dt.datetime.fromisoformat(x["entry"].replace("Z", "+00:00"))
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=dt.timezone.utc)
+        if edges.in_news_window(t, x["series"], when):
+            return False               # weather model update and gas daily update windows
+    except ValueError:
+        pass
     if t in rules.SHADOW_TAIL_TYPES and y <= 20:
         return False
     if t == "sports" and any(s in x["series"] for s in rules.SPORTS_FAV_SKIP):

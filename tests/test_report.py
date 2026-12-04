@@ -24,3 +24,14 @@ assert R.weight(none, "optimistic") == 0.0
 s = R.stats([base, dict(base, ticker="B", result="yes")], "realistic", boot=20)
 assert s["filled"] == 2 and abs(s["per1"] - ((61 / 39) - 1) / 2) < 1e-9
 print("report ok")
+
+# live vetoes rebuilt from series, dates and recorded prices
+band = dict(base, type="crypto", series="KXBTCD", ticker="KXBTCD-26DEC05-B95000", yes_mid="80", mid_m6h="78")
+assert not R.keep(band)                                                    # crypto range in the band
+assert R.keep(dict(band, ticker="KXBTCD-26DEC05-T95000"))                  # threshold is fine
+assert not R.keep(dict(base, type="politics", series="KXTRUMPSAY", yes_mid="10"))   # insider words
+assert not R.keep(dict(base, type="politics", series="KXPOL", yes_mid="10", mid_24h_ago="4"))  # recent move
+assert not R.keep(dict(base, type="politics", series="KXPOL", yes_mid="10", mid_first="5"))    # rose since open
+assert R.keep(dict(base, type="politics", series="KXPOL", yes_mid="10", mid_first="9", mid_24h_ago="9", hours_left="200", days_left="8.5"))
+assert not R.keep(dict(base, days_left="5"))                               # sports favorites: 3 days max
+print("report vetoes ok")
