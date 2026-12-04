@@ -872,3 +872,11 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-04T01:26:22+00:00,buy_no,KXCBDSWEDEN-26DEC16-HOLD,10,1,0.10,900.0%,filled 0.00 | Will Sveriges Riksbank maintain the current rate a
 2026-12-04T01:29:47+00:00,cancel,KXCBDSWEDEN-26DEC16-HOLD,10,,,,made room for a better pick (KXHORMUZPEAK-26DEC06-T4)
 2026-12-04T01:29:47+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,1,0.11,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-04T01:33:17+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,23,3,0.69,334.8%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
+2026-12-04T01:33:18+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXHORMUZPEAK-26DEC06-T4)
+2026-12-04T01:33:18+00:00,buy_no,KXUSGASCPI-26DEC10-T348,10,1,0.10,900.0%,filled 0.00 | Will Gasoline (All Types) in U.S. City Average for
+2026-12-04T01:37:04+00:00,cancel,KXUSGASCPI-26DEC10-T348,10,,,,made room for a better pick (KXHORMUZPEAK-26DEC06-T4)
+2026-12-04T01:37:04+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,1,0.11,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-04T01:40:35+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXHORMUZPEAK-26DEC06-T4)
+2026-12-04T01:44:03+00:00,buy_no,KXHORMUZPEAK-26DEC06-T3,18,2,0.36,455.6%,filled 0.00 | Will the highest single-day number of transit call
+2026-12-04T01:54:49+00:00,buy_no,KXSUEZWEEKLY-26DEC06-T300,28,1,0.28,257.1%,filled 0.00 | Will there be more than 300 transit calls through 
