@@ -855,3 +855,9 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-03T23:57:10+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,1,0.11,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
 2026-12-04T00:00:38+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXHIGHTLV-26DEC04-B58.5)
 2026-12-04T00:00:38+00:00,buy_no,KXCPICORE-26NOV-T0.1,16,1,0.16,525.0%,filled 0.00 | Will CPI Core rise more than 0.1% in November?
+2026-12-04T00:08:26+00:00,self_start,,,,,,"no sync in 3 min, starting with Render's DRY_RUN=false"
+2026-12-04T00:09:37+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,1,0.11,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-04T00:13:06+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXHIGHNY-26DEC04-B58.5)
+2026-12-04T00:13:06+00:00,buy_no,KXHIGHNY-26DEC04-B58.5,43,1,0.43,132.6%,"filled 0.00 | Will the maximum temperature be 58-59° on Dec 4, 2 | model gap 46"
+2026-12-04T00:16:34+00:00,buy_no,KXHIGHTSATX-26DEC04-B82.5,38,1,0.38,163.2%,"filled 0.00 | Will the maximum temperature be 82-83° on Dec 4, 2 | model gap 50"
+2026-12-04T00:27:38+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,24,3,0.72,316.7%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
