@@ -1,115 +1,117 @@
 {
-  "time": "2026-12-04T10:58:25+00:00",
+  "time": "2026-12-04T11:28:32+00:00",
   "filters": {
-    "scanned": 51826,
+    "scanned": 51881,
     "parlay": 0,
-    "no_quotes": 11179,
-    "wide_spread": 21149,
-    "not_lowprob": 2243,
-    "low_volume": 10522,
+    "no_quotes": 11158,
+    "wide_spread": 20979,
+    "not_lowprob": 2276,
+    "low_volume": 10711,
     "low_return": 0,
-    "already_happened": 4859,
-    "passed": 38,
-    "type_sports_skipped": 879,
-    "type_econ_release_skipped": 25,
-    "type_financial_price": 23,
-    "maker_fee_series": 629,
-    "type_tech_skipped": 7,
-    "recent_move": 82,
-    "type_politics_price": 16,
+    "already_happened": 4842,
+    "passed": 73,
+    "sports_fav_too_close_to_end": 5,
+    "type_sports_skipped": 852,
+    "sports_fav_too_far_ahead": 22,
+    "type_econ_release_skipped": 24,
+    "type_financial_price": 24,
+    "type_financial_too_far_ahead": 4,
+    "maker_fee_series": 639,
+    "type_tech_skipped": 8,
+    "recent_move": 83,
+    "type_politics_price": 15,
+    "type_culture_skipped": 22,
     "type_politics_too_close_to_end": 9,
     "touch_market": 1,
-    "type_financial_too_far_ahead": 5,
-    "type_culture_skipped": 21,
-    "type_weather_price_gap": 15,
-    "type_published_wk_skipped": 3,
-    "dropped_after_backtest": 4,
-    "weather_heavy_trading": 15,
-    "weather_same_day_cutoff": 4,
-    "weather_reading_in_play": 5,
+    "type_published_wk_skipped": 4,
+    "dropped_after_backtest": 1,
+    "type_weather_price_gap": 16,
+    "weather_heavy_trading": 16,
+    "weather_same_day_cutoff": 2,
     "weather_hot_tail": 5,
+    "weather_reading_in_play": 4,
     "type_weather_price": 3,
     "financial_not_single_stock": 1,
-    "type_crypto_skipped": 54,
-    "news_release_ahead": 30
+    "type_crypto_skipped": 50,
+    "news_release_ahead": 32
   },
   "top_candidates": [
     {
-      "ticker": "KXRAIN-26DEC04-NYC",
-      "price": 26,
-      "net": 2.8461538461538463,
-      "days": 0.7513203414236111,
-      "title": "Will it rain in New York City on Dec 4, 2026?"
+      "ticker": "KXINDSLGAME-26DEC04ODIBFC-BFC",
+      "price": 37,
+      "net": 1.7027027027027026,
+      "days": 2.0013750935069448,
+      "title": "Bengaluru wins"
     },
     {
-      "ticker": "KXRAIN-26DEC04-TPA",
-      "price": 67,
-      "net": 0.4925373134328358,
-      "days": 0.7513203414236111,
-      "title": "Will it rain in Tampa on Dec 4, 2026?"
+      "ticker": "KXPBAGAME-26DEC040630ROADCON-CON",
+      "price": 46,
+      "net": 1.173913043478261,
+      "days": 2.0013750935069448,
+      "title": "Converge Fiberxers wins"
     },
     {
-      "ticker": "KXHIGHNY-26DEC04-B58.5",
+      "ticker": "KXT20MATCH-26DEC040600MUMRAJ-MUM",
       "price": 41,
       "net": 1.4390243902439024,
-      "days": 0.7929870080902779,
-      "title": "Will the maximum temperature be 58-59\u00b0 on Dec 4, 2026?"
+      "days": 2.147208426840278,
+      "title": "Mumbai wins"
     },
     {
-      "ticker": "KXHIGHMIA-26DEC04-B84.5",
-      "price": 48,
-      "net": 1.0833333333333333,
-      "days": 0.7929870080902779,
-      "title": "Will the maximum temperature be 84-85\u00b0 on Dec 4, 2026?"
+      "ticker": "KXDOTA2GAME-26DEC040600TSNAVI-TS",
+      "price": 37,
+      "net": 1.7027027027027026,
+      "days": 1.9805417601736113,
+      "title": "Team Spirit wins"
     },
     {
-      "ticker": "KXHIGHMIA-26DEC04-B86.5",
-      "price": 49,
-      "net": 1.0408163265306123,
-      "days": 0.7929870080902779,
-      "title": "Will the maximum temperature be 86-87\u00b0 on Dec 4, 2026?"
+      "ticker": "KXIDNSLGAME-26DEC04BPIPEJ-PEJ",
+      "price": 44,
+      "net": 1.2727272727272727,
+      "days": 2.022208426840278,
+      "title": "Persija wins"
     },
     {
-      "ticker": "KXHIGHAUS-26DEC04-B84.5",
-      "price": 47,
-      "net": 1.127659574468085,
-      "days": 0.8346536747569445,
-      "title": "Will the maximum temperature be 84-85\u00b0 on Dec 4, 2026?"
+      "ticker": "KXCBAGAME-26DEC040700SHADXIN-SHAD",
+      "price": 30,
+      "net": 2.3333333333333335,
+      "days": 2.022208426840278,
+      "title": "Shanghai Sharks wins"
     },
     {
-      "ticker": "KXHIGHAUS-26DEC04-B82.5",
-      "price": 63,
-      "net": 0.5873015873015873,
-      "days": 0.8346536747569445,
-      "title": "Will the maximum temperature be 82-83\u00b0 on Dec 4, 2026?"
+      "ticker": "KXIDNSLGAME-26DEC04DEWMAU-DEW",
+      "price": 32,
+      "net": 2.125,
+      "days": 2.022208426840278,
+      "title": "Dewa United wins"
     },
     {
-      "ticker": "KXHIGHCHI-26DEC04-B58.5",
-      "price": 39,
-      "net": 1.564102564102564,
-      "days": 0.8346536747569445,
-      "title": "Will the maximum temperature be 58-59\u00b0 on Dec 4, 2026?"
+      "ticker": "KXCS2GAME-26DEC040630BBAST-BB",
+      "price": 44,
+      "net": 1.2727272727272727,
+      "days": 2.0013750935069448,
+      "title": "BB Team wins"
     },
     {
-      "ticker": "KXHIGHTDAL-26DEC04-B74.5",
-      "price": 53,
-      "net": 0.8867924528301887,
-      "days": 0.8346536747569445,
-      "title": "Will the maximum temperature be 74-75\u00b0 on Dec 4, 2026?"
+      "ticker": "KXCS2GAME-26DEC040630100TAUR-AUR",
+      "price": 41,
+      "net": 1.4390243902439024,
+      "days": 2.0013750935069448,
+      "title": "Aurora Gaming wins"
     },
     {
-      "ticker": "KXHIGHTSATX-26DEC04-B82.5",
-      "price": 33,
-      "net": 2.0303030303030303,
-      "days": 0.8346536747569445,
-      "title": "Will the maximum temperature be 82-83\u00b0 on Dec 4, 2026?"
+      "ticker": "KXSAUDIPLGAME-26DEC04NEOAKH-NEO",
+      "price": 44,
+      "net": 1.2727272727272727,
+      "days": 2.0499862046180555,
+      "title": "AL Suqoor wins"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T10:50:00Z",
-    "last_price_dollars": "0.0200",
-    "no_ask_dollars": "1.0000",
-    "no_bid_dollars": "0.3600",
+    "close_time": "2026-12-18T11:26:00Z",
+    "last_price_dollars": "0.0000",
+    "no_ask_dollars": "0.9000",
+    "no_bid_dollars": "0.8700",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -121,12 +123,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC040550ZARONYVE-ZARO",
-    "volume_24h_fp": "1345.88",
-    "volume_fp": "1449.92",
-    "yes_ask_dollars": "0.6400",
-    "yes_ask_size_fp": "0.01",
-    "yes_bid_dollars": "0.0000",
-    "yes_bid_size_fp": "0.00"
+    "ticker": "KXESOCCERGAME-26DEC040626MILLLOTT-TIE",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "0.00",
+    "yes_ask_dollars": "0.1300",
+    "yes_ask_size_fp": "2535.09",
+    "yes_bid_dollars": "0.1000",
+    "yes_bid_size_fp": "2815.93"
   }
 }
