@@ -62,7 +62,7 @@ edges.check.poly_search = lambda q: {}
 assert edges.check({"ticker": "KXCPI-30DEC-T3", "title": "CPI"}, 10, None, today, {}, set())[1] == \
     "type_econ_release_skipped"
 assert edges.check({"ticker": "KXINX-30DEC05-B6000", "title": "S&P"}, 10, None, today, {}, set(),
-                   hours_left=10)[1] == "type_financial_skipped"   # stock tails off since Dec 4
+                   hours_left=10)[1] == "financial_not_single_stock"
 assert edges.check({"ticker": "KXINX-30DEC05-B6000", "title": "S&P"}, 10, None, today, {},
                    {"TYPE:financial"}, hours_left=10)[1] == "auto_blocked_type_financial"
 tmp = tempfile.mkdtemp()

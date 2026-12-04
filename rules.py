@@ -35,9 +35,7 @@ TYPES = {
     # these lost money once fills were real, because informed YES buyers are the ones who fill us
     # single stocks only (edges.py), same day only: full year real fills $100 -> $216 unseen
     # half (without: $211), $641 over the year ($569). Small sample (about 18 picks a year).
-    # Dec 4: switched off. Real fills on single stock tails: -7% (31) and -1% (21) per $1 last
-    # year; the slot goes to the cheap NO band and sports favorites (+20% to +40% per $1)
-    "financial":    None,
+    "financial":    {"yes": (6, 20), "cutoff_h": 1, "max_days": 1},
     "published":    None,     # gas: filled picks -3.4% (both halves negative)
     "published_wk": None,     # too few picks, filled -1.5%
     "sports":       None,     # dropped: no edge in backtest or research (sportsbooks price games well)
@@ -156,6 +154,12 @@ def mid_no(mtype, yes_mid):
 SPORTS_FAV_YES = (50, 70)
 SPORTS_FAV_MIN_H = 3
 SPORTS_FAV_MAX_DAYS = 3
+
+
+# Shadow test (Dec 4): these 6-20c tails earned about 0% per $1 (single stocks -7%/-1%,
+# elections +1%/+6%). The engine still finds them but only logs them (scan_log decision
+# "shadow_test") so their real results can be checked before switching them back on.
+SHADOW_TAIL_TYPES = ("financial", "elections")
 
 
 def sports_fav(mtype, yes_mid, series=""):
