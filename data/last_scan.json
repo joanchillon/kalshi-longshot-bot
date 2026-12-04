@@ -1,117 +1,117 @@
 {
-  "time": "2026-12-04T11:28:32+00:00",
+  "time": "2026-12-04T12:28:18+00:00",
   "filters": {
-    "scanned": 51881,
+    "scanned": 51992,
     "parlay": 0,
-    "no_quotes": 11158,
-    "wide_spread": 20979,
-    "not_lowprob": 2276,
-    "low_volume": 10711,
+    "no_quotes": 11048,
+    "wide_spread": 20942,
+    "not_lowprob": 2542,
+    "low_volume": 10670,
     "low_return": 0,
-    "already_happened": 4842,
-    "passed": 73,
-    "sports_fav_too_close_to_end": 5,
-    "type_sports_skipped": 852,
+    "already_happened": 4828,
+    "passed": 70,
+    "type_sports_skipped": 881,
     "sports_fav_too_far_ahead": 22,
-    "type_econ_release_skipped": 24,
-    "type_financial_price": 24,
-    "type_financial_too_far_ahead": 4,
-    "maker_fee_series": 639,
+    "sports_fav_too_close_to_end": 7,
+    "type_econ_release_skipped": 23,
+    "type_financial_price": 22,
+    "type_financial_too_far_ahead": 5,
+    "maker_fee_series": 659,
     "type_tech_skipped": 8,
-    "recent_move": 83,
-    "type_politics_price": 15,
+    "recent_move": 88,
+    "type_politics_price": 14,
     "type_culture_skipped": 22,
-    "type_politics_too_close_to_end": 9,
+    "type_politics_too_close_to_end": 8,
     "touch_market": 1,
-    "type_published_wk_skipped": 4,
+    "type_weather_price_gap": 18,
+    "type_published_wk_skipped": 3,
     "dropped_after_backtest": 1,
-    "type_weather_price_gap": 16,
-    "weather_heavy_trading": 16,
-    "weather_same_day_cutoff": 2,
-    "weather_hot_tail": 5,
-    "weather_reading_in_play": 4,
-    "type_weather_price": 3,
+    "type_weather_price": 5,
+    "weather_reading_in_play": 7,
+    "weather_heavy_trading": 15,
+    "weather_hot_tail": 6,
+    "weather_same_day_cutoff": 1,
     "financial_not_single_stock": 1,
-    "type_crypto_skipped": 50,
-    "news_release_ahead": 32
+    "type_crypto_skipped": 48,
+    "news_release_ahead": 27
   },
   "top_candidates": [
     {
-      "ticker": "KXINDSLGAME-26DEC04ODIBFC-BFC",
-      "price": 37,
-      "net": 1.7027027027027026,
-      "days": 2.0013750935069448,
-      "title": "Bengaluru wins"
-    },
-    {
-      "ticker": "KXPBAGAME-26DEC040630ROADCON-CON",
-      "price": 46,
-      "net": 1.173913043478261,
-      "days": 2.0013750935069448,
-      "title": "Converge Fiberxers wins"
-    },
-    {
-      "ticker": "KXT20MATCH-26DEC040600MUMRAJ-MUM",
-      "price": 41,
-      "net": 1.4390243902439024,
-      "days": 2.147208426840278,
-      "title": "Mumbai wins"
-    },
-    {
-      "ticker": "KXDOTA2GAME-26DEC040600TSNAVI-TS",
-      "price": 37,
-      "net": 1.7027027027027026,
-      "days": 1.9805417601736113,
-      "title": "Team Spirit wins"
-    },
-    {
-      "ticker": "KXIDNSLGAME-26DEC04BPIPEJ-PEJ",
+      "ticker": "KXCS2GAME-26DEC040630BBAST-AST",
       "price": 44,
       "net": 1.2727272727272727,
-      "days": 2.022208426840278,
-      "title": "Persija wins"
-    },
-    {
-      "ticker": "KXCBAGAME-26DEC040700SHADXIN-SHAD",
-      "price": 30,
-      "net": 2.3333333333333335,
-      "days": 2.022208426840278,
-      "title": "Shanghai Sharks wins"
-    },
-    {
-      "ticker": "KXIDNSLGAME-26DEC04DEWMAU-DEW",
-      "price": 32,
-      "net": 2.125,
-      "days": 2.022208426840278,
-      "title": "Dewa United wins"
-    },
-    {
-      "ticker": "KXCS2GAME-26DEC040630BBAST-BB",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 2.0013750935069448,
-      "title": "BB Team wins"
+      "days": 1.9597571937499998,
+      "title": "Astralis wins"
     },
     {
       "ticker": "KXCS2GAME-26DEC040630100TAUR-AUR",
-      "price": 41,
-      "net": 1.4390243902439024,
-      "days": 2.0013750935069448,
+      "price": 40,
+      "net": 1.5,
+      "days": 1.9597571937499998,
       "title": "Aurora Gaming wins"
     },
     {
       "ticker": "KXSAUDIPLGAME-26DEC04NEOAKH-NEO",
+      "price": 47,
+      "net": 1.127659574468085,
+      "days": 2.008368304861111,
+      "title": "AL Suqoor wins"
+    },
+    {
+      "ticker": "KXSAUDIPLGAME-26DEC04KHAITJ-ITJ",
+      "price": 48,
+      "net": 1.0833333333333333,
+      "days": 2.0187849715277775,
+      "title": "Al-Ittihad wins"
+    },
+    {
+      "ticker": "KXODIMATCH-26DEC040300ENGSAA-SAA",
+      "price": 34,
+      "net": 1.9411764705882353,
+      "days": 2.14725719375,
+      "title": "South Africa A wins"
+    },
+    {
+      "ticker": "KXMYSLGAME-26DEC04KELNEG-NEG",
       "price": 44,
       "net": 1.2727272727272727,
-      "days": 2.0499862046180555,
-      "title": "AL Suqoor wins"
+      "days": 2.02225719375,
+      "title": "Negeri Sembilan wins"
+    },
+    {
+      "ticker": "KXQSTARSGAME-26DEC04SHAALG-ALG",
+      "price": 45,
+      "net": 1.2222222222222223,
+      "days": 2.02225719375,
+      "title": "Al Gharafa wins"
+    },
+    {
+      "ticker": "KXISRNLGAME-26DEC04HKSHAC-HKS",
+      "price": 44,
+      "net": 1.2727272727272727,
+      "days": 2.02225719375,
+      "title": "Kfar Saba wins"
+    },
+    {
+      "ticker": "KXCS2GAME-26DEC040900G2AINF-INF",
+      "price": 46,
+      "net": 1.173913043478261,
+      "days": 2.0639238604166663,
+      "title": "Infinite wins"
+    },
+    {
+      "ticker": "KXCS2GAME-26DEC040900THEKAL-KAL",
+      "price": 38,
+      "net": 1.631578947368421,
+      "days": 2.0639238604166663,
+      "title": "Kaleido wins"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T11:26:00Z",
-    "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.9000",
-    "no_bid_dollars": "0.8700",
+    "close_time": "2026-12-18T12:26:00Z",
+    "last_price_dollars": "0.3200",
+    "no_ask_dollars": "0.6300",
+    "no_bid_dollars": "0.5900",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -123,12 +123,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC040626MILLLOTT-TIE",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "0.00",
-    "yes_ask_dollars": "0.1300",
-    "yes_ask_size_fp": "2535.09",
-    "yes_bid_dollars": "0.1000",
-    "yes_bid_size_fp": "2815.93"
+    "ticker": "KXEBASKETBALLGAME-26DEC040726TYLEWALT-WALT",
+    "volume_24h_fp": "65.00",
+    "volume_fp": "3073.43",
+    "yes_ask_dollars": "0.4100",
+    "yes_ask_size_fp": "95.00",
+    "yes_bid_dollars": "0.3700",
+    "yes_bid_size_fp": "1868.72"
   }
 }
