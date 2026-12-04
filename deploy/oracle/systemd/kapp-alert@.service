@@ -1,0 +1,7 @@
+[Unit]
+Description=Kapp alert for %i
+# no OnFailure here (no alert loops); a failed alert stays visible as a failed unit and in the journal
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/kapp-alert.sh "%i failed"

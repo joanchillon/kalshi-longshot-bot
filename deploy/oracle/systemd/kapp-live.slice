@@ -1,0 +1,7 @@
+[Unit]
+Description=Live trading bots (protected from backtests)
+
+[Slice]
+MemoryLow=@LIVE_MEMORY_LOW@
+CPUWeight=1000
+IOWeight=1000

@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly reboot window: Sunday 12:30 UTC (4:30 am Pacific) only
+
+[Timer]
+OnCalendar=Sun *-*-* 12:30:00 UTC
+Persistent=false
+
+[Install]
+WantedBy=timers.target

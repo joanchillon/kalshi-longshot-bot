@@ -156,6 +156,8 @@ def load_env():
 # A live engine refuses to start without a valid ENGINE_HOST_ID (check_live_config).
 HOST_ID = os.environ.get("ENGINE_HOST_ID", "").strip()
 HOST_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
+# public raw URL: works only while the repo is public; a private repo makes this fail (orders blocked)
+# until LEASE_FILE (Oracle's synced copy) or an authenticated read is used instead
 LEASE_URL = os.environ.get("LEASE_URL") or f"https://raw.githubusercontent.com/{endpoints.REPO}/main/data/lease.json"
 LEASE_FILE = os.environ.get("LEASE_FILE", "")
 LEASE_CACHE_S = 60

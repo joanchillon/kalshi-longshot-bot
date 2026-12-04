@@ -1,0 +1,11 @@
+[Unit]
+Description=Backtests and research (hard caps; live trading always wins)
+
+[Slice]
+MemoryHigh=4G
+MemoryMax=@BACKTEST_MEMORY_MAX@
+MemorySwapMax=512M
+CPUQuota=@BACKTEST_CPU_QUOTA@
+CPUWeight=10
+IOWeight=10
+TasksMax=200

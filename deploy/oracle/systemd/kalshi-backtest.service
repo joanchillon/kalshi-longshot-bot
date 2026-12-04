@@ -1,0 +1,22 @@
+[Unit]
+Description=Kapp backtest: the 8 parts one after another, one shard at a time (no parallel shards)
+OnFailure=kapp-alert@%n.service
+
+[Service]
+Type=oneshot
+User=kalshi
+Group=kalshi
+Slice=kapp-backtest.slice
+Nice=19
+IOSchedulingClass=idle
+OOMScoreAdjust=900
+WorkingDirectory=/srv/kalshi/app
+# public market data only: no trading key in this unit
+Environment=BT_DAYS=365 BT_TRADES=1
+ExecStart=/usr/bin/flock -n /srv/kalshi/cache/backtest.lock /usr/local/bin/kalshi-backtest.sh
+TimeoutStartSec=12h
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/kalshi
+PrivateTmp=true

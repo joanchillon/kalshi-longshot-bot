@@ -1,0 +1,7 @@
+[Unit]
+Description=Reboot only if an update asked for it
+OnFailure=kapp-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/kapp-reboot-if-needed.sh

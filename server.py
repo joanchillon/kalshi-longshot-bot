@@ -69,6 +69,14 @@ KEEPALIVE_MINUTES = 5                  # free Render sleeps after 15 idle minute
 CLIENT = None
 
 
+def startup_check():
+    """Same rule as engine.check_live_config, on this machine's own DRY_RUN (RENDER_DRY_RUN):
+    live without a valid ENGINE_HOST_ID refuses to start."""
+    if not RENDER_DRY_RUN and not kb.host_valid():
+        print(f"refusing to start live: ENGINE_HOST_ID {kb.HOST_ID!r} missing or invalid", file=sys.stderr)
+        raise SystemExit(2)
+
+
 def state_digest(state):
     """Same digest on any machine for the same state (used to check the move to Oracle)."""
     import hashlib
@@ -227,7 +235,9 @@ def merge_state(saved, live):
 def sync(payload):
     flush_live_logs()
     with LOCK:
-        kb.DRY_RUN = bool(payload.get("dry_run", True))
+        # live only if BOTH this machine's DRY_RUN and the sync's say live: they can never disagree
+        # in the dangerous direction (the startup check only vouches for this machine's setting)
+        kb.DRY_RUN = bool(payload.get("dry_run", True)) or RENDER_DRY_RUN
         kb.EXTRA_BLOCKED = set(payload.get("blocked") or [])
         kb.EXTRA_TYPE_STATS = payload.get("type_stats") or {}
         STATUS["keepalive"] = bool(payload.get("keepalive", True))
@@ -371,9 +381,7 @@ def keepalive():
 
 
 if __name__ == "__main__":
-    if not RENDER_DRY_RUN and not kb.host_valid():   # live without a valid ENGINE_HOST_ID: refuse to start
-        print(f"refusing to start live: ENGINE_HOST_ID {kb.HOST_ID!r} missing or invalid", file=sys.stderr)
-        raise SystemExit(2)
+    startup_check()
     threading.Thread(target=loop, daemon=True).start()
     threading.Thread(target=keepalive, daemon=True).start()
     if kb.API_KEY_ID and not kb.API_KEY_ID.startswith("PASTE"):
