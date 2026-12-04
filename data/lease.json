@@ -1,0 +1,1 @@
+{"owner": "render", "since": "2026-12-04", "note": "only this host may send orders when LEASE_REQUIRED=1"}

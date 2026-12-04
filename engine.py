@@ -149,6 +149,38 @@ def load_env():
 
 
 # ---------------------------------------------------------------- API client
+# ---------------------------------------------------------------- production lease
+# Only the machine named in data/lease.json may send orders. Off unless LEASE_REQUIRED=1
+# (set on both Render and Oracle before the move). Anything unclear means no orders (cancels
+# still work): unreadable lease, other owner, missing host name.
+LEASE_REQUIRED = os.environ.get("LEASE_REQUIRED", "0") == "1"
+HOST_ID = os.environ.get("ENGINE_HOST_ID", "")
+LEASE_URL = os.environ.get("LEASE_URL") or f"https://raw.githubusercontent.com/{endpoints.REPO}/main/data/lease.json"
+LEASE_FILE = os.environ.get("LEASE_FILE", "")
+_lease = {"t": 0.0, "ok": False}
+
+
+def lease_ok():
+    if not LEASE_REQUIRED:
+        return True
+    if time.time() - _lease["t"] < 60:
+        return _lease["ok"]
+    ok = False
+    try:
+        if LEASE_FILE:
+            with open(LEASE_FILE) as f:
+                lease = json.load(f)
+        else:
+            r = requests.get(LEASE_URL, params={"t": int(time.time())}, timeout=10)
+            r.raise_for_status()
+            lease = r.json()
+        ok = bool(HOST_ID) and lease.get("owner") == HOST_ID
+    except Exception:
+        ok = False
+    _lease.update(t=time.time(), ok=ok)
+    return ok
+
+
 class Kapp:
     def __init__(self, key_id, key_path):
         self.key_id = key_id
@@ -178,6 +210,8 @@ class Kapp:
         }
 
     def req(self, method, path, params=None, body=None):
+        if method == "POST" and path.startswith("/portfolio") and "orders" in path and not lease_ok():
+            raise RuntimeError(f"production lease not held by {HOST_ID or '?'}: order not sent")
         full = API + path
         for attempt in range(4):
             r = self.s.request(method, BASE + full, params=params,
