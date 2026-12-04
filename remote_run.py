@@ -318,9 +318,6 @@ def main():
     if out["equity_rows"]:
         with open(EQUITY, "a") as f:
             f.write("\n".join(out["equity_rows"]) + "\n")
-    if out.get("batch_id"):
-        with open(ACK, "w") as f:                          # committed with the data: the server
-            f.write(out["batch_id"])                       # frees the batch once it reads this back
     with open(STATE, "w") as f:
         json.dump(out["state"], f)
     if out["paused"]:
@@ -390,6 +387,9 @@ def main():
     except Exception as e:
         print("info data:", e)
     (append_new if out.get("resent") else kb2.append_rows)(os.path.join(DATA, "clv.csv"), kb2.CLV_FIELDS, out.get("clv_rows") or [])
+    if out.get("batch_id"):                # last: only once every row of the batch is written,
+        with open(ACK, "w") as f:          # so a failed run never confirms half a batch
+            f.write(out["batch_id"])       # (the server frees the batch once it reads this back)
     if out["scan"]:
         with open(os.path.join(DATA, "last_scan.json"), "w") as f:
             json.dump(out["scan"], f, indent=2)

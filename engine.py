@@ -444,6 +444,8 @@ def opening_mid(k, m, st):
         if yb and ya and ya > yb:
             val = (yb + ya) / 2
             break
+    if val is None and now() < o + dt.timedelta(hours=6):
+        return None                        # first hours not traded yet: ask again next scan
     cache[t] = val
     if len(cache) > 3000:
         for old in list(cache)[:-3000]:
@@ -659,20 +661,23 @@ def log_queue(k, st, resting):
     if not resting or time.time() - st.get("queue_logged", 0) < 600:
         return
     st["queue_logged"] = time.time()
-    tickers = sorted({o.get("ticker") for o in resting if o.get("ticker")})[:50]
-    try:
-        r = k.req("GET", "/portfolio/orders/queue_positions", params={"market_tickers": ",".join(tickers)})
-    except Exception as e:
-        if not st.get("queue_err"):
-            st["queue_err"] = 1
-            log(["note", "", "", "", "", "", f"queue positions unavailable: {str(e)[:120]}"])
-        return
+    tickers = sorted({o.get("ticker") for o in resting if o.get("ticker")})
     when = now().isoformat(timespec="seconds")
     by_id = {o.get("order_id"): o.get("ticker") for o in resting}
-    rows = [{"time": when, "order_id": q.get("order_id"), "ticker": by_id.get(q.get("order_id"), q.get("market_ticker", "")),
-             "queue_position": q.get("queue_position", q.get("queue_position_fp", ""))}
-            for q in (r.get("queue_positions") or [])]
-    append_rows(QUEUE_FILE, QUEUE_FIELDS, rows)
+    for i in range(0, len(tickers), 50):              # the endpoint takes 50 markets per call
+        try:
+            r = k.req("GET", "/portfolio/orders/queue_positions",
+                      params={"market_tickers": ",".join(tickers[i:i + 50])})
+        except Exception as e:
+            if not st.get("queue_err"):
+                st["queue_err"] = 1
+                log(["note", "", "", "", "", "", f"queue positions unavailable: {str(e)[:120]}"])
+            return
+        rows = [{"time": when, "order_id": q.get("order_id"),
+                 "ticker": by_id.get(q.get("order_id"), q.get("market_ticker", "")),
+                 "queue_position": q.get("queue_position", q.get("queue_position_fp", ""))}
+                for q in (r.get("queue_positions") or [])]
+        append_rows(QUEUE_FILE, QUEUE_FIELDS, rows)
 
 
 def log_metar(st, get=None):
@@ -693,6 +698,17 @@ def log_metar(st, get=None):
         rows.append({"station": sid, "obs_time": dt.datetime.fromtimestamp(int(ot), dt.timezone.utc)
                      .isoformat(timespec="minutes"), "temp_c": o["temp"]})
     append_rows(METAR_FILE, METAR_FIELDS, rows)
+
+
+def order_price(ticker, yes_mid, no_bid, no_ask):
+    """Our resting NO price. Shared with the backtest so both price orders the same way."""
+    if ticker.startswith(WEATHER_PREFIXES) and yes_mid < edges.WEATHER_MID_C:
+        return no_bid                      # weather tails: join the best bid (year test: +4% on the
+                                           # unseen half with cautious fills, smaller drop)
+    if ticker.startswith(WEATHER_PREFIXES):
+        return max(1, no_bid - 1)          # weather middles: rest 2c under the usual price; prices swing
+                                           # hard in the afternoon and still fill (Dec 2026 sim: +8%/+3%/+12%)
+    return no_bid + 1 if no_bid + 1 < no_ask else no_bid   # improve best NO bid by 1c, stay maker
 
 
 def find_candidates(k, st=None, blocked=frozenset()):
@@ -768,15 +784,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
             skip("weather_heavy_trading")
             continue                       # heavy trading on a weather market: someone knows (lost 10% in test)
         no_bid, no_ask = 100 - ya, 100 - yb
-        price = no_bid + 1                 # improve best NO bid by 1c
-        if price >= no_ask:                # would cross, stay maker
-            price = no_bid
-        if t.startswith(WEATHER_PREFIXES) and yes_mid < edges.WEATHER_MID_C:
-            price = no_bid                 # weather tails: join the best bid instead (year test:
-                                           # +4% on the unseen half with cautious fills, smaller drop)
-        elif weather_mid:
-            price = max(1, no_bid - 1)     # weather middles: rest 2c under the usual price; prices swing
-                                           # hard in the afternoon and still fill (Dec 2026 sim: +8%/+3%/+12%)
+        price = order_price(t, yes_mid, no_bid, no_ask)
         # first pass without fees (most series charge makers nothing); the real fee
         # check comes below once the series' fee type is known. Assuming the fee here
         # wrongly threw out the cheapest weather picks.

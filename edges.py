@@ -960,6 +960,9 @@ def weather_check(m, series, yes_mid, ticker_date, today):
     if ahead < 0 or ahead > WEATHER_MAX_DAYS_AHEAD:
         return False, "weather_too_far"
     station = HIGH_SERIES.get(series)
+    if ahead == 0 and series.startswith("KXLOW"):
+        return False, "weather_low_same_day"   # same-day lows were always skipped (no station in
+                                               # HIGH_SERIES); kept on purpose until tested
     if ahead == 0:
         seen = same_day_reading_check(m, series, ticker_date, weather_check.state)
         if seen == "certain_no":

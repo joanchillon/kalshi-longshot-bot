@@ -35,6 +35,7 @@ def run(data_dir, get=None, now=None):
     urls = state.setdefault("urls", {})
     stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
     rows = []
+    ok = 0
     for series, info in edges.HIGH_SERIES.items():
         try:
             if series not in urls:
@@ -47,6 +48,7 @@ def run(data_dir, get=None, now=None):
                              "nws_updated": props.get("updateTime") or props.get("generatedAt") or "",
                              "period_start": p.get("startTime", ""), "is_day": int(bool(p.get("isDaytime"))),
                              "temp_f": p.get("temperature", ""), "rain_pct": 0 if rain is None else rain})
+            ok += 1
         except Exception as e:
             urls.pop(series, None)          # grid can move: look it up again next time
             print("nws forecast", series, e)
@@ -57,8 +59,8 @@ def run(data_dir, get=None, now=None):
         if new:
             w.writeheader()
         w.writerows(rows)
-    if rows:
-        state["last"] = now
+    if ok >= 0.8 * len(edges.HIGH_SERIES):  # most cities came back: done for 6 hours,
+        state["last"] = now                 # otherwise try again next sync
     with open(state_path, "w") as f:
         json.dump(state, f, indent=1)
     return len(rows)

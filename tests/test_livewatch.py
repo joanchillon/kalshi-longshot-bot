@@ -46,7 +46,8 @@ assert not deleted
 g._on_message(None, json.dumps({"type": "ticker", "msg": {"market_ticker": "KXA-1",
                                 "yes_bid_dollars": "0.07", "yes_ask_dollars": "0.08"}}))
 assert deleted == ["/portfolio/events/orders/o1"] and "KXA-1" not in g.watch
-assert logged[-1][1] == "KXA-1" and "live guard" in logged[-1][-1]
+q = g.drain_logs()                      # queued for the server to write under its lock
+assert q[-1][1] == "KXA-1" and "live guard" in q[-1][-1] and not g.drain_logs()
 # watch shrinks: unsubscribe the gone market
 g.set_watch({"KXB-1": {"placed": 8.0, "orders": ["o2"]}, "KXC-1": {"placed": 3.0, "orders": ["o3"]}})
 cmds = [(m["cmd"], m["params"].get("action"), tuple(m["params"]["market_tickers"])) for m in sent[1:]]

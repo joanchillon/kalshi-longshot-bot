@@ -42,6 +42,7 @@ class LiveGuard:
         self.sid = None
         self.ws = None
         self.next_id = 1
+        self.logs = []             # log rows waiting for the server to write them (drain_logs)
         self.status = {"connected": False, "pulled": 0, "last_msg": 0.0, "error": None}
 
     # ------------------------------------------------------------ fed by the minute guard
@@ -110,6 +111,16 @@ class LiveGuard:
         if (yb + ya) / 2 - float(w["placed"]) >= self.kb.GUARD_MOVE_C:
             self._pull(t, w)
 
+    def _log(self, row):
+        """Queued, not written: the server writes these under its sync lock (drain_logs)."""
+        with self.lock:
+            self.logs.append(row)
+
+    def drain_logs(self):
+        with self.lock:
+            rows, self.logs = getattr(self, "logs", []), []
+        return rows
+
     def _pull(self, t, w):
         with self.lock:
             if t not in self.watch:
@@ -119,11 +130,11 @@ class LiveGuard:
         k = self.make_client()
         for oid in w.get("orders", []):
             if self.kb.DRY_RUN:
-                self.kb.log(["would_cancel", t, "", "", "", "", why])
+                self._log(["would_cancel", t, "", "", "", "", why])
                 continue
             try:
                 k.req("DELETE", f"/portfolio/events/orders/{oid}", params={"market_ticker": t})
-                self.kb.log(["cancel", t, "", "", "", "", why])
+                self._log(["cancel", t, "", "", "", "", why])
                 self.status["pulled"] += 1
             except Exception as e:
                 self.status["error"] = f"cancel {t}: {str(e)[:120]}"

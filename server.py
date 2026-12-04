@@ -118,38 +118,61 @@ def loop():
         try:
             if (not STATUS["synced"]
                     and time.time() - STATUS["started"] > SELF_START_MINUTES * 60):
-                # GitHub's scheduler is unreliable: don't sit idle waiting for it.
+                # GitHub's scheduler is unreliable: don't sit idle waiting for it. But never trade
+                # live on an empty state (peak, add-ons, our tickers): wait until the restore works.
                 STATUS["github_state"] = restore_from_github()
-                with LOCK:
-                    kb.DRY_RUN = RENDER_DRY_RUN
-                    kb.log(["self_start", "", "", "", "", "",
-                            f"no sync in {SELF_START_MINUTES} min, starting with Render's "
-                            f"DRY_RUN={'true' if RENDER_DRY_RUN else 'false'}"])
-                STATUS["synced"] = True
-                STATUS["self_started"] = True
-            if STATUS["synced"]:
-                now = time.time()
-                if now - STATUS["last_stop_loss"] >= STOP_LOSS_MINUTES * 60:
+                if STATUS["github_state"]:
                     with LOCK:
-                        kb.stop_loss(client())
-                    STATUS["last_stop_loss"] = time.time()
-                if now - STATUS["last_guard"] >= GUARD_MINUTES * 60:
+                        kb.DRY_RUN = RENDER_DRY_RUN
+                        kb.log(["self_start", "", "", "", "", "",
+                                f"no sync in {SELF_START_MINUTES} min, starting with Render's "
+                                f"DRY_RUN={'true' if RENDER_DRY_RUN else 'false'}"])
+                    STATUS["synced"] = True
+                    STATUS["self_started"] = True
+                elif not STATUS.get("restore_failed_logged"):
+                    STATUS["restore_failed_logged"] = True
                     with LOCK:
-                        kb.guard(client())
-                    STATUS["last_guard"] = time.time()
-                if now - STATUS["last_scan"] >= SCAN_MINUTES * 60:
-                    with LOCK:
-                        kb.run_once(client())
-                    STATUS["last_scan"] = time.time()
-                STATUS["last_error"] = None
+                        kb.log(["note", "", "", "", "", "",
+                                "saved state not reachable on GitHub: waiting for it or a sync before trading"])
         except Exception as e:
             STATUS["last_error"] = f"{type(e).__name__}: {str(e)[:200]}"
-            traceback.print_exc()
-            with LOCK:
-                kb.log(["crash", "", "", "", "", "", STATUS["last_error"]])
-            STATUS["last_scan"] = time.time()          # don't hammer on errors
-            STATUS["last_stop_loss"] = time.time()
+        flush_live_logs()
+        if STATUS["synced"]:
+            # each job fails on its own: one crash doesn't hold back the others
+            run_job("last_stop_loss", STOP_LOSS_MINUTES, lambda: kb.stop_loss(client()))
+            run_job("last_guard", GUARD_MINUTES, lambda: kb.guard(client()))
+            run_job("last_scan", SCAN_MINUTES, lambda: kb.run_once(client()))
         time.sleep(20)
+
+
+def run_job(stamp, minutes, job):
+    if time.time() - STATUS[stamp] < minutes * 60:
+        return
+    try:
+        with LOCK:
+            job()
+        STATUS["last_error"] = None
+    except Exception as e:
+        STATUS["last_error"] = f"{type(e).__name__}: {str(e)[:200]}"
+        traceback.print_exc()
+        with LOCK:
+            kb.log(["crash", "", "", "", "", "", STATUS["last_error"]])
+    STATUS[stamp] = time.time()                    # don't hammer on errors
+
+
+LIVE = None
+
+
+def flush_live_logs():
+    """The live guard thread queues its log rows; write them under the lock so a sync
+    can't read and delete the log file in the middle of a write."""
+    if LIVE is None:
+        return
+    rows = LIVE.drain_logs()
+    if rows:
+        with LOCK:
+            for row in rows:
+                kb.log(row)
 
 
 # ---------------------------------------------------------------- sync
@@ -175,6 +198,7 @@ def merge_state(saved, live):
 
 
 def sync(payload):
+    flush_live_logs()
     with LOCK:
         kb.DRY_RUN = bool(payload.get("dry_run", True))
         kb.EXTRA_BLOCKED = set(payload.get("blocked") or [])

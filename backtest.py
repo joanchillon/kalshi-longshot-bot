@@ -260,8 +260,10 @@ def cached_candles(ticker, a, b):
 def store_candles(ticker, a, b, candles):
     rows = compact(candles)
     mids = [(r[1] + r[2]) / 2 for r in rows if r[1] and r[2]]
-    entry = {"w": [a, b], "skip": 1} if (not mids or min(mids) > 30 or max(mids) < 2) \
-        else {"w": [a, b], "c": rows}
+    # Skip only markets that never had a price. The old rule also skipped markets whose YES
+    # never fell below 30c, which on a later run silently dropped favorites that went on to
+    # win (our losing NO picks) from the band and sports tests. Cache key bumped to bt-v2.
+    entry = {"w": [a, b], "skip": 1} if not mids else {"w": [a, b], "c": rows}
     with CACHE_LOCK:
         CACHE["candles"][ticker] = entry
 
@@ -409,7 +411,7 @@ def replay(m, mtype, series, fee_rate):
         if not ok:
             continue
         no_bid, no_ask = 100 - ya, 100 - yb
-        price = no_bid + 1 if no_bid + 1 < no_ask else no_bid
+        price = kb.order_price(m["ticker"], mid, no_bid, no_ask)   # same as the live engine
         fee = kb.fee_cents(1, price, fee_rate)
         if (100 - price - fee) / (price + fee) < kb.MIN_NET_RETURN:
             continue
