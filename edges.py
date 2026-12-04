@@ -171,8 +171,8 @@ def expected_edge(mtype, yes_mid):
         if (yes_mid or 0) >= WEATHER_MID_C:
             return 0.10                                     # middle brackets: +7% to +20% a year
         return 0.005 if (yes_mid or 0) < 5 else 0.015      # 2-5c: +0.5%, 7-8.5c: +1.5%
-    if rules.mid_no(mtype, yes_mid):
-        return 0.20                                         # non-weather cheap NO band: +22% to +66%
+    if rules.mid_no(mtype, yes_mid) or (mtype == "sports" and 50 <= (yes_mid or 0) < 70):
+        return 0.20                                         # cheap NO band +22% to +66%, sports favorites +20%
     return EXPECTED_EDGE.get(mtype, 0.005)
 
 
@@ -1218,9 +1218,11 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
         mtype = "sports"                 # category lookup failed but it's clearly a game
     if "TYPE:" + mtype in blocked:
         return False, f"auto_blocked_type_{mtype}"
-    ok, why = rules.allows(mtype, yes_mid, hours_left, days_left)
+    ok, why = rules.allows(mtype, yes_mid, hours_left, days_left, series)
     if not ok:
         return False, why
+    if rules.sports_fav(mtype, yes_mid, series):
+        return True, "sports_fav_ok"          # tested on every game line, no odds key needed
     # price models: the pick goes ahead only if the model also says YES is overpriced
     # (the Deribit crypto model was dropped: over a year the 251 picks it blocked won +3.4%)
     if series.startswith(rules.DROPPED):

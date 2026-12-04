@@ -61,6 +61,10 @@ def problems_for(c, st):
     y = c.get("yes_mid")
     if c.get("reason") == "weather_impossible_value":
         return out                                   # allowed at any price by design
+    if rules.sports_fav(mtype, y, series):
+        if c.get("price") is None or not (28 <= c["price"] <= 52):
+            out.append(f"odd NO price {c.get('price')} for a sports favorite")
+        return out
     if rules.mid_no(mtype, y):
         if c.get("price") is None or not (8 <= c["price"] <= 52):
             out.append(f"odd NO price {c.get('price')} for the cheap NO band")

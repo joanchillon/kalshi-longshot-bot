@@ -20,3 +20,15 @@ assert chk("KXBTC-26DEC04-B90000", "Crypto", 60) == (False, "crypto_not_threshol
 # tails keep their checks
 assert chk("KXINX-26DEC04-T6000", "Financials", 10) == (False, "financial_not_single_stock")
 print("band checks ok")
+# sports favorites: game lines at YES 50-70, 3h+ before the end, no odds key needed
+import rules
+def chk_s(ticker, yes, hours):
+    st = {"series_cat": {ticker.split("-")[0]: {"c": "Sports", "f": "", "t": 9e12}}}
+    m = {"ticker": ticker, "title": "Team A vs Team B", "event_ticker": ticker.rsplit("-", 1)[0]}
+    return edges.check(m, yes, today, today, st, set(), fetch_category=lambda s: {"category": "Sports"},
+                       hours_left=hours, days_left=1)
+assert chk_s("KXCS2GAME-26DEC04TEAMATEAMB-TEAMA", 60, 10) == (True, "sports_fav_ok")
+assert chk_s("KXCS2GAME-26DEC04TEAMATEAMB-TEAMA", 60, 2)[0] is False          # too close to the end
+assert chk_s("KXCS2GAME-26DEC04TEAMATEAMB-TEAMA", 75, 10)[0] is False         # outside 50-70
+assert chk_s("KXNBAPTS-26DEC04-PLAYER20", 60, 10)[0] is False                 # props stay off
+print("sports favorites ok")

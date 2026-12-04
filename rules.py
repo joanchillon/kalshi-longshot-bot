@@ -148,8 +148,32 @@ def mid_no(mtype, yes_mid):
     return 50 <= yes_mid < 70 and mtype != "mentions"
 
 
-def allows(mtype, yes_mid, hours_left=None, days_left=None):
+# Sports game favorites (added Dec 4): NO on a game's favorite at YES 50-70c, 3h+ before the
+# market ends. Real trade tape: +22.4% / +21.9% per $1 last year (1,619 / 1,265 picks),
+# +19.5% the year before (199); total gains +17% / +19% / +6% on top of the live rules.
+SPORTS_FAV_YES = (50, 70)
+SPORTS_FAV_MIN_H = 3
+SPORTS_FAV_MAX_DAYS = 3
+
+
+def sports_fav(mtype, yes_mid, series=""):
+    return (mtype == "sports" and yes_mid is not None and series.endswith(("GAME", "MATCH"))
+            and SPORTS_FAV_YES[0] <= yes_mid < SPORTS_FAV_YES[1])
+
+
+def cheap_no(mtype, yes_mid, series=""):
+    """Either cheap NO rule (non-weather band or sports favorites)."""
+    return mid_no(mtype, yes_mid) or sports_fav(mtype, yes_mid, series)
+
+
+def allows(mtype, yes_mid, hours_left=None, days_left=None, series=""):
     """(ok, reason) for the type's own price range and timing."""
+    if sports_fav(mtype, yes_mid, series):
+        if hours_left is not None and hours_left < SPORTS_FAV_MIN_H:
+            return False, "sports_fav_too_close_to_end"
+        if days_left is not None and days_left > SPORTS_FAV_MAX_DAYS:
+            return False, "sports_fav_too_far_ahead"
+        return True, "ok"
     if mid_no(mtype, yes_mid):
         if hours_left is not None and hours_left < MID_NO_CUTOFF_H:
             return False, f"type_{mtype}_too_close_to_end"

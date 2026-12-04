@@ -780,7 +780,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
         # Losses have this in common: YES climbed from where the market opened to our price
         # (1,300 such picks were priced about right: no edge). Skip markets that rose to us.
         first = opening_mid(k, m, st)
-        mid_band = weather_mid or rules.mid_no(edges.last_mtype(t, st), yes_mid)
+        mid_band = weather_mid or rules.cheap_no(edges.last_mtype(t, st), yes_mid, series_of(t))
         if first is not None and yes_mid - first > ROSE_SINCE_OPEN_C and not mid_band:
             skip("rose_since_open")
             continue
@@ -1275,8 +1275,8 @@ def run_once(k):
                        frac * edges.weather_size_mult(c["series"], c["ticker"], c.get("yes_mid"), cond)))
         if c.get("reason") == "weather_impossible_value":
             frac = edges.SIZE_MAX                  # the station can't report a YES value
-        if rules.mid_no(c.get("mtype"), c.get("yes_mid")):
-            frac = edges.SIZE_MAX                  # non-weather cheap NO band: 3% like weather middles
+        if rules.cheap_no(c.get("mtype"), c.get("yes_mid"), c["series"]):
+            frac = edges.SIZE_MAX                  # cheap NO band and sports favorites: 3%
         c["gap"] = None
         if c.get("mtype") == "weather" and (c.get("yes_mid") or 0) >= edges.WEATHER_MID_C:
             try:
@@ -1349,7 +1349,8 @@ def run_once(k):
                     ym = c.get("yes_mid")
                     kind = ("weather middle" if c.get("mtype") == "weather" and (ym or 0) >= edges.WEATHER_MID_C
                             else "weather tail" if c.get("mtype") == "weather"
-                            else "cheap NO band" if rules.mid_no(c.get("mtype"), ym) else "lowprob")
+                            else "cheap NO band" if rules.mid_no(c.get("mtype"), ym)
+                            else "sports favorite" if rules.sports_fav(c.get("mtype"), ym, c["series"]) else "lowprob")
                     append_rows(PRED_FILE, PRED_FIELDS, [{
                         "time": now().isoformat(timespec="seconds"), "ticker": c["ticker"], "mtype": c.get("mtype"), "kind": kind,
                         "yes_mid": ym, "no_price_c": c["price"], "frac": round(frac, 4),
