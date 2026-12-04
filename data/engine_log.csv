@@ -864,3 +864,11 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-04T00:38:25+00:00,buy_no,KXHIGHTSEA-26DEC04-B48.5,29,1,0.29,244.8%,"filled 0.00 | Will the maximum temperature be 48-49° on Dec 4, 2 | model gap 58"
 2026-12-04T00:49:14+00:00,buy_no,KXHIGHTSATX-26DEC04-B82.5,38,1,0.38,163.2%,"filled 0.00 | Will the maximum temperature be 82-83° on Dec 4, 2 | model gap 49"
 2026-12-04T01:00:28+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,24,3,0.72,316.7%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
+2026-12-04T01:11:43+00:00,buy_no,KXHIGHTSEA-26DEC04-B48.5,27,1,0.27,270.4%,"filled 0.00 | Will the maximum temperature be 48-49° on Dec 4, 2 | model gap 60"
+2026-12-04T01:22:35+00:00,buy_no,KXSUEZWEEKLY-26DEC06-T300,28,1,0.28,257.1%,filled 0.00 | Will there be more than 300 transit calls through 
+2026-12-04T01:22:35+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,1,0.11,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-04T01:26:21+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXHORMUZPEAK-26DEC06-T4)
+2026-12-04T01:26:22+00:00,error,KXUSGASCPI-26DEC10-T348,10,1,,,"POST /portfolio/events/orders -> 400: {""error"":{""code"":""invalid_order"",""message"":""invalid order"",""details"":""post only cross""}}"
+2026-12-04T01:26:22+00:00,buy_no,KXCBDSWEDEN-26DEC16-HOLD,10,1,0.10,900.0%,filled 0.00 | Will Sveriges Riksbank maintain the current rate a
+2026-12-04T01:29:47+00:00,cancel,KXCBDSWEDEN-26DEC16-HOLD,10,,,,made room for a better pick (KXHORMUZPEAK-26DEC06-T4)
+2026-12-04T01:29:47+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,1,0.11,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 

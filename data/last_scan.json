@@ -1,49 +1,41 @@
 {
-  "time": "2026-12-04T01:00:28+00:00",
+  "time": "2026-12-04T01:29:47+00:00",
   "filters": {
-    "scanned": 65211,
+    "scanned": 62220,
     "parlay": 0,
-    "no_quotes": 17189,
-    "wide_spread": 26550,
-    "not_lowprob": 3527,
-    "low_volume": 10235,
+    "no_quotes": 15822,
+    "wide_spread": 26865,
+    "not_lowprob": 3196,
+    "low_volume": 8931,
     "low_return": 0,
-    "already_happened": 4687,
+    "already_happened": 4683,
     "passed": 41,
-    "type_sports_skipped": 1707,
+    "type_sports_skipped": 1387,
     "type_financial_price": 15,
-    "financial_not_single_stock": 2,
+    "financial_not_single_stock": 1,
     "type_financial_too_far_ahead": 6,
-    "maker_fee_series": 862,
-    "recent_move": 196,
-    "type_culture_skipped": 22,
+    "maker_fee_series": 874,
+    "type_tech_skipped": 7,
+    "recent_move": 201,
+    "type_culture_skipped": 25,
     "type_politics_price": 18,
-    "type_econ_release_skipped": 17,
-    "type_politics_too_close_to_end": 15,
+    "type_econ_release_skipped": 16,
+    "insider_risk": 2,
+    "type_politics_too_close_to_end": 14,
     "touch_market": 1,
-    "type_tech_skipped": 6,
-    "type_published_wk_skipped": 3,
+    "type_published_wk_skipped": 4,
     "dropped_after_backtest": 1,
+    "weather_heavy_trading": 15,
+    "type_weather_price_gap": 15,
+    "weather_hot_tail": 3,
     "type_weather_price": 3,
-    "insider_risk": 1,
-    "weather_heavy_trading": 14,
-    "type_weather_price_gap": 14,
-    "weather_hot_tail": 2,
-    "type_crypto_skipped": 55,
-    "weather_same_day_cutoff": 2,
-    "type_weather_too_close_to_end": 1,
+    "type_crypto_skipped": 49,
+    "type_weather_too_close_to_end": 3,
     "type_published_skipped": 2,
     "gas_midweek": 1,
-    "news_release_ahead": 16
+    "news_release_ahead": 19
   },
   "top_candidates": [
-    {
-      "ticker": "KXSOLD-26DEC0321-T68.7499",
-      "price": 30,
-      "net": 2.3333333333333335,
-      "days": 0.5,
-      "title": "SOL price on Dec 3, 2026?"
-    },
     {
       "ticker": "KXCBDECISIONINDIA-26DEC04-H25",
       "price": 24,
@@ -52,67 +44,74 @@
       "title": "Will the Reserve Bank of India hike 1-25bps at the December Monetary Policy Committee meeting?"
     },
     {
+      "ticker": "KXRAIN-26DEC03-SAN",
+      "price": 67,
+      "net": 0.4925373134328358,
+      "days": 0.5,
+      "title": "Will it rain in San Diego on Dec 3, 2026?"
+    },
+    {
       "ticker": "KXANTHSHARE-26DEC07-6.1",
-      "price": 22,
-      "net": 3.5454545454545454,
-      "days": 3.1660298523495367,
+      "price": 21,
+      "net": 3.761904761904762,
+      "days": 3.145508583368055,
       "title": "Anthropic market share this week?"
     },
     {
       "ticker": "KXRAIN-26DEC04-TPA",
-      "price": 57,
-      "net": 0.7543859649122807,
-      "days": 1.1667242967939815,
+      "price": 58,
+      "net": 0.7241379310344828,
+      "days": 1.1462030278125,
       "title": "Will it rain in Tampa on Dec 4, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC04-WPB",
-      "price": 61,
-      "net": 0.639344262295082,
-      "days": 1.1667242967939815,
+      "price": 65,
+      "net": 0.5384615384615384,
+      "days": 1.1462030278125,
       "title": "Will it rain in West Palm Beach on Dec 4, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC04-NOLA",
       "price": 46,
       "net": 1.173913043478261,
-      "days": 1.208390963460648,
+      "days": 1.1878696944791667,
       "title": "Will it rain in New Orleans on Dec 4, 2026?"
     },
     {
       "ticker": "KXHIGHMIA-26DEC04-B84.5",
-      "price": 28,
-      "net": 2.5714285714285716,
-      "days": 1.208390963460648,
+      "price": 31,
+      "net": 2.225806451612903,
+      "days": 1.1878696944791667,
       "title": "Will the maximum temperature be 84-85\u00b0 on Dec 4, 2026?"
     },
     {
-      "ticker": "KXHIGHNY-26DEC04-B58.5",
-      "price": 36,
-      "net": 1.7777777777777777,
-      "days": 1.208390963460648,
-      "title": "Will the maximum temperature be 58-59\u00b0 on Dec 4, 2026?"
+      "ticker": "KXHIGHMIA-26DEC04-B86.5",
+      "price": 66,
+      "net": 0.5151515151515151,
+      "days": 1.1878696944791667,
+      "title": "Will the maximum temperature be 86-87\u00b0 on Dec 4, 2026?"
     },
     {
       "ticker": "KXHIGHTBOS-26DEC04-B54.5",
-      "price": 68,
-      "net": 0.47058823529411764,
-      "days": 1.208390963460648,
+      "price": 62,
+      "net": 0.6129032258064516,
+      "days": 1.1878696944791667,
       "title": "Will the maximum temperature be 54-55\u00b0 on Dec 4, 2026?"
     },
     {
-      "ticker": "KXHIGHAUS-26DEC04-B84.5",
-      "price": 48,
-      "net": 1.0833333333333333,
-      "days": 1.2500576301273147,
-      "title": "Will the maximum temperature be 84-85\u00b0 on Dec 4, 2026?"
+      "ticker": "KXHIGHTNOLA-26DEC04-T83",
+      "price": 52,
+      "net": 0.9230769230769231,
+      "days": 1.2295363611458334,
+      "title": "Will the maximum temperature be >83\u00b0 on Dec 4, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T00:56:00Z",
-    "last_price_dollars": "0.1800",
-    "no_ask_dollars": "0.8200",
-    "no_bid_dollars": "0.7900",
+    "close_time": "2026-12-18T01:28:00Z",
+    "last_price_dollars": "0.8700",
+    "no_ask_dollars": "0.6400",
+    "no_bid_dollars": "0.0700",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -124,12 +123,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC031956JULYLUCY-TIE",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "99.81",
-    "yes_ask_dollars": "0.2100",
-    "yes_ask_size_fp": "1520.88",
-    "yes_bid_dollars": "0.1800",
-    "yes_bid_size_fp": "2427.99"
+    "ticker": "KXEFOOTBALLGAME-26DEC032028DEXYJOSH-JOSH",
+    "volume_24h_fp": "5.69",
+    "volume_fp": "5.69",
+    "yes_ask_dollars": "0.9300",
+    "yes_ask_size_fp": "32.00",
+    "yes_bid_dollars": "0.3600",
+    "yes_bid_size_fp": "1.00"
   }
 }
