@@ -8,8 +8,9 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 |---|---|---|---|---|---|---|
 | CS2 | 5 | 2 | $21.94 | $+9.98 | +45% | too few |
 | DOTA2 | 2 | 2 | $9.33 | $+15.46 | +166% | too few |
+| KHL | 2 | 0 | $13.58 | $-13.58 | -100% | too few |
 | CZEFL | 1 | 0 | $0.74 | $-0.74 | -100% | too few |
-| KHL | 1 | 0 | $6.58 | $-6.58 | -100% | too few |
+| SUPERLIG | 1 | 0 | $6.20 | $-6.20 | -100% | too few |
 
 ## By team (the favorite we bet against)
 
@@ -23,4 +24,6 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 | CZEFL:SLA | 1 | 0 | $0.74 | $-0.74 | -100% | too few |
 | DOTA2:GL | 1 | 1 | $8.51 | $+14.49 | +170% | too few |
 | DOTA2:NEM | 1 | 1 | $0.82 | $+0.97 | +118% | too few |
+| KHL:CSK | 1 | 0 | $7.00 | $-7.00 | -100% | too few |
 | KHL:SAL | 1 | 0 | $6.58 | $-6.58 | -100% | too few |
+| SUPERLIG:GAL | 1 | 0 | $6.20 | $-6.20 | -100% | too few |
