@@ -1,11 +1,11 @@
 # Backtest, last 120 days (run 2026-12-01 16:14 UTC)
 
-Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live engine adds forecast and sharp odds checks on top.
+Assumes every resting NO order filled at our price (optimistic) and also shows paying the ask (pessimistic). Weather and sports show the plain rule; the live bot adds forecast and sharp odds checks on top.
 
 
-### What today's rules would have pick
+### What today's rules would have bet
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 | crypto | 256 | 91% | 88c | +3.2% | +0.5% |
 | culture | 107 | 93% | 88c | +5.2% | +2.3% |
@@ -24,22 +24,22 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
 
 ### Month by month (live rules)
 
-| month | picks | NO won | profit per $1 (maker) | if paid the ask |
+| month | bets | NO won | profit per $1 (maker) | if paid the ask |
 |---|---|---|---|---|
 | 2026-10 | 153 | 97% | +11.1% | +8.2% |
 | 2026-11 | 1589 | 92% | +1.3% | -1.2% |
 | 2026-12 | 3 | 100% | +2.4% | +0.0% |
 
-### Crypto picks the model blocked
+### Crypto bets the model blocked
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 | crypto | 88 | 94% | 88c | +6.6% | +4.0% |
 | ALL | 88 | 94% | 88c | +6.6% | +4.0% |
 
-### Stock picks the model blocked
+### Stock bets the model blocked
 
-| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
+| type | bets | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |
 |---|---|---|---|---|---|
 
 ### Filter counts
@@ -52,7 +52,7 @@ Assumes every resting NO order filled at our price (optimistic) and also shows p
  "maker_fee_series": 72479,
  "replayed": 21689,
  "batched": 2923,
- "pick": 3245,
+ "bet": 3245,
  "never_qualified": 18426,
  "cache_markets": 453567,
  "no_history": 18
