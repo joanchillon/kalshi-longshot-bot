@@ -1,116 +1,116 @@
 {
-  "time": "2026-12-04T08:59:51+00:00",
+  "time": "2026-12-04T09:28:00+00:00",
   "filters": {
-    "scanned": 51295,
+    "scanned": 51513,
     "parlay": 0,
-    "no_quotes": 10946,
-    "wide_spread": 21313,
-    "not_lowprob": 2190,
-    "low_volume": 10197,
+    "no_quotes": 10973,
+    "wide_spread": 21032,
+    "not_lowprob": 2412,
+    "low_volume": 10361,
     "low_return": 0,
     "already_happened": 4837,
-    "passed": 38,
-    "type_sports_skipped": 737,
-    "type_econ_release_skipped": 20,
+    "passed": 17,
+    "type_sports_skipped": 800,
+    "type_econ_release_skipped": 21,
     "type_financial_price": 27,
-    "maker_fee_series": 584,
-    "type_tech_skipped": 9,
-    "recent_move": 229,
-    "type_politics_price": 18,
+    "maker_fee_series": 590,
+    "type_tech_skipped": 8,
+    "recent_move": 230,
+    "type_politics_price": 19,
     "type_politics_too_close_to_end": 9,
     "touch_market": 1,
     "type_financial_too_far_ahead": 4,
-    "type_culture_skipped": 23,
+    "type_culture_skipped": 22,
+    "type_weather_price_gap": 17,
     "type_published_wk_skipped": 3,
-    "dropped_after_backtest": 2,
-    "gas_daily_update": 1,
-    "type_weather_price_gap": 11,
-    "weather_heavy_trading": 13,
-    "weather_same_day_cutoff": 2,
+    "dropped_after_backtest": 3,
+    "weather_model_update": 23,
+    "weather_heavy_trading": 15,
+    "weather_same_day_cutoff": 4,
     "weather_hot_tail": 3,
     "weather_reading_in_play": 4,
     "type_weather_price": 3,
-    "financial_not_single_stock": 1,
-    "type_crypto_skipped": 44,
-    "news_release_ahead": 26
+    "financial_not_single_stock": 5,
+    "type_crypto_skipped": 45,
+    "news_release_ahead": 25
   },
   "top_candidates": [
     {
-      "ticker": "KXRAIN-26DEC04-WPB",
-      "price": 66,
-      "net": 0.5151515151515151,
-      "days": 0.8336445245833334,
-      "title": "Will it rain in West Palm Beach on Dec 4, 2026?"
-    },
-    {
-      "ticker": "KXRAIN-26DEC04-HOU",
+      "ticker": "KXAAAGASW-26DEC07-3.4800",
       "price": 47,
       "net": 1.127659574468085,
-      "days": 0.8753111912500001,
-      "title": "Will it rain in Houston on Dec 4, 2026?"
+      "days": 2.8134797027546297,
+      "title": "Will average **gas prices** be above $3.4800?"
     },
     {
-      "ticker": "KXHIGHNY-26DEC04-B58.5",
+      "ticker": "KXCHINAAI-26DEC07-XIAO",
+      "price": 15,
+      "net": 5.666666666666667,
+      "days": 3.2308408138657407,
+      "title": "Top Chinese AI company on Dec 7 (Text, Remove Style Control)?"
+    },
+    {
+      "ticker": "KXHORMUZWEEKLY-26DEC06-T13",
+      "price": 12,
+      "net": 7.333333333333333,
+      "days": 4.230840813865741,
+      "title": "Will there be more than 13 transit calls through the Strait of Hormuz from Nov 30, 2026 to Dec 6, 2026?"
+    },
+    {
+      "ticker": "KXHORMUZWEEKLY-26DEC06-T17",
+      "price": 49,
+      "net": 1.0408163265306123,
+      "days": 4.230840813865741,
+      "title": "Will there be more than 17 transit calls through the Strait of Hormuz from Nov 30, 2026 to Dec 6, 2026?"
+    },
+    {
+      "ticker": "KXHORMUZWEEKLY-26DEC06-T15",
+      "price": 39,
+      "net": 1.564102564102564,
+      "days": 4.230840813865741,
+      "title": "Will there be more than 15 transit calls through the Strait of Hormuz from Nov 30, 2026 to Dec 6, 2026?"
+    },
+    {
+      "ticker": "KXSUEZWEEKLY-26DEC06-T310",
+      "price": 46,
+      "net": 1.173913043478261,
+      "days": 4.230840813865741,
+      "title": "Will there be more than 310 transit calls through the Suez Canal from Nov 30, 2026 to Dec 6, 2026?"
+    },
+    {
+      "ticker": "KXHORMUZPEAK-26DEC06-T4",
       "price": 44,
       "net": 1.2727272727272727,
-      "days": 0.8753111912500001,
-      "title": "Will the maximum temperature be 58-59\u00b0 on Dec 4, 2026?"
+      "days": 4.230840813865741,
+      "title": "Will the highest single-day number of transit calls through the Strait of Hormuz be more than 4 from Nov 30, 2026 to Dec 6, 2026?"
     },
     {
-      "ticker": "KXHIGHPHIL-26DEC04-B62.5",
-      "price": 37,
-      "net": 1.7027027027027026,
-      "days": 0.8753111912500001,
-      "title": "Will the maximum temperature be 62-63\u00b0 on Dec 4, 2026?"
+      "ticker": "KXSUEZWEEKLY-26DEC06-T300",
+      "price": 28,
+      "net": 2.5714285714285716,
+      "days": 4.230840813865741,
+      "title": "Will there be more than 300 transit calls through the Suez Canal from Nov 30, 2026 to Dec 6, 2026?"
     },
     {
-      "ticker": "KXHIGHMIA-26DEC04-B84.5",
-      "price": 48,
-      "net": 1.0833333333333333,
-      "days": 0.8753111912500001,
-      "title": "Will the maximum temperature be 84-85\u00b0 on Dec 4, 2026?"
+      "ticker": "KXBABELMANDEBWEEKLY-26DEC06-T190",
+      "price": 45,
+      "net": 1.2222222222222223,
+      "days": 4.230840813865741,
+      "title": "Will there be more than 190 transit calls through the Bab el-Mandeb Strait from Nov 30, 2026 to Dec 6, 2026?"
     },
     {
-      "ticker": "KXHIGHAUS-26DEC04-B84.5",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 0.9169778579166667,
-      "title": "Will the maximum temperature be 84-85\u00b0 on Dec 4, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTNOLA-26DEC04-T83",
-      "price": 34,
-      "net": 1.9411764705882353,
-      "days": 0.9169778579166667,
-      "title": "Will the maximum temperature be >83\u00b0 on Dec 4, 2026?"
-    },
-    {
-      "ticker": "KXHIGHAUS-26DEC04-B82.5",
-      "price": 63,
-      "net": 0.5873015873015873,
-      "days": 0.9169778579166667,
-      "title": "Will the maximum temperature be 82-83\u00b0 on Dec 4, 2026?"
-    },
-    {
-      "ticker": "KXHIGHCHI-26DEC04-B58.5",
-      "price": 41,
-      "net": 1.4390243902439024,
-      "days": 0.9169778579166667,
-      "title": "Will the maximum temperature be 58-59\u00b0 on Dec 4, 2026?"
-    },
-    {
-      "ticker": "KXHIGHTDAL-26DEC04-B76.5",
-      "price": 58,
-      "net": 0.7241379310344828,
-      "days": 0.9169778579166667,
-      "title": "Will the maximum temperature be 76-77\u00b0 on Dec 4, 2026?"
+      "ticker": "KXHORMUZWEEKLY-26DEC06-T14",
+      "price": 17,
+      "net": 4.882352941176471,
+      "days": 4.230840813865741,
+      "title": "Will there be more than 14 transit calls through the Strait of Hormuz from Nov 30, 2026 to Dec 6, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T08:56:00Z",
-    "last_price_dollars": "0.3900",
-    "no_ask_dollars": "0.5400",
-    "no_bid_dollars": "0.3200",
+    "close_time": "2026-12-18T09:25:00Z",
+    "last_price_dollars": "0.1200",
+    "no_ask_dollars": "0.9000",
+    "no_bid_dollars": "0.8800",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -122,12 +122,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC040356VINILUIS-VINI",
-    "volume_24h_fp": "157.95",
-    "volume_fp": "914.12",
-    "yes_ask_dollars": "0.6800",
-    "yes_ask_size_fp": "20.00",
-    "yes_bid_dollars": "0.4600",
-    "yes_bid_size_fp": "77.00"
+    "ticker": "KXESOCCERGAME-26DEC040425THEAGIGI-TIE",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "727.48",
+    "yes_ask_dollars": "0.1200",
+    "yes_ask_size_fp": "1445.60",
+    "yes_bid_dollars": "0.1000",
+    "yes_bid_size_fp": "2050.87"
   }
 }
