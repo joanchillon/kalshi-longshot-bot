@@ -1,4 +1,6 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
+2026-12-04 00:31,KXHIGHNY-26DEC04-B58.5,"Will the maximum temperature be 58-59° on Dec 4, 2 | model gap 46",Weather middle,1.0,43.0,0.43,Open,,,
+2026-12-04 00:29,KXANTHSHARE-26DEC07-6.1,Anthropic market share this week?,Tech,25.0,26.0,6.5,Open,,,
 2026-12-03 23:39,KXHIGHCHI-26DEC04-B58.5,"Will the maximum temperature be 58-59° on Dec 4, 2 | model gap 39",Weather middle,5.0,49.0,2.45,Open,,,
 2026-12-03 23:35,KXHIGHTDAL-26DEC04-B76.5,"Will the maximum temperature be 76-77° on Dec 4, 2 | model gap 35",Weather middle,1.0,56.0,0.56,Open,,,
 2026-12-03 23:30,KXFAOFPI-26DEC04-T131.0,Will the FAO Food Price Index for November 2026 be,econ_release,0.67,28.4,0.19,Open,,,

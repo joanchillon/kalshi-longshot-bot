@@ -861,3 +861,6 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-04T00:13:06+00:00,buy_no,KXHIGHNY-26DEC04-B58.5,43,1,0.43,132.6%,"filled 0.00 | Will the maximum temperature be 58-59° on Dec 4, 2 | model gap 46"
 2026-12-04T00:16:34+00:00,buy_no,KXHIGHTSATX-26DEC04-B82.5,38,1,0.38,163.2%,"filled 0.00 | Will the maximum temperature be 82-83° on Dec 4, 2 | model gap 50"
 2026-12-04T00:27:38+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,24,3,0.72,316.7%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
+2026-12-04T00:38:25+00:00,buy_no,KXHIGHTSEA-26DEC04-B48.5,29,1,0.29,244.8%,"filled 0.00 | Will the maximum temperature be 48-49° on Dec 4, 2 | model gap 58"
+2026-12-04T00:49:14+00:00,buy_no,KXHIGHTSATX-26DEC04-B82.5,38,1,0.38,163.2%,"filled 0.00 | Will the maximum temperature be 82-83° on Dec 4, 2 | model gap 49"
+2026-12-04T01:00:28+00:00,buy_no,KXCBDECISIONINDIA-26DEC04-H25,24,3,0.72,316.7%,filled 0.00 | Will the Reserve Bank of India hike 1-25bps at the
