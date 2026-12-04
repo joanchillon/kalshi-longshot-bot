@@ -1287,10 +1287,13 @@ def run_once(k):
             if c["gap"] is not None and c["gap"] >= edges.MID_BOOST_GAP:
                 frac = edges.MID_BOOST_FRAC        # market far above the model: double size
         pick_budget = int(frac * equity)            # bigger where the edge is proven
-        count = max(1, min(pick_budget, spendable) // c["price"])   # shrink to fit the room left
+        count = max(1, pick_budget // c["price"])
         cost = count * c["price"] + fee_cents(count, c["price"], c.get("fee_rate"))
-        if cost > spendable and not DRY_RUN:
-            spendable += make_room(k, st, resting, c, cost - spendable)
+        if cost > spendable and not DRY_RUN:        # free cash from worse resting orders first,
+            spendable += make_room(k, st, resting, c, cost - spendable)   # then shrink to fit
+        if cost > spendable:
+            count = max(1, spendable // c["price"])
+            cost = count * c["price"] + fee_cents(count, c["price"], c.get("fee_rate"))
         if cost > max(pick_budget * 1.5, equity * 0.03) or cost > spendable:   # 1 contract ok on small balances
             continue
         if shard_cash.get(c["shard"], 0) < cost:

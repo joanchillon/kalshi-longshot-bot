@@ -1225,6 +1225,15 @@ def check(m, yes_mid, ticker_date, today, state, blocked, fetch_category=None,
     # (the Deribit crypto model was dropped: over a year the 251 picks it blocked won +3.4%)
     if series.startswith(rules.DROPPED):
         return False, "dropped_after_backtest"
+    if rules.mid_no(mtype, yes_mid):
+        # cheap NO band: tested on every market of its types, so the checks below (built for
+        # 6-20c tails) don't apply. They blocked about half the band, and those picks made
+        # +45%/+31%/+28% (indexes and currencies) and +33%/+12%/+118% (Trump, mention series)
+        if rules.is_touch(series, mtype):
+            return False, "touch_market"
+        if mtype == "crypto" and not m.get("ticker", "").rsplit("-", 1)[-1].startswith("T"):
+            return False, "crypto_not_threshold"         # ranges: -9% in the band too
+        return True, "mid_no_ok"
     # patterns from the 1 year backtest, each with a reason it should last:
     if mtype == "crypto" and yes_mid < 8:
         # crypto and commodities swing hard, so their cheapest tails do hit (5-7c: -2.0% / -0.7%,
