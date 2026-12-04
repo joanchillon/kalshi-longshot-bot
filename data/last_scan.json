@@ -1,120 +1,116 @@
 {
-  "time": "2026-12-04T21:28:47+00:00",
+  "time": "2026-12-04T22:00:18+00:00",
   "filters": {
-    "scanned": 57146,
+    "scanned": 59611,
     "parlay": 0,
-    "no_quotes": 12143,
-    "wide_spread": 22839,
-    "not_lowprob": 2322,
-    "low_volume": 13017,
+    "no_quotes": 13856,
+    "wide_spread": 22796,
+    "not_lowprob": 2807,
+    "low_volume": 13221,
     "low_return": 0,
-    "already_happened": 4240,
-    "passed": 63,
-    "sports_fav_too_close_to_end": 6,
+    "already_happened": 4297,
+    "passed": 38,
+    "type_sports_skipped": 1311,
+    "sports_fav_too_close_to_end": 3,
     "sports_fav_too_far_ahead": 11,
-    "type_sports_skipped": 1277,
     "type_financial_price": 13,
-    "recent_move": 110,
-    "type_financial_too_far_ahead": 9,
+    "recent_move": 93,
+    "type_financial_too_far_ahead": 8,
     "type_econ_release_skipped": 16,
-    "maker_fee_series": 928,
+    "maker_fee_series": 956,
     "type_weather_too_far_ahead": 3,
     "type_tech_skipped": 4,
-    "type_politics_price": 15,
-    "type_culture_skipped": 19,
-    "type_crypto_skipped": 31,
-    "type_politics_too_close_to_end": 8,
+    "type_politics_price": 14,
+    "type_culture_skipped": 17,
+    "shadow_test": 62,
+    "type_crypto_skipped": 33,
+    "type_politics_too_close_to_end": 9,
     "touch_market": 1,
-    "band_surged_6h": 3,
-    "type_weather_price": 5,
-    "type_weather_price_gap": 8,
-    "type_published_wk_skipped": 4,
+    "type_weather_price": 4,
+    "type_weather_price_gap": 10,
+    "type_published_wk_skipped": 5,
     "dropped_after_backtest": 2,
-    "weather_model_update": 24,
     "weather_hot_tail": 3,
-    "weather_heavy_trading": 15,
-    "weather_low_same_day": 1,
-    "weather_same_day_cutoff": 2,
-    "type_published_skipped": 3,
-    "news_release_ahead": 1
+    "weather_heavy_trading": 16,
+    "type_published_skipped": 2
   },
   "top_candidates": [
-    {
-      "ticker": "KXCODGAME-26DEC041530M80C9NY-C9NY",
-      "price": 45,
-      "net": 1.2222222222222223,
-      "days": 1.9593996813194445,
-      "title": "Will Cloud9 New York win the M80 Boston vs. Cloud9 New York match?"
-    },
-    {
-      "ticker": "KXNCAAWVMATCH-26DEC041700YALEWKU-WKU",
-      "price": 31,
-      "net": 2.225806451612903,
-      "days": 2.0218996813194448,
-      "title": "Western Kentucky University wins"
-    },
     {
       "ticker": "KXVALORANTGAME-26DEC041700NVYFP-NV",
       "price": 35,
       "net": 1.8571428571428572,
-      "days": 2.0218996813194448,
+      "days": 1.9999916031828704,
       "title": "Team Envy wins"
     },
     {
       "ticker": "KXCS2GAME-26DEC041700PAINGLS-PAIN",
-      "price": 37,
-      "net": 1.7027027027027026,
-      "days": 2.0218996813194448,
+      "price": 40,
+      "net": 1.5,
+      "days": 1.9999916031828704,
       "title": "paiN wins"
     },
     {
-      "ticker": "KXCS2GAME-26DEC041700REDAISG-ISG",
-      "price": 30,
-      "net": 2.3333333333333335,
-      "days": 2.0218996813194448,
-      "title": "Isurus wins"
-    },
-    {
-      "ticker": "KXCS2GAME-26DEC041700CHAMAALKAA-ALKAA",
-      "price": 35,
-      "net": 1.8571428571428572,
-      "days": 2.0218996813194448,
-      "title": "ALKA wins"
-    },
-    {
-      "ticker": "KXCS2GAME-26DEC041700SHINBAR-SHIN",
-      "price": 46,
-      "net": 1.173913043478261,
-      "days": 2.0218996813194448,
-      "title": "ShindeN wins"
-    },
-    {
       "ticker": "KXCS2GAME-26DEC041700LOWMEI-LOW",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 2.0218996813194448,
+      "price": 41,
+      "net": 1.4390243902439024,
+      "days": 1.9999916031828704,
       "title": "Low Cortisol wins"
     },
     {
+      "ticker": "KXCS2GAME-26DEC041700REDAISG-ISG",
+      "price": 31,
+      "net": 2.225806451612903,
+      "days": 1.9999916031828704,
+      "title": "Isurus wins"
+    },
+    {
+      "ticker": "KXCS2GAME-26DEC041700SHINBAR-SHIN",
+      "price": 44,
+      "net": 1.2727272727272727,
+      "days": 1.9999916031828704,
+      "title": "ShindeN wins"
+    },
+    {
+      "ticker": "KXCS2GAME-26DEC041700CHAMAALKAA-ALKAA",
+      "price": 40,
+      "net": 1.5,
+      "days": 1.9999916031828704,
+      "title": "ALKA wins"
+    },
+    {
       "ticker": "KXVALORANTGAME-26DEC041700CHEBBB-BBB",
-      "price": 45,
-      "net": 1.2222222222222223,
-      "days": 2.0218996813194448,
+      "price": 46,
+      "net": 1.173913043478261,
+      "days": 1.9999916031828704,
       "title": "Contra wins"
     },
     {
       "ticker": "KXNCAAWBGAME-26DEC04BALLCIN-CIN",
-      "price": 45,
-      "net": 1.2222222222222223,
-      "days": 2.0843996813194448,
+      "price": 44,
+      "net": 1.2727272727272727,
+      "days": 2.0624916031828704,
       "title": "Cincinnati wins"
+    },
+    {
+      "ticker": "KXAHLGAME-26DEC041900COLCHA-CHA",
+      "price": 42,
+      "net": 1.380952380952381,
+      "days": 2.083324936516204,
+      "title": "Charlotte Checkers wins"
+    },
+    {
+      "ticker": "KXNCAAHGAME-26DEC04MINND-MIN",
+      "price": 44,
+      "net": 1.2727272727272727,
+      "days": 2.083324936516204,
+      "title": "Minnesota wins"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T21:24:00Z",
-    "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.8600",
-    "no_bid_dollars": "0.8500",
+    "close_time": "2026-12-18T22:00:00Z",
+    "last_price_dollars": "0.1600",
+    "no_ask_dollars": "0.9000",
+    "no_bid_dollars": "0.8400",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -126,12 +122,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC041624STRUELMA-TIE",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "0.00",
-    "yes_ask_dollars": "0.1500",
-    "yes_ask_size_fp": "0.01",
-    "yes_bid_dollars": "0.1400",
-    "yes_bid_size_fp": "0.01"
+    "ticker": "KXITFDOUBLES-26DEC04GOMMARPUERAO-PUERAO",
+    "volume_24h_fp": "3498.85",
+    "volume_fp": "3522.51",
+    "yes_ask_dollars": "0.1600",
+    "yes_ask_size_fp": "18.72",
+    "yes_bid_dollars": "0.1000",
+    "yes_bid_size_fp": "5.00"
   }
 }
