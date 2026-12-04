@@ -451,6 +451,34 @@ def opening_mid(k, m, st):
     return val
 
 
+def mid_hours_ago(k, t, st, hours=6):
+    """YES mid about `hours` ago from hourly candles (cached 30 minutes per ticker)."""
+    cache = st.setdefault("mid_ago", {})
+    hit = cache.get(t)
+    if hit and time.time() - hit[0] < 1800:
+        return hit[1]
+    end = int(time.time()) - hours * 3600
+    val = None
+    try:
+        cs = k.req("GET", f"/series/{series_of(t)}/markets/{t}/candlesticks",
+                   params={"start_ts": end - 2 * 3600, "end_ts": end, "period_interval": 60}).get("candlesticks", [])
+        for c in cs:                                    # last full hour at or before the mark
+            b, a = c.get("yes_bid") or {}, c.get("yes_ask") or {}
+            yb, ya = cents(b, "close") if b else None, cents(a, "close") if a else None
+            if yb and ya and ya > yb:
+                val = (yb + ya) / 2
+    except Exception:
+        return None
+    cache[t] = (time.time(), val)
+    if len(cache) > 2000:
+        for old in list(cache)[:-2000]:
+            cache.pop(old, None)
+    return val
+
+
+BAND_SURGE_6H_C = 25     # band skips favorites whose YES jumped this much in 6 hours: those
+                         # picks made about 0% (backtest -11%/-22%/-48% per $1 vs +40% for the rest)
+
 LIVE_WATCH = None       # set by server.py: livewatch.LiveGuard.set_watch
 
 
@@ -784,6 +812,11 @@ def find_candidates(k, st=None, blocked=frozenset()):
         if first is not None and yes_mid - first > ROSE_SINCE_OPEN_C and not mid_band:
             skip("rose_since_open")
             continue
+        if mid_band and not weather_mid and rules.mid_no(edges.last_mtype(t, st), yes_mid):
+            ago = mid_hours_ago(k, t, st, 6)
+            if ago is not None and yes_mid - ago >= BAND_SURGE_6H_C:
+                skip("band_surged_6h")      # the favorite just got much stronger: informed money
+                continue
         mtype_now = edges.last_mtype(t, st)
         quiet = edges.in_news_window(mtype_now, series_of(t))
         if quiet:
