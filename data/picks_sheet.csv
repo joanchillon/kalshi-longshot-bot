@@ -1,10 +1,12 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
+2026-12-04 14:56,KXAPRPOTUS-26DEC04-38.4,Will the President's approval rating be between 38,Politics,38.0,20.0,7.6,Open,,,
+2026-12-04 14:42,KXINXU-26DEC04H1600-T7299.9999,"Will the S&P 500 be above 7299.9999 on Dec 4, 2026",Stocks,24.0,15.0,3.6,Open,,,
 2026-12-04 14:19,KXSERIECGAME-26DEC04CERSOR-CER,Cerignola wins,Sports,4.9,49.0,2.4,Open,,,
 2026-12-04 14:11,KXSUPERLIGGAME-26DEC04GALRIZ-GAL,Galatasaray wins,Sports,20.0,31.0,6.2,Open,,,
 2026-12-04 13:44,KXINXU-26DEC04H1000-T7339.9999,"Will the S&P 500 be above 7339.9999 on Dec 4, 2026",Stocks,69.0,10.0,6.9,Open,,,
 2026-12-04 13:41,KXDOTA2GAME-26DEC040930LEGNEM-NEM,Team Nemesis wins,Sports,1.79,45.8,0.82,Open,,,
-2026-12-04 13:38,KXLIIGAGAME-26DEC041130PORTPS-TPS,TPS Turku wins,Sports,0.24,37.5,0.09,Open,,,
 2026-12-04 13:38,KXKHLGAME-26DEC041100CSKNEF-CSK,CSKA Moscow wins,Sports,20.0,35.0,7.0,Open,,,
+2026-12-04 13:38,KXLIIGAGAME-26DEC041130PORTPS-TPS,TPS Turku wins,Sports,0.24,37.5,0.09,Open,,,
 2026-12-04 13:32,KXELITESERIENGAME-26DEC04MFKVIK-VIK,Viking wins,Sports,15.0,45.0,6.75,Open,,,
 2026-12-04 13:31,KXKHLGAME-26DEC040900AMUSAL-SAL,Salavat Yulaev UFA wins,Sports,16.46,40.0,6.58,Open,,,
 2026-12-04 13:30,KXNASDAQ100U-26DEC04H1000-T26869.99,Will the Nasdaq-100 be above 26869.99 at the end o,Stocks,63.0,11.0,6.93,Open,,,
@@ -48,7 +50,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-03 13:14,KXHIGHCHI-26DEC03-B59.5,"Will the maximum temperature be 59-60° on Dec 3, 2",Weather middle,13.0,47.0,6.11,Lost,2026-12-04 13:07,-6.11,-1.0
 2026-12-02 18:01,KXHIGHNY-26DEC03-B56.5,"Will the maximum temperature be 56-57° on Dec 3, 2",Weather middle,1.0,50.0,0.5,Lost,2026-12-04 13:07,-0.5,-1.0
 2026-12-02 17:03,KXRAIN-26DEC02-DEN,,Weather middle,10.0,67.0,6.7,Lost,2026-12-03 14:40,-6.7,-1.0
-2026-12-02 16:38,KXRAIN-26DEC03-SDF,,Weather middle,1.0,41.0,0.41,Open,,,
+2026-12-02 16:38,KXRAIN-26DEC03-SDF,,Weather middle,1.0,41.0,0.41,Won,2026-12-04 14:50,0.59,1.439
 2026-12-02 16:18,KXHIGHMIA-26DEC03-B85.5,,Weather middle,19.0,30.0,5.7,Lost,2026-12-04 13:07,-5.7,-1.0
 2026-12-02 14:07,KXHIGHTMIN-26DEC02-B56.5,"Will the maximum temperature be 56-57° on Dec 2, 2",Weather middle,15.0,47.0,7.05,Won,2026-12-03 13:08,7.95,1.1277
 2026-12-02 13:43,KXHIGHAUS-26DEC02-B77.5,"Will the maximum temperature be 77-78° on Dec 2, 2",Weather middle,17.0,41.0,6.97,Lost,2026-12-03 13:08,-6.97,-1.0

@@ -1,119 +1,119 @@
 {
-  "time": "2026-12-04T14:28:16+00:00",
+  "time": "2026-12-04T15:02:00+00:00",
   "filters": {
-    "scanned": 51614,
+    "scanned": 51295,
     "parlay": 0,
-    "no_quotes": 12638,
-    "wide_spread": 20673,
-    "not_lowprob": 2455,
-    "low_volume": 9738,
+    "no_quotes": 13053,
+    "wide_spread": 21074,
+    "not_lowprob": 2314,
+    "low_volume": 8938,
     "low_return": 0,
-    "already_happened": 4134,
-    "passed": 95,
-    "type_sports_skipped": 895,
-    "sports_fav_too_far_ahead": 22,
-    "sports_fav_too_close_to_end": 2,
-    "type_financial_price": 18,
-    "maker_fee_series": 677,
-    "recent_move": 70,
-    "type_tech_skipped": 9,
+    "already_happened": 3973,
+    "passed": 96,
+    "sports_fav_too_far_ahead": 19,
+    "type_sports_skipped": 862,
+    "sports_fav_too_close_to_end": 8,
+    "type_financial_too_far_ahead": 4,
+    "type_financial_price": 25,
+    "maker_fee_series": 688,
+    "type_tech_skipped": 8,
     "type_econ_release_skipped": 19,
-    "type_culture_skipped": 26,
-    "type_politics_price": 19,
-    "type_politics_too_close_to_end": 6,
+    "recent_move": 51,
+    "type_culture_skipped": 25,
+    "type_politics_price": 15,
+    "type_politics_too_close_to_end": 7,
     "touch_market": 1,
-    "type_financial_too_far_ahead": 5,
-    "type_weather_too_far_ahead": 1,
-    "type_weather_price": 7,
-    "type_weather_price_gap": 17,
-    "type_published_wk_skipped": 4,
-    "dropped_after_backtest": 1,
-    "weather_heavy_trading": 16,
-    "weather_hot_tail": 6,
-    "weather_same_day_cutoff": 1,
-    "weather_reading_in_play": 5,
-    "financial_not_single_stock": 2,
-    "type_published_skipped": 3,
     "type_crypto_skipped": 48,
+    "type_weather_price_gap": 20,
+    "type_weather_too_far_ahead": 1,
+    "type_weather_price": 4,
+    "type_published_wk_skipped": 2,
+    "dropped_after_backtest": 1,
+    "weather_heavy_trading": 19,
+    "weather_hot_tail": 4,
+    "weather_same_day_cutoff": 2,
+    "weather_reading_in_play": 6,
+    "financial_not_single_stock": 4,
+    "type_published_skipped": 3,
     "news_release_ahead": 1
   },
   "top_candidates": [
     {
-      "ticker": "KXCS2GAME-26DEC040900G2AINF-INF",
-      "price": 37,
-      "net": 1.7027027027027026,
-      "days": 1.9807441230555556,
-      "title": "Infinite wins"
+      "ticker": "KXT20MATCH-26DEC040930SWDES-DES",
+      "price": 48,
+      "net": 1.0833333333333333,
+      "days": 2.1455071263541665,
+      "title": "Desert Vipers wins"
     },
     {
-      "ticker": "KXT20MATCH-26DEC040930SWDES-SW",
+      "ticker": "KXDOTA2GAME-26DEC040930LEGNEM-LEG",
       "price": 46,
       "net": 1.173913043478261,
-      "days": 2.1682441230555556,
-      "title": "Sharjah Warriorz wins"
-    },
-    {
-      "ticker": "KXDOTA2GAME-26DEC040930LEGNEM-NEM",
-      "price": 47,
-      "net": 1.127659574468085,
-      "days": 2.001577456388889,
-      "title": "Team Nemesis wins"
+      "days": 1.9788404596875,
+      "title": "LEGION wins"
     },
     {
       "ticker": "KXNCAAWBGAME-26DEC04MARQXAV-XAV",
-      "price": 34,
-      "net": 1.9411764705882353,
-      "days": 2.064077456388889,
+      "price": 40,
+      "net": 1.5,
+      "days": 2.0413404596875,
       "title": "Xavier wins"
     },
     {
       "ticker": "KXCZEFLGAME-26DEC04PARSLA-SLA",
       "price": 37,
       "net": 1.7027027027027026,
-      "days": 2.064077456388889,
+      "days": 2.0413404596875,
       "title": "Slavia Prague wins"
+    },
+    {
+      "ticker": "KXCS2GAME-26DEC041000SAWENVY-ENVY",
+      "price": 34,
+      "net": 1.9411764705882353,
+      "days": 1.9996737930208333,
+      "title": "Envy wins"
     },
     {
       "ticker": "KXKHLGAME-26DEC041100CSKNEF-CSK",
       "price": 35,
       "net": 1.8571428571428572,
-      "days": 2.064077456388889,
+      "days": 2.0413404596875,
       "title": "CSKA Moscow wins"
     },
     {
-      "ticker": "KXCS2GAME-26DEC041000SAWENVY-ENVY",
-      "price": 32,
-      "net": 2.125,
-      "days": 2.022410789722222,
-      "title": "Envy wins"
-    },
-    {
       "ticker": "KXWTI-26DEC0414-T81.99",
-      "price": 27,
-      "net": 2.7037037037037037,
+      "price": 33,
+      "net": 2.0303030303030303,
       "days": 0.5,
       "title": "Will the WTI crude oil settlement price be above 81.99 USD/Bbl on Dec 4, 2026?"
     },
     {
-      "ticker": "KXWTI-26DEC0414-T82.49",
-      "price": 46,
-      "net": 1.173913043478261,
-      "days": 0.5,
-      "title": "Will the WTI crude oil settlement price be above 82.49 USD/Bbl on Dec 4, 2026?"
+      "ticker": "KXLIIGAGAME-26DEC041130PORTPS-TPS",
+      "price": 38,
+      "net": 1.631578947368421,
+      "days": 2.062173793020833,
+      "title": "TPS Turku wins"
     },
     {
-      "ticker": "KXLIIGAGAME-26DEC041130PORTPS-TPS",
-      "price": 39,
-      "net": 1.564102564102564,
-      "days": 2.084910789722222,
-      "title": "TPS Turku wins"
+      "ticker": "KXWTI-26DEC0414-T81.49",
+      "price": 15,
+      "net": 5.666666666666667,
+      "days": 0.5,
+      "title": "Will the WTI crude oil settlement price be above 81.49 USD/Bbl on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXBUNDESLIGA2GAME-26DEC04ARMSGD-ARM",
+      "price": 47,
+      "net": 1.127659574468085,
+      "days": 2.1038404596875,
+      "title": "Bielefeld wins"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T14:26:00Z",
+    "close_time": "2026-12-18T15:00:00Z",
     "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.8300",
-    "no_bid_dollars": "0.8100",
+    "no_ask_dollars": "0.9700",
+    "no_bid_dollars": "0.0200",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -125,12 +125,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC040926MORDSTRU-TIE",
+    "ticker": "KXWTACHALLENGERSETWINNER-26DEC04STRZOL-2-ZOL",
     "volume_24h_fp": "0.00",
     "volume_fp": "0.00",
-    "yes_ask_dollars": "0.1900",
-    "yes_ask_size_fp": "2269.09",
-    "yes_bid_dollars": "0.1700",
-    "yes_bid_size_fp": "0.01"
+    "yes_ask_dollars": "0.9800",
+    "yes_ask_size_fp": "4900.00",
+    "yes_bid_dollars": "0.0300",
+    "yes_bid_size_fp": "5000.00"
   }
 }
