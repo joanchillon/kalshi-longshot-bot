@@ -59,6 +59,9 @@ def main():
     for r in read("settlements.csv"):
         settled[r["ticker"]] = r
 
+    for t, s in settled.items():          # settled positions whose fill we never logged still count
+        if t not in picks:
+            picks[t] = {"time": s["settled_time"], "qty": 0.0, "cost": 0.0, "old": True, "paid": None}
     rows = []
     for t, b in picks.items():
         s = settled.get(t)
