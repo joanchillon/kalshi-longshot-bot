@@ -36,6 +36,7 @@ on:
 
 permissions:
   contents: write
+  actions: write                         # delete this window's older cache copies after saving
 
 jobs:
   slice:
@@ -56,8 +57,12 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .btcache
-          key: bt-v2-part-${{ matrix.part }}-${{ github.run_id }}
-          restore-keys: bt-v2-part-${{ matrix.part }}-
+          # one cache line per date window: two windows running at once no longer overwrite
+          # each other's downloads (the older shared name is the fallback)
+          key: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}-part-${{ matrix.part }}-${{ github.run_id }}
+          restore-keys: |
+            bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}-part-${{ matrix.part }}-
+            bt-v2-part-${{ matrix.part }}-
       - name: Replay one slice
         timeout-minutes: 320               # stop here so the steps below still save the download cache
         continue-on-error: true
@@ -74,7 +79,21 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .btcache
-          key: bt-v2-part-${{ matrix.part }}-${{ github.run_id }}
+          key: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}-part-${{ matrix.part }}-${{ github.run_id }}
+      - name: Drop this window's older cache copies
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}-part-${{ matrix.part }}-
+          KEEP: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}-part-${{ matrix.part }}-${{ github.run_id }}
+        run: |
+          # each save is a full copy; keep only the newest so old copies don't push out other windows
+          gh cache list --repo "$GITHUB_REPOSITORY" --key "$PREFIX" --limit 100 --json key --jq '.[].key' \
+            | grep -vx "$KEEP" | while read -r k; do gh cache delete "$k" --repo "$GITHUB_REPOSITORY" || true; done
+          # the old bt-v1 copies hold the data with the favorites bug: never restored again
+          gh cache list --repo "$GITHUB_REPOSITORY" --key "bt-v1-part-${{ matrix.part }}-" --limit 100 --json key --jq '.[].key' \
+            | while read -r k; do gh cache delete "$k" --repo "$GITHUB_REPOSITORY" || true; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
