@@ -1,117 +1,118 @@
 {
-  "time": "2026-12-04T12:28:18+00:00",
+  "time": "2026-12-04T12:58:04+00:00",
   "filters": {
-    "scanned": 51992,
+    "scanned": 51561,
     "parlay": 0,
-    "no_quotes": 11048,
-    "wide_spread": 20942,
-    "not_lowprob": 2542,
-    "low_volume": 10670,
+    "no_quotes": 10934,
+    "wide_spread": 20899,
+    "not_lowprob": 2406,
+    "low_volume": 10731,
     "low_return": 0,
-    "already_happened": 4828,
-    "passed": 70,
-    "type_sports_skipped": 881,
-    "sports_fav_too_far_ahead": 22,
+    "already_happened": 4612,
+    "passed": 91,
+    "type_sports_skipped": 913,
     "sports_fav_too_close_to_end": 7,
-    "type_econ_release_skipped": 23,
-    "type_financial_price": 22,
-    "type_financial_too_far_ahead": 5,
-    "maker_fee_series": 659,
-    "type_tech_skipped": 8,
-    "recent_move": 88,
-    "type_politics_price": 14,
-    "type_culture_skipped": 22,
+    "sports_fav_too_far_ahead": 22,
+    "type_financial_price": 23,
+    "type_financial_too_far_ahead": 6,
+    "maker_fee_series": 660,
+    "type_tech_skipped": 10,
+    "type_econ_release_skipped": 17,
+    "recent_move": 82,
+    "type_politics_price": 17,
+    "type_culture_skipped": 23,
     "type_politics_too_close_to_end": 8,
     "touch_market": 1,
-    "type_weather_price_gap": 18,
+    "type_weather_price_gap": 13,
+    "type_weather_too_far_ahead": 3,
     "type_published_wk_skipped": 3,
     "dropped_after_backtest": 1,
-    "type_weather_price": 5,
-    "weather_reading_in_play": 7,
-    "weather_heavy_trading": 15,
+    "type_weather_price": 6,
+    "weather_heavy_trading": 11,
     "weather_hot_tail": 6,
-    "weather_same_day_cutoff": 1,
+    "weather_same_day_cutoff": 2,
+    "weather_reading_in_play": 1,
     "financial_not_single_stock": 1,
-    "type_crypto_skipped": 48,
-    "news_release_ahead": 27
+    "type_crypto_skipped": 51,
+    "news_release_ahead": 1
   },
   "top_candidates": [
     {
-      "ticker": "KXCS2GAME-26DEC040630BBAST-AST",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 1.9597571937499998,
-      "title": "Astralis wins"
-    },
-    {
-      "ticker": "KXCS2GAME-26DEC040630100TAUR-AUR",
-      "price": 40,
-      "net": 1.5,
-      "days": 1.9597571937499998,
-      "title": "Aurora Gaming wins"
-    },
-    {
-      "ticker": "KXSAUDIPLGAME-26DEC04NEOAKH-NEO",
-      "price": 47,
-      "net": 1.127659574468085,
-      "days": 2.008368304861111,
-      "title": "AL Suqoor wins"
-    },
-    {
-      "ticker": "KXSAUDIPLGAME-26DEC04KHAITJ-ITJ",
-      "price": 48,
-      "net": 1.0833333333333333,
-      "days": 2.0187849715277775,
-      "title": "Al-Ittihad wins"
-    },
-    {
       "ticker": "KXODIMATCH-26DEC040300ENGSAA-SAA",
-      "price": 34,
-      "net": 1.9411764705882353,
-      "days": 2.14725719375,
+      "price": 33,
+      "net": 2.0303030303030303,
+      "days": 2.1272431478009257,
       "title": "South Africa A wins"
     },
     {
+      "ticker": "KXISRNLGAME-26DEC04IRORAN-RAN",
+      "price": 45,
+      "net": 1.2222222222222223,
+      "days": 2.0022431478009257,
+      "title": "Ra`anana wins"
+    },
+    {
       "ticker": "KXMYSLGAME-26DEC04KELNEG-NEG",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 2.02225719375,
+      "price": 37,
+      "net": 1.7027027027027026,
+      "days": 2.0022431478009257,
       "title": "Negeri Sembilan wins"
+    },
+    {
+      "ticker": "KXISRNLGAME-26DEC04HKSHAC-HKS",
+      "price": 42,
+      "net": 1.380952380952381,
+      "days": 2.0022431478009257,
+      "title": "Kfar Saba wins"
     },
     {
       "ticker": "KXQSTARSGAME-26DEC04SHAALG-ALG",
       "price": 45,
       "net": 1.2222222222222223,
-      "days": 2.02225719375,
+      "days": 2.0022431478009257,
       "title": "Al Gharafa wins"
     },
     {
-      "ticker": "KXISRNLGAME-26DEC04HKSHAC-HKS",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 2.02225719375,
-      "title": "Kfar Saba wins"
+      "ticker": "KXKHLGAME-26DEC040900AMUSAL-SAL",
+      "price": 41,
+      "net": 1.4390243902439024,
+      "days": 2.0439098144675927,
+      "title": "Salavat Yulaev UFA wins"
     },
     {
       "ticker": "KXCS2GAME-26DEC040900G2AINF-INF",
       "price": 46,
       "net": 1.173913043478261,
-      "days": 2.0639238604166663,
+      "days": 2.0439098144675927,
       "title": "Infinite wins"
     },
     {
       "ticker": "KXCS2GAME-26DEC040900THEKAL-KAL",
-      "price": 38,
-      "net": 1.631578947368421,
-      "days": 2.0639238604166663,
+      "price": 39,
+      "net": 1.564102564102564,
+      "days": 2.0439098144675927,
       "title": "Kaleido wins"
+    },
+    {
+      "ticker": "KXT20MATCH-26DEC040930SWDES-SW",
+      "price": 48,
+      "net": 1.0833333333333333,
+      "days": 2.2314098144675927,
+      "title": "Sharjah Warriorz wins"
+    },
+    {
+      "ticker": "KXDOTA2GAME-26DEC040930LEGNEM-NEM",
+      "price": 46,
+      "net": 1.173913043478261,
+      "days": 2.0647431478009257,
+      "title": "Team Nemesis wins"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T12:26:00Z",
-    "last_price_dollars": "0.3200",
-    "no_ask_dollars": "0.6300",
-    "no_bid_dollars": "0.5900",
+    "close_time": "2026-12-18T12:56:00Z",
+    "last_price_dollars": "0.0000",
+    "no_ask_dollars": "0.8500",
+    "no_bid_dollars": "0.8400",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -123,12 +124,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXEBASKETBALLGAME-26DEC040726TYLEWALT-WALT",
-    "volume_24h_fp": "65.00",
-    "volume_fp": "3073.43",
-    "yes_ask_dollars": "0.4100",
-    "yes_ask_size_fp": "95.00",
-    "yes_bid_dollars": "0.3700",
-    "yes_bid_size_fp": "1868.72"
+    "ticker": "KXESOCCERGAME-26DEC040756SKILNYVE-TIE",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "0.00",
+    "yes_ask_dollars": "0.1600",
+    "yes_ask_size_fp": "0.01",
+    "yes_bid_dollars": "0.1500",
+    "yes_bid_size_fp": "0.01"
   }
 }
