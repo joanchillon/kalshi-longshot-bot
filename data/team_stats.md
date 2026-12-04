@@ -6,8 +6,9 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 
 | | settled | won | staked | profit | per $1 | flag |
 |---|---|---|---|---|---|---|
-| CS2 | 2 | 0 | $2.03 | $-2.03 | -100% | too few |
+| CS2 | 5 | 2 | $21.94 | $+9.98 | +45% | too few |
 | DOTA2 | 2 | 2 | $9.33 | $+15.46 | +166% | too few |
+| CZEFL | 1 | 0 | $0.74 | $-0.74 | -100% | too few |
 | KHL | 1 | 0 | $6.58 | $-6.58 | -100% | too few |
 
 ## By team (the favorite we bet against)
@@ -15,7 +16,11 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 | | settled | won | staked | profit | per $1 | flag |
 |---|---|---|---|---|---|---|
 | CS2:BTF | 1 | 0 | $1.64 | $-1.64 | -100% | too few |
+| CS2:HT | 1 | 1 | $7.38 | $+0.54 | +7% | too few |
+| CS2:INF | 1 | 0 | $4.13 | $-4.13 | -100% | too few |
 | CS2:KAL | 1 | 0 | $0.39 | $-0.39 | -100% | too few |
+| CS2:TSA | 1 | 1 | $8.40 | $+15.60 | +186% | too few |
+| CZEFL:SLA | 1 | 0 | $0.74 | $-0.74 | -100% | too few |
 | DOTA2:GL | 1 | 1 | $8.51 | $+14.49 | +170% | too few |
 | DOTA2:NEM | 1 | 1 | $0.82 | $+0.97 | +118% | too few |
 | KHL:SAL | 1 | 0 | $6.58 | $-6.58 | -100% | too few |
