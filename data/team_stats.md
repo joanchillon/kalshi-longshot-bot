@@ -6,12 +6,13 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 
 | | settled | won | staked | profit | per $1 | flag |
 |---|---|---|---|---|---|---|
-| CS2 | 7 | 2 | $30.58 | $+1.34 | +4% | too few |
+| CS2 | 8 | 2 | $38.40 | $-6.48 | -17% | too few |
 | KHL | 3 | 1 | $21.98 | $-1.98 | -9% | too few |
 | DOTA2 | 2 | 2 | $9.33 | $+15.46 | +166% | too few |
 | LIIGA | 2 | 0 | $8.25 | $-8.25 | -100% | too few |
 | AUTBUNDES | 1 | 0 | $2.19 | $-2.19 | -100% | too few |
 | CZEFL | 1 | 0 | $0.74 | $-0.74 | -100% | too few |
+| EERSTEDIV | 1 | 1 | $0.76 | $+1.24 | +163% | too few |
 | ELITESERIEN | 1 | 0 | $6.75 | $-6.75 | -100% | too few |
 | LIGAPORTUGAL2 | 1 | 1 | $3.51 | $+5.49 | +156% | too few |
 | ODI | 1 | 0 | $7.02 | $-7.02 | -100% | too few |
@@ -27,12 +28,14 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 | CS2:BTF | 1 | 0 | $1.64 | $-1.64 | -100% | too few |
 | CS2:HT | 1 | 1 | $7.38 | $+0.54 | +7% | too few |
 | CS2:INF | 1 | 0 | $4.13 | $-4.13 | -100% | too few |
+| CS2:INN | 1 | 0 | $7.82 | $-7.82 | -100% | too few |
 | CS2:KAL | 1 | 0 | $0.39 | $-0.39 | -100% | too few |
 | CS2:PRIV | 1 | 0 | $0.72 | $-0.72 | -100% | too few |
 | CS2:TSA | 1 | 1 | $8.40 | $+15.60 | +186% | too few |
 | CZEFL:SLA | 1 | 0 | $0.74 | $-0.74 | -100% | too few |
 | DOTA2:GL | 1 | 1 | $8.51 | $+14.49 | +170% | too few |
 | DOTA2:NEM | 1 | 1 | $0.82 | $+0.97 | +118% | too few |
+| EERSTEDIV:ALM | 1 | 1 | $0.76 | $+1.24 | +163% | too few |
 | ELITESERIEN:VIK | 1 | 0 | $6.75 | $-6.75 | -100% | too few |
 | KHL:CSK | 1 | 0 | $7.00 | $-7.00 | -100% | too few |
 | KHL:DIN | 1 | 1 | $8.40 | $+11.60 | +138% | too few |

@@ -1,119 +1,120 @@
 {
-  "time": "2026-12-04T20:58:15+00:00",
+  "time": "2026-12-04T21:28:47+00:00",
   "filters": {
-    "scanned": 53441,
+    "scanned": 57146,
     "parlay": 0,
-    "no_quotes": 10873,
-    "wide_spread": 20581,
-    "not_lowprob": 2508,
-    "low_volume": 12609,
+    "no_quotes": 12143,
+    "wide_spread": 22839,
+    "not_lowprob": 2322,
+    "low_volume": 13017,
     "low_return": 0,
-    "already_happened": 4233,
-    "passed": 86,
-    "type_sports_skipped": 1331,
+    "already_happened": 4240,
+    "passed": 63,
     "sports_fav_too_close_to_end": 6,
-    "sports_fav_too_far_ahead": 9,
-    "recent_move": 145,
+    "sports_fav_too_far_ahead": 11,
+    "type_sports_skipped": 1277,
+    "type_financial_price": 13,
+    "recent_move": 110,
     "type_financial_too_far_ahead": 9,
     "type_econ_release_skipped": 16,
-    "type_financial_price": 12,
-    "maker_fee_series": 900,
-    "type_weather_too_far_ahead": 4,
-    "type_tech_skipped": 6,
+    "maker_fee_series": 928,
+    "type_weather_too_far_ahead": 3,
+    "type_tech_skipped": 4,
+    "type_politics_price": 15,
     "type_culture_skipped": 19,
-    "type_politics_price": 13,
+    "type_crypto_skipped": 31,
     "type_politics_too_close_to_end": 8,
     "touch_market": 1,
-    "band_surged_6h": 6,
-    "type_crypto_skipped": 22,
+    "band_surged_6h": 3,
     "type_weather_price": 5,
-    "type_weather_price_gap": 10,
-    "dropped_after_backtest": 2,
+    "type_weather_price_gap": 8,
     "type_published_wk_skipped": 4,
+    "dropped_after_backtest": 2,
+    "weather_model_update": 24,
     "weather_hot_tail": 3,
-    "weather_heavy_trading": 13,
+    "weather_heavy_trading": 15,
     "weather_low_same_day": 1,
-    "weather_same_day_cutoff": 3,
-    "weather_reading_in_play": 2,
-    "type_published_skipped": 1
+    "weather_same_day_cutoff": 2,
+    "type_published_skipped": 3,
+    "news_release_ahead": 1
   },
   "top_candidates": [
     {
-      "ticker": "KXBTCD-26DEC0417-T48499.99",
-      "price": 40,
-      "net": 1.5,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 4, 2026?"
+      "ticker": "KXCODGAME-26DEC041530M80C9NY-C9NY",
+      "price": 45,
+      "net": 1.2222222222222223,
+      "days": 1.9593996813194445,
+      "title": "Will Cloud9 New York win the M80 Boston vs. Cloud9 New York match?"
     },
     {
-      "ticker": "KXBTCD-26DEC0417-T47999.99",
-      "price": 19,
-      "net": 4.2631578947368425,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 4, 2026?"
+      "ticker": "KXNCAAWVMATCH-26DEC041700YALEWKU-WKU",
+      "price": 31,
+      "net": 2.225806451612903,
+      "days": 2.0218996813194448,
+      "title": "Western Kentucky University wins"
     },
     {
-      "ticker": "KXBTCD-26DEC0417-T48599.99",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 4, 2026?"
+      "ticker": "KXVALORANTGAME-26DEC041700NVYFP-NV",
+      "price": 35,
+      "net": 1.8571428571428572,
+      "days": 2.0218996813194448,
+      "title": "Team Envy wins"
     },
     {
-      "ticker": "KXBTCD-26DEC0417-T48399.99",
-      "price": 34,
-      "net": 1.9411764705882353,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 4, 2026?"
+      "ticker": "KXCS2GAME-26DEC041700PAINGLS-PAIN",
+      "price": 37,
+      "net": 1.7027027027027026,
+      "days": 2.0218996813194448,
+      "title": "paiN wins"
     },
     {
-      "ticker": "KXBTCD-26DEC0417-T48699.99",
-      "price": 49,
-      "net": 1.0408163265306123,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 4, 2026?"
-    },
-    {
-      "ticker": "KXBTCD-26DEC0417-T48299.99",
+      "ticker": "KXCS2GAME-26DEC041700REDAISG-ISG",
       "price": 30,
       "net": 2.3333333333333335,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 4, 2026?"
+      "days": 2.0218996813194448,
+      "title": "Isurus wins"
     },
     {
-      "ticker": "KXBTCD-26DEC0417-T47799.99",
-      "price": 14,
-      "net": 6.142857142857143,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 4, 2026?"
+      "ticker": "KXCS2GAME-26DEC041700CHAMAALKAA-ALKAA",
+      "price": 35,
+      "net": 1.8571428571428572,
+      "days": 2.0218996813194448,
+      "title": "ALKA wins"
     },
     {
-      "ticker": "KXBTCD-26DEC0417-T48099.99",
-      "price": 22,
-      "net": 3.5454545454545454,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 4, 2026?"
+      "ticker": "KXCS2GAME-26DEC041700SHINBAR-SHIN",
+      "price": 46,
+      "net": 1.173913043478261,
+      "days": 2.0218996813194448,
+      "title": "ShindeN wins"
     },
     {
-      "ticker": "KXBTCD-26DEC0417-T47899.99",
-      "price": 16,
-      "net": 5.25,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 4, 2026?"
+      "ticker": "KXCS2GAME-26DEC041700LOWMEI-LOW",
+      "price": 44,
+      "net": 1.2727272727272727,
+      "days": 2.0218996813194448,
+      "title": "Low Cortisol wins"
     },
     {
-      "ticker": "KXBTCD-26DEC0417-T48199.99",
-      "price": 26,
-      "net": 2.8461538461538463,
-      "days": 0.5,
-      "title": "Bitcoin price on Dec 4, 2026?"
+      "ticker": "KXVALORANTGAME-26DEC041700CHEBBB-BBB",
+      "price": 45,
+      "net": 1.2222222222222223,
+      "days": 2.0218996813194448,
+      "title": "Contra wins"
+    },
+    {
+      "ticker": "KXNCAAWBGAME-26DEC04BALLCIN-CIN",
+      "price": 45,
+      "net": 1.2222222222222223,
+      "days": 2.0843996813194448,
+      "title": "Cincinnati wins"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T20:56:00Z",
-    "last_price_dollars": "0.2100",
-    "no_ask_dollars": "0.8000",
-    "no_bid_dollars": "0.7800",
+    "close_time": "2026-12-18T21:24:00Z",
+    "last_price_dollars": "0.0000",
+    "no_ask_dollars": "0.8600",
+    "no_bid_dollars": "0.8500",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -125,12 +126,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC041556MORDELMA-TIE",
+    "ticker": "KXESOCCERGAME-26DEC041624STRUELMA-TIE",
     "volume_24h_fp": "0.00",
-    "volume_fp": "520.90",
-    "yes_ask_dollars": "0.2200",
-    "yes_ask_size_fp": "2021.89",
-    "yes_bid_dollars": "0.2000",
+    "volume_fp": "0.00",
+    "yes_ask_dollars": "0.1500",
+    "yes_ask_size_fp": "0.01",
+    "yes_bid_dollars": "0.1400",
     "yes_bid_size_fp": "0.01"
   }
 }

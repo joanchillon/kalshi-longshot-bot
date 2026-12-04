@@ -1225,3 +1225,19 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-04T20:58:15+00:00,error,KXVALORANTGAME-26DEC041700CHEBBB-BBB,46,13,,,"POST /portfolio/events/orders -> 400: {""error"":{""code"":""invalid_order"",""message"":""invalid order"",""details"":""post only cross""}}"
 2026-12-04T20:58:15+00:00,buy_no,KXAHLGAME-26DEC041900COLCHA-CHA,42,14,5.88,138.1%,filled 0.00 | Charlotte Checkers wins
 2026-12-04T20:58:16+00:00,buy_no,KXVALORANTGAME-26DEC041930OAFSSR-SR,32,16,5.12,212.5%,filled 0.00 | Shopify Rebellion wins
+2026-12-04T21:05:43+00:00,self_start,,,,,,"no sync in 3 min, starting with Render's DRY_RUN=false"
+2026-12-04T21:06:14+00:00,buy_no,KXVALORANTGAME-26DEC041700CHEBBB-BBB,45,11,4.95,122.2%,filled 0.00 | Contra wins
+2026-12-04T21:06:15+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,2,0.22,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-04T21:10:51+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXNCAAWBGAME-26DEC04BALLCIN-CIN)
+2026-12-04T21:14:28+00:00,buy_no,KXCS2GAME-26DEC041700SHINBAR-SHIN,46,13,5.98,117.4%,filled 0.00 | ShindeN wins
+2026-12-04T21:14:28+00:00,buy_no,KXAHLGAME-26DEC041900TORSYR-SYR,50,3,1.50,100.0%,filled 0.00 | Syracuse Crunch wins
+2026-12-04T21:14:30+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,1,0.11,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-04T21:17:58+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXNCAAWBGAME-26DEC04BALLCIN-CIN)
+2026-12-04T21:21:53+00:00,buy_no,KXVALORANTGAME-26DEC041930OAFSSR-SR,32,20,6.40,212.5%,filled 0.00 | Shopify Rebellion wins
+2026-12-04T21:21:53+00:00,buy_no,KXPERLIGA1GAME-26DEC04UNIHUA-UNI,36,8,2.88,177.8%,filled 0.00 | Reg Time: Universitario wins
+2026-12-04T21:21:54+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,1,0.11,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-04T21:25:20+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXNCAAWBGAME-26DEC04BALLCIN-CIN)
+2026-12-04T21:25:20+00:00,cancel,KXPERLIGA1GAME-26DEC04UNIHUA-UNI,36,,,,made room for a better pick (KXNCAAWBGAME-26DEC04BALLCIN-CIN)
+2026-12-04T21:25:20+00:00,cancel,KXVALORANTGAME-26DEC041930OAFSSR-SR,32,,,,made room for a better pick (KXNCAAWBGAME-26DEC04BALLCIN-CIN)
+2026-12-04T21:28:48+00:00,buy_no,KXAHLGAME-26DEC041900COLCHA-CHA,42,9,3.78,138.1%,filled 0.00 | Charlotte Checkers wins
+2026-12-04T21:28:48+00:00,buy_no,KXVALORANTGAME-26DEC041930OAFSSR-SR,32,1,0.32,212.5%,filled 0.00 | Shopify Rebellion wins
