@@ -33,12 +33,18 @@ REBUILT = ["type price ranges and timing (rules.allows, in the replay)",
            "sports favorites: skip Dota 2",
            "single stock and election 6-20c tails: test mode, not bought",
            "financial model veto (backtest 'live' column)"]
-NOT_REBUILT = ["severe weather warnings", "same-day temperature readings (in play / certain NO)",
-               "forecast model update windows", "news quiet windows", "order book YES pressure",
-               "recent price move and rise since open checks", "live guard pulling orders when YES rises",
-               "weather add-on buys", "per city / series / event slot limits and cash limits",
-               "one pick per event (the replay keeps only the first pick of each event, so a weather "
-               "tail and middle in the same event can't both appear)"]
+NOT_REBUILT = [  # every live veto in edges.check() and engine.find_candidates() not redone here
+    "weather: severe warnings, hot tails, same-day reading in play, same-day cutoff, same-day lows, forecast veto",
+    "sports tails: sportsbook fair price check (no odds history; sports favorites skip it live too)",
+    "stocks: earnings day calendar and stock model veto (tails are in test mode anyway)",
+    "gas: model veto and midweek skip", "crypto: threshold-only and volatility checks",
+    "Polymarket disagreement veto", "insider risk series", "touch markets", "maker fee series",
+    "auto blocks from live results (category, price band)",
+    "recent price move, rise since open, YES pressure, low volume, low expected return",
+    "live guard pulling orders when YES rises", "weather add-on buys",
+    "per city / series / event slot limits and cash limits",
+    "one pick per event (the replay keeps only the first pick of each event, so a weather "
+    "tail and middle in the same event can't both appear)"]
 
 try:
     CAL = json.load(open(os.path.join(HERE, "data", "research", "fill_calibration.json")))
@@ -66,7 +72,8 @@ def keep(x):
     y, t = num(x, "yes_mid"), x["type"]
     if y is None or x.get("result") not in ("yes", "no"):
         return False
-    if not rules.allows(t, y, num(x, "hours_left"), None, x["series"])[0]:
+    h = num(x, "hours_left")
+    if not rules.allows(t, y, h, None if h is None else h / 24, x["series"])[0]:
         return False                   # runs made with rule overrides: keep only today's rules
     if t in rules.SHADOW_TAIL_TYPES and y <= 20:
         return False
@@ -169,6 +176,20 @@ def band(x):
             return f"{lo}-{hi}c"
 
 
+def run_line(pick_file):
+    """The backtest summary written next to a pick file says which run made it."""
+    md = pick_file.replace("backtest_picks", "backtest").replace(".csv", ".md")
+    try:
+        for line in open(md):
+            if line.startswith("Run:") or line.startswith("# Backtest"):
+                last = line.strip()
+                if line.startswith("Run:"):
+                    return last
+        return f"{last} (made before runs were recorded: check it is the run you expect)"
+    except Exception:
+        return "no summary file found"
+
+
 def main():
     ly = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "data", "backtest_picks_trades.csv")
     py = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "data", "backtest_picks_oos365_trades.csv")
@@ -179,6 +200,7 @@ def main():
     S = ("realistic", "conservative", "optimistic")
     md = ["# Backtest report", "",
           f"Files: `{os.path.basename(ly)}`, `{os.path.basename(py)}`. Last year split at {mid}.",
+          *[f"* `{os.path.basename(f)}`: {run_line(f)}" for f in (ly, py)],
           "Each cell: profit per $1 [90% range] filled picks / picks. Flat $1 per pick.",
           f"Realistic fill share when the tape only touched our price: {json.dumps({k: v.get('touched only', {}).get('contracts_filled') for k, v in CAL.items()})}.",
           ""]

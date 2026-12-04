@@ -117,6 +117,12 @@ jobs:
           mkdir -p /tmp/res && cp data/backtest*.md data/backtest_picks*.csv /tmp/res/
           git fetch -q origin main && git reset -q --hard origin/main   # engine commits land meanwhile
           cp /tmp/res/* data/
+          if [ "${{ github.event.inputs.trades }}" = "1" ] && [ -z "${{ github.event.inputs.rules }}" ]; then
+            # standard report on the default trade-checked runs; each file's run line shows which run made it
+            python data/analysis/fill_calibration.py > /dev/null || true
+            python data/analysis/report.py > /dev/null || true
+            git add data/research/report.md data/research/fill_calibration.* || true
+          fi
           git add data/backtest*.md data/backtest_picks*.csv
           git commit -m "Backtest results" || exit 0
           git push -q
