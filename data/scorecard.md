@@ -1,6 +1,6 @@
 # Scorecard: the engine's estimates vs results
 
-90 markets pick since logging began, 24 settled.
+92 markets pick since logging began, 24 settled.
 
 | Kind | Settled | NO won | Price said NO wins | Profit per $1 | Brier market | Brier model |
 |---|---|---|---|---|---|---|
