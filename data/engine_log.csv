@@ -1107,3 +1107,8 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-04T15:53:07+00:00,cancel,KXNCAAWVMATCH-26DEC041700COLOILL-ILL,31,,,,made room for a better pick (KXNCAAWBGAME-26DEC04MARQXAV-XAV)
 2026-12-04T15:53:07+00:00,buy_no,KXBUNDESLIGA2GAME-26DEC04ARMSGD-ARM,47,6,2.82,112.8%,filled 0.00 | Bielefeld wins
 2026-12-04T15:56:35+00:00,cancel,KXBUNDESLIGA2GAME-26DEC04ARMSGD-ARM,47,,,,made room for a better pick (KXINXU-26DEC04H1200-T7319.9999)
+2026-12-04T17:42:30+00:00,self_start,,,,,,"no sync in 3 min, starting with Render's DRY_RUN=false"
+2026-12-04T17:43:37+00:00,cancel,KXCHINAAI-26DEC07-XIAO,14,,,,made room for a better pick (KXWTI-26DEC0414-T82.49)
+2026-12-04T17:43:37+00:00,buy_no,KXEERSTEDIVGAME-26DEC04OSSALM-ALM,36,10,3.60,177.8%,filled 0.00 | Almere wins
+2026-12-04T17:43:38+00:00,buy_no,KXRAIN-26DEC05-MKE,26,1,0.26,284.6%,"filled 0.00 | Will it rain in Milwaukee on Dec 5, 2026?"
+2026-12-04T17:47:08+00:00,cancel,KXRAIN-26DEC05-MKE,26,,,,made room for a better pick (KXWTI-26DEC0414-T82.49)
