@@ -1,40 +1,38 @@
 {
-  "time": "2026-12-04T03:28:22+00:00",
+  "time": "2026-12-04T04:00:09+00:00",
   "filters": {
-    "scanned": 59643,
+    "scanned": 60348,
     "parlay": 0,
-    "no_quotes": 16419,
-    "wide_spread": 23882,
-    "not_lowprob": 3523,
-    "low_volume": 9129,
+    "no_quotes": 17466,
+    "wide_spread": 23304,
+    "not_lowprob": 3779,
+    "low_volume": 9156,
     "low_return": 0,
-    "already_happened": 4677,
-    "passed": 16,
-    "type_sports_skipped": 907,
-    "type_financial_price": 29,
-    "type_financial_too_far_ahead": 13,
-    "financial_not_single_stock": 5,
-    "maker_fee_series": 687,
-    "recent_move": 131,
-    "type_tech_skipped": 10,
-    "type_politics_price": 17,
+    "already_happened": 4676,
+    "passed": 44,
+    "type_sports_skipped": 893,
+    "type_econ_release_skipped": 20,
+    "type_financial_price": 28,
+    "type_financial_too_far_ahead": 10,
+    "financial_not_single_stock": 4,
+    "maker_fee_series": 670,
+    "recent_move": 106,
+    "type_politics_price": 19,
     "type_culture_skipped": 21,
-    "stock_not_earnings_day": 1,
     "insider_risk": 2,
-    "type_econ_release_skipped": 23,
     "type_politics_too_close_to_end": 15,
     "touch_market": 1,
+    "type_tech_skipped": 9,
     "type_published_wk_skipped": 4,
     "dropped_after_backtest": 2,
-    "weather_model_update": 24,
-    "weather_heavy_trading": 16,
-    "type_weather_price_gap": 11,
+    "type_weather_too_far_ahead": 1,
+    "type_weather_price_gap": 15,
+    "weather_heavy_trading": 15,
     "weather_hot_tail": 3,
     "type_weather_price": 1,
-    "type_crypto_skipped": 52,
+    "type_crypto_skipped": 60,
     "type_weather_too_close_to_end": 2,
-    "gas_midweek": 1,
-    "news_release_ahead": 19
+    "news_release_ahead": 22
   },
   "top_candidates": [
     {
@@ -45,74 +43,74 @@
       "title": "Will the Reserve Bank of India hike 1-25bps at the December Monetary Policy Committee meeting?"
     },
     {
+      "ticker": "KXRAIN-26DEC04-TPA",
+      "price": 62,
+      "net": 0.6129032258064516,
+      "days": 1.0418452521875001,
+      "title": "Will it rain in Tampa on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXRAIN-26DEC04-WPB",
+      "price": 66,
+      "net": 0.5151515151515151,
+      "days": 1.0418452521875001,
+      "title": "Will it rain in West Palm Beach on Dec 4, 2026?"
+    },
+    {
       "ticker": "KXANTHSHARE-26DEC07-6.1",
       "price": 18,
       "net": 4.555555555555555,
-      "days": 3.0631561286805558,
+      "days": 3.0411508077430556,
       "title": "Anthropic market share this week?"
     },
     {
-      "ticker": "KXHORMUZWEEKLY-26DEC06-T13",
-      "price": 12,
-      "net": 7.333333333333333,
-      "days": 4.480517239791666,
-      "title": "Will there be more than 13 transit calls through the Strait of Hormuz from Nov 30, 2026 to Dec 6, 2026?"
+      "ticker": "KXOPENSHARE-26DEC07-17.7",
+      "price": 47,
+      "net": 1.127659574468085,
+      "days": 3.0411508077430556,
+      "title": "OpenAI market share this week?"
     },
     {
-      "ticker": "KXHORMUZWEEKLY-26DEC06-T17",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 4.480517239791666,
-      "title": "Will there be more than 17 transit calls through the Strait of Hormuz from Nov 30, 2026 to Dec 6, 2026?"
+      "ticker": "KXRAIN-26DEC04-HOU",
+      "price": 31,
+      "net": 2.225806451612903,
+      "days": 1.0835119188541666,
+      "title": "Will it rain in Houston on Dec 4, 2026?"
     },
     {
-      "ticker": "KXHORMUZWEEKLY-26DEC06-T15",
-      "price": 39,
-      "net": 1.564102564102564,
-      "days": 4.480517239791666,
-      "title": "Will there be more than 15 transit calls through the Strait of Hormuz from Nov 30, 2026 to Dec 6, 2026?"
+      "ticker": "KXRAIN-26DEC04-NOLA",
+      "price": 38,
+      "net": 1.631578947368421,
+      "days": 1.0835119188541666,
+      "title": "Will it rain in New Orleans on Dec 4, 2026?"
     },
     {
-      "ticker": "KXSUEZWEEKLY-26DEC06-T310",
-      "price": 43,
-      "net": 1.3255813953488371,
-      "days": 4.480517239791666,
-      "title": "Will there be more than 310 transit calls through the Suez Canal from Nov 30, 2026 to Dec 6, 2026?"
+      "ticker": "KXHIGHNY-26DEC04-B58.5",
+      "price": 38,
+      "net": 1.631578947368421,
+      "days": 1.0835119188541666,
+      "title": "Will the maximum temperature be 58-59\u00b0 on Dec 4, 2026?"
     },
     {
-      "ticker": "KXHORMUZPEAK-26DEC06-T4",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 4.480517239791666,
-      "title": "Will the highest single-day number of transit calls through the Strait of Hormuz be more than 4 from Nov 30, 2026 to Dec 6, 2026?"
+      "ticker": "KXHIGHMIA-26DEC04-B84.5",
+      "price": 34,
+      "net": 1.9411764705882353,
+      "days": 1.0835119188541666,
+      "title": "Will the maximum temperature be 84-85\u00b0 on Dec 4, 2026?"
     },
     {
-      "ticker": "KXSUEZWEEKLY-26DEC06-T300",
-      "price": 28,
-      "net": 2.5714285714285716,
-      "days": 4.480517239791666,
-      "title": "Will there be more than 300 transit calls through the Suez Canal from Nov 30, 2026 to Dec 6, 2026?"
-    },
-    {
-      "ticker": "KXHORMUZWEEKLY-26DEC06-T14",
-      "price": 17,
-      "net": 4.882352941176471,
-      "days": 4.480517239791666,
-      "title": "Will there be more than 14 transit calls through the Strait of Hormuz from Nov 30, 2026 to Dec 6, 2026?"
-    },
-    {
-      "ticker": "KXHORMUZPEAK-26DEC06-T3",
-      "price": 18,
-      "net": 4.555555555555555,
-      "days": 4.480517239791666,
-      "title": "Will the highest single-day number of transit calls through the Strait of Hormuz be more than 3 from Nov 30, 2026 to Dec 6, 2026?"
+      "ticker": "KXHIGHMIA-26DEC04-B86.5",
+      "price": 63,
+      "net": 0.5873015873015873,
+      "days": 1.0835119188541666,
+      "title": "Will the maximum temperature be 86-87\u00b0 on Dec 4, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T03:28:00Z",
-    "last_price_dollars": "0.1700",
-    "no_ask_dollars": "0.8500",
-    "no_bid_dollars": "0.8300",
+    "close_time": "2026-12-18T03:59:00Z",
+    "last_price_dollars": "0.2200",
+    "no_ask_dollars": "0.8100",
+    "no_bid_dollars": "0.7800",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -124,12 +122,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC032228JULYLUCY-TIE",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "418.99",
-    "yes_ask_dollars": "0.1700",
-    "yes_ask_size_fp": "1136.30",
-    "yes_bid_dollars": "0.1500",
-    "yes_bid_size_fp": "1646.24"
+    "ticker": "KXEBASKETBALLGAME-26DEC032259RAYGAVI-RAY",
+    "volume_24h_fp": "739.52",
+    "volume_fp": "1563.44",
+    "yes_ask_dollars": "0.2200",
+    "yes_ask_size_fp": "1.00",
+    "yes_bid_dollars": "0.1900",
+    "yes_bid_size_fp": "2937.97"
   }
 }
