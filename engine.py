@@ -115,6 +115,11 @@ FEATURE_FIELDS = ["time", "ticker", "mtype", "yes_mid", "spread", "hours_left", 
 # every order with the engine's own estimate, scored against results later (scorecard.py)
 PRED_FILE = os.path.join(DATA_DIR, "predictions.csv")
 PRED_FIELDS = ["time", "ticker", "mtype", "kind", "yes_mid", "no_price_c", "frac", "model_yes_pct", "gap"]
+# execution research: the full order book when we post, and our place in the queue while we wait
+BOOK_FILE = os.path.join(DATA_DIR, "order_books.csv")
+BOOK_FIELDS = ["time", "ticker", "no_price_c", "count", "book"]
+QUEUE_FILE = os.path.join(DATA_DIR, "queue_positions.csv")
+QUEUE_FIELDS = ["time", "order_id", "ticker", "queue_position"]
 CLV_FILE = os.path.join(DATA_DIR, "clv.csv")
 CONFIG_FILE = os.path.join(HERE, "config.json")
 
@@ -618,6 +623,28 @@ def track_orders(k, st, resting, limit=20):
     for oid in list(open_)[:-400]:
         open_.pop(oid, None)
     append_rows(ORDERS_FILE, ORDERS_FIELDS, rows)
+    log_queue(k, st, resting)
+
+
+def log_queue(k, st, resting):
+    """Every 10 minutes: where each resting order of ours stands in its price level's queue."""
+    if not resting or time.time() - st.get("queue_logged", 0) < 600:
+        return
+    st["queue_logged"] = time.time()
+    tickers = sorted({o.get("ticker") for o in resting if o.get("ticker")})[:50]
+    try:
+        r = k.req("GET", "/portfolio/orders/queue_positions", params={"market_tickers": ",".join(tickers)})
+    except Exception as e:
+        if not st.get("queue_err"):
+            st["queue_err"] = 1
+            log(["note", "", "", "", "", "", f"queue positions unavailable: {str(e)[:120]}"])
+        return
+    when = now().isoformat(timespec="seconds")
+    by_id = {o.get("order_id"): o.get("ticker") for o in resting}
+    rows = [{"time": when, "order_id": q.get("order_id"), "ticker": by_id.get(q.get("order_id"), q.get("market_ticker", "")),
+             "queue_position": q.get("queue_position", q.get("queue_position_fp", ""))}
+            for q in (r.get("queue_positions") or [])]
+    append_rows(QUEUE_FILE, QUEUE_FIELDS, rows)
 
 
 def log_metar(st, get=None):
@@ -801,7 +828,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
                     "days": days, "score": score, "title": m.get("title", ""), "features": feats,
                     "market": {kk: m.get(kk) for kk in ("floor_strike", "cap_strike", "strike_type")},
                     "mtype": edges.last_mtype(t, st), "ends": min(ends), "reason": reason,
-                    "yes_mid": yes_mid})
+                    "yes_mid": yes_mid, "book": book})
     # stock and crypto picks that would still be open when big news drops: skip
     kept = []
     for c in out:
@@ -1305,6 +1332,14 @@ def run_once(k):
                     del bt[:-500]
                 try:
                     record_features(k, c)
+                except Exception:
+                    pass
+                try:
+                    if c.get("book"):
+                        append_rows(BOOK_FILE, BOOK_FIELDS, [{
+                            "time": now().isoformat(timespec="seconds"), "ticker": c["ticker"],
+                            "no_price_c": c["price"], "count": count,
+                            "book": json.dumps(c["book"], separators=(",", ":"))[:4000]}])
                 except Exception:
                     pass
                 try:

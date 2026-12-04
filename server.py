@@ -55,6 +55,8 @@ kb.ORDERS_FILE = os.path.join(TMP, "order_outcomes.csv")
 kb.METAR_FILE = os.path.join(TMP, "metar.csv")
 kb.CLV_FILE = os.path.join(TMP, "clv.csv")
 kb.PRED_FILE = os.path.join(TMP, "predictions.csv")
+kb.BOOK_FILE = os.path.join(TMP, "order_books.csv")
+kb.QUEUE_FILE = os.path.join(TMP, "queue_positions.csv")
 SCAN_FILE = os.path.join(TMP, "last_scan.json")
 
 kb.load_config()
@@ -214,7 +216,7 @@ def sync(payload):
                 settlements = list(csv.DictReader(f))
         scan = read(SCAN_FILE)
         extra = {}
-        for name, path in (("fill_rows", kb.FILL_FILE), ("clv_rows", kb.CLV_FILE), ("feature_rows", kb.FEATURE_FILE), ("pick_rows", kb.PICK_FILE), ("certain_rows", kb.CERTAIN_FILE), ("scan_rows", kb.SCANLOG_FILE), ("order_rows", kb.ORDERS_FILE), ("metar_rows", kb.METAR_FILE), ("pred_rows", kb.PRED_FILE)):
+        for name, path in (("fill_rows", kb.FILL_FILE), ("clv_rows", kb.CLV_FILE), ("feature_rows", kb.FEATURE_FILE), ("pick_rows", kb.PICK_FILE), ("certain_rows", kb.CERTAIN_FILE), ("scan_rows", kb.SCANLOG_FILE), ("order_rows", kb.ORDERS_FILE), ("metar_rows", kb.METAR_FILE), ("pred_rows", kb.PRED_FILE), ("book_rows", kb.BOOK_FILE), ("queue_rows", kb.QUEUE_FILE)):
             extra[name] = list(csv.DictReader(open(path))) if os.path.exists(path) else []
 
         # Hand over and clear the outbox. The batch stays in PENDING until the next sync
@@ -229,7 +231,7 @@ def sync(payload):
         import uuid
         PENDING.clear()
         PENDING.update(id=uuid.uuid4().hex, log_rows=log_rows, equity_rows=equity_rows, extra=extra)
-        for path in (kb.LOG_FILE, kb.EQUITY_FILE, kb.FILL_FILE, kb.CLV_FILE, kb.FEATURE_FILE, kb.PICK_FILE, kb.CERTAIN_FILE, kb.SCANLOG_FILE, kb.ORDERS_FILE, kb.METAR_FILE, kb.PRED_FILE):
+        for path in (kb.LOG_FILE, kb.EQUITY_FILE, kb.FILL_FILE, kb.CLV_FILE, kb.FEATURE_FILE, kb.PICK_FILE, kb.CERTAIN_FILE, kb.SCANLOG_FILE, kb.ORDERS_FILE, kb.METAR_FILE, kb.PRED_FILE, kb.BOOK_FILE, kb.QUEUE_FILE):
             if os.path.exists(path):
                 os.remove(path)
         first = not STATUS["synced"]
@@ -256,6 +258,8 @@ def sync(payload):
         "order_rows": extra["order_rows"],
         "metar_rows": extra["metar_rows"],
         "pred_rows": extra["pred_rows"],
+        "book_rows": extra["book_rows"],
+        "queue_rows": extra["queue_rows"],
         "clv_rows": extra["clv_rows"],
         "status": dict(STATUS),
     }
