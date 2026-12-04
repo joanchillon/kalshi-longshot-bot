@@ -17,6 +17,8 @@ _rq.get = _rq.post = _offline
 _rq.Session.request = lambda self, *a, **k: _offline()
 import engine as kb  # noqa: E402
 import edges  # noqa: E402
+import rules  # noqa: E402
+rules.WEATHER_MIDDLES_ON = rules.MID_NO_ON = True   # the full path with every rule on (paused rules included)
 edges.MODEL_DROPS_UTC = ()   # the quiet window around model updates depends on the clock; off in tests
 
 tmp = tempfile.mkdtemp()

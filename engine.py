@@ -816,6 +816,9 @@ def find_candidates(k, st=None, blocked=frozenset()):
         if reason not in ("mid_no_ok", "sports_fav_ok") and edges.last_mtype(t, st) in rules.SHADOW_TAIL_TYPES and yes_mid <= 20:
             skip("shadow_test")            # tail on test: logged with its price, not bought
             continue
+        if (reason == "mid_no_ok" and not rules.MID_NO_ON) or (weather_mid and not rules.WEATHER_MIDDLES_ON):
+            skip("shadow_test")            # paused rule: logged with its price, not bought
+            continue
         # Losses have this in common: YES climbed from where the market opened to our price
         # (1,300 such picks were priced about right: no edge). Skip markets that rose to us.
         first = opening_mid(k, m, st)

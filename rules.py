@@ -161,6 +161,12 @@ SPORTS_FAV_MAX_DAYS = 3
 # "shadow_test") so their real results can be checked before switching them back on.
 SHADOW_TAIL_TYPES = ("financial", "elections")
 
+# Paused Dec 4 (test mode: logged as "shadow_test", not bought) until the clean last-year
+# backtest is in. The cache fix showed the year before at -4.1% per $1 for weather middles
+# (was +6.8%) and -58% for the politics band (was +15%). Open positions are left alone.
+WEATHER_MIDDLES_ON = False
+MID_NO_ON = False
+
 
 SPORTS_FAV_SKIP = ("KXDOTA2",)   # Dota 2 lost both halves of last year (-13% / -20% per $1)
 
