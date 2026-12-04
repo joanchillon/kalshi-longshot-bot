@@ -122,3 +122,4 @@ time,ticker,mtype,kind,yes_mid,no_price_c,frac,model_yes_pct,gap
 2026-12-04T02:05:28+00:00,KXCBDECISIONINDIA-26DEC04-H25,econ_release,cheap NO band,76.5,23,0.03,,
 2026-12-04T02:09:43+00:00,KXHIGHTSATX-26DEC04-B82.5,weather,weather middle,62.5,36,0.09,9.0,53.5
 2026-12-04T02:38:27+00:00,KXCBDECISIONINDIA-26DEC04-H25,econ_release,cheap NO band,77.0,23,0.03,,
+2026-12-04T03:10:45+00:00,KXCBDECISIONINDIA-26DEC04-H25,econ_release,cheap NO band,77.0,23,0.03,,
