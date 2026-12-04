@@ -68,6 +68,30 @@ KEEPALIVE_MINUTES = 5                  # free Render sleeps after 15 idle minute
 CLIENT = None
 
 
+def state_digest(state):
+    """Same digest on any machine for the same state (used to check the move to Oracle)."""
+    import hashlib
+    return hashlib.sha256(json.dumps(state, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def snapshot(state):
+    """What the account and engine look like at this sync: open positions and resting orders from
+    the exchange, plus a digest of the state handed over. Never fails the sync."""
+    out = {"host": os.environ.get("ENGINE_HOST_ID", ""), "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+           "state_sha256": state_digest(state), "engine_tickers": len(state.get("engine_tickers") or {}),
+           "peak_equity_c": state.get("peak_equity_c")}
+    try:
+        k = client()
+        out["positions"] = sorted([p["ticker"], p.get("position_fp") or p.get("position")]
+                                  for p in k.paged("/portfolio/positions", "market_positions", {"limit": 200})
+                                  if float(p.get("position_fp") or p.get("position") or 0) != 0)
+        out["resting_orders"] = sorted(o.get("order_id", "") for o in
+                                       k.paged("/portfolio/orders", "orders", {"status": "resting", "limit": 200}))
+    except Exception as e:
+        out["error"] = f"{type(e).__name__}: {str(e)[:120]}"
+    return out
+
+
 def client():
     global CLIENT
     if CLIENT is None:
@@ -271,6 +295,7 @@ def sync(payload):
         "log_rows": log_rows,
         "equity_rows": equity_rows,
         "state": state,
+        "snapshot": snapshot(state),
         "paused": paused,
         "scan": json.loads(scan) if scan else None,
         "settlements": settlements,
