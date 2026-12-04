@@ -362,6 +362,8 @@ def main():
     try:                                   # how good are the engine's own estimates? (data/scorecard.md)
         import scorecard
         scorecard.run(DATA)
+        import team_stats
+        team_stats.run(DATA)
     except Exception as e:
         print("scorecard:", e)
     try:                                   # our own NWS forecast archive, every 6 hours
