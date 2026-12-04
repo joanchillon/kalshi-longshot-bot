@@ -7,10 +7,12 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 | | settled | won | staked | profit | per $1 | flag |
 |---|---|---|---|---|---|---|
 | CS2 | 5 | 2 | $21.94 | $+9.98 | +45% | too few |
+| KHL | 3 | 1 | $21.98 | $-1.98 | -9% | too few |
 | DOTA2 | 2 | 2 | $9.33 | $+15.46 | +166% | too few |
-| KHL | 2 | 0 | $13.58 | $-13.58 | -100% | too few |
+| LIIGA | 2 | 0 | $8.25 | $-8.25 | -100% | too few |
 | CZEFL | 1 | 0 | $0.74 | $-0.74 | -100% | too few |
 | SUPERLIG | 1 | 0 | $6.20 | $-6.20 | -100% | too few |
+| T20 | 1 | 1 | $6.72 | $+7.28 | +108% | too few |
 
 ## By team (the favorite we bet against)
 
@@ -25,5 +27,9 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 | DOTA2:GL | 1 | 1 | $8.51 | $+14.49 | +170% | too few |
 | DOTA2:NEM | 1 | 1 | $0.82 | $+0.97 | +118% | too few |
 | KHL:CSK | 1 | 0 | $7.00 | $-7.00 | -100% | too few |
+| KHL:DIN | 1 | 1 | $8.40 | $+11.60 | +138% | too few |
 | KHL:SAL | 1 | 0 | $6.58 | $-6.58 | -100% | too few |
+| LIIGA:TPS | 1 | 0 | $0.09 | $-0.09 | -100% | too few |
+| LIIGA:VAA | 1 | 0 | $8.16 | $-8.16 | -100% | too few |
 | SUPERLIG:GAL | 1 | 0 | $6.20 | $-6.20 | -100% | too few |
+| T20:SW | 1 | 1 | $6.72 | $+7.28 | +108% | too few |
