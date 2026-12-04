@@ -17,6 +17,7 @@ Keeps itself awake by calling its own address every 5 minutes (keepalive).
 POST /sync needs RUN_TOKEN, so nobody else can change anything.
 """
 
+import sys
 import csv
 import hmac
 import json
@@ -79,6 +80,8 @@ def snapshot(state):
     the exchange, plus a digest of the state handed over. Never fails the sync."""
     out = {"host": os.environ.get("ENGINE_HOST_ID", ""), "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "state_sha256": state_digest(state), "engine_tickers": len(state.get("engine_tickers") or {}),
+           "engine_ticker_names": sorted(state.get("engine_tickers") or []),
+           "lease_held": kb.lease_ok(force=True), "dry_run": kb.DRY_RUN,
            "peak_equity_c": state.get("peak_equity_c")}
     try:
         k = client()
@@ -368,6 +371,9 @@ def keepalive():
 
 
 if __name__ == "__main__":
+    if not RENDER_DRY_RUN and not kb.host_valid():   # live without a valid ENGINE_HOST_ID: refuse to start
+        print(f"refusing to start live: ENGINE_HOST_ID {kb.HOST_ID!r} missing or invalid", file=sys.stderr)
+        raise SystemExit(2)
     threading.Thread(target=loop, daemon=True).start()
     threading.Thread(target=keepalive, daemon=True).start()
     if kb.API_KEY_ID and not kb.API_KEY_ID.startswith("PASTE"):

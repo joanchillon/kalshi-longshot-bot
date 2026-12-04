@@ -16,6 +16,9 @@ class K:
 server.client = lambda: K()
 s = server.snapshot(st)
 assert s["positions"] == [["X-1", "5.00"]] and s["resting_orders"] == ["o1", "o2"] and s["engine_tickers"] == 2
+assert s["engine_ticker_names"] == ["A", "B"] and s["lease_held"] is False   # no host name here: no lease
+st_list = dict(st, engine_tickers=["Z-1", "A-1"])
+assert server.snapshot(st_list)["engine_ticker_names"] == ["A-1", "Z-1"]
 
 def boom():
     raise RuntimeError("no key")

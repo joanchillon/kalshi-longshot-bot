@@ -150,20 +150,27 @@ def load_env():
 
 # ---------------------------------------------------------------- API client
 # ---------------------------------------------------------------- production lease
-# Only the machine named in data/lease.json may send orders. Off unless LEASE_REQUIRED=1
-# (set on both Render and Oracle before the move). Anything unclear means no orders (cancels
-# still work): unreadable lease, other owner, missing host name.
-LEASE_REQUIRED = os.environ.get("LEASE_REQUIRED", "0") == "1"
-HOST_ID = os.environ.get("ENGINE_HOST_ID", "")
+# Every order this engine creates goes through submit_order(), and only the machine named in
+# data/lease.json may send it. Always on: there is no switch to turn it off. Anything unclear
+# blocks orders (cancels still work): unreadable lease, other owner, missing or invalid host name.
+# A live engine refuses to start without a valid ENGINE_HOST_ID (check_live_config).
+HOST_ID = os.environ.get("ENGINE_HOST_ID", "").strip()
+HOST_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
 LEASE_URL = os.environ.get("LEASE_URL") or f"https://raw.githubusercontent.com/{endpoints.REPO}/main/data/lease.json"
 LEASE_FILE = os.environ.get("LEASE_FILE", "")
+LEASE_CACHE_S = 60
 _lease = {"t": 0.0, "ok": False}
 
 
-def lease_ok():
-    if not LEASE_REQUIRED:
-        return True
-    if time.time() - _lease["t"] < 60:
+def host_valid(h=None):
+    h = HOST_ID if h is None else h
+    return bool(HOST_RE.match(h or "")) and h != "none"
+
+
+def lease_ok(force=False):
+    if not host_valid():
+        return False
+    if not force and time.time() - _lease["t"] < LEASE_CACHE_S:
         return _lease["ok"]
     ok = False
     try:
@@ -171,14 +178,30 @@ def lease_ok():
             with open(LEASE_FILE) as f:
                 lease = json.load(f)
         else:
-            r = requests.get(LEASE_URL, params={"t": int(time.time())}, timeout=10)
+            r = requests.get(LEASE_URL, params={"t": int(time.time())}, timeout=10,
+                             headers={"Cache-Control": "no-cache"})
             r.raise_for_status()
             lease = r.json()
-        ok = bool(HOST_ID) and lease.get("owner") == HOST_ID
+        ok = lease.get("owner") == HOST_ID
     except Exception:
         ok = False
     _lease.update(t=time.time(), ok=ok)
     return ok
+
+
+def check_live_config():
+    """A live engine (DRY_RUN off) must have a valid host name; otherwise refuse to start."""
+    if not DRY_RUN and not host_valid():
+        msg = f"refusing to start live: ENGINE_HOST_ID {HOST_ID!r} missing or invalid (DRY_RUN is false)"
+        print(msg, file=sys.stderr)
+        raise SystemExit(2)
+
+
+def submit_order(k, body):
+    """The only way this engine creates an order (new picks, add-ons, stop losses)."""
+    if not lease_ok():
+        raise RuntimeError(f"production lease not held by {HOST_ID or '?'}: order not sent")
+    return k.req("POST", "/portfolio/events/orders", body=body)
 
 
 class Kapp:
@@ -210,7 +233,7 @@ class Kapp:
         }
 
     def req(self, method, path, params=None, body=None):
-        if method == "POST" and path.startswith("/portfolio") and "orders" in path and not lease_ok():
+        if method in ("POST", "PUT") and path.startswith("/portfolio") and "orders" in path and not lease_ok():
             raise RuntimeError(f"production lease not held by {HOST_ID or '?'}: order not sent")
         full = API + path
         for attempt in range(4):
@@ -1112,7 +1135,7 @@ def add_on_spikes(k, st, positions, resting, cash, equity):
             log(["would_add_no", t, price, count, f"{cost / 100:.2f}", "", f"YES at {yb}c"])
         else:
             try:
-                r = k.req("POST", "/portfolio/events/orders", body=body)
+                r = submit_order(k, body)
                 log(["add_no", t, price, count, f"{cost / 100:.2f}", "",
                      f"YES at {yb}c, filled {r.get('fill_count', '?')}"])
             except RuntimeError as e:
@@ -1153,7 +1176,7 @@ def stop_loss(k):
             log(["would_stop_loss", t, 100 - price, count, "", "", f"YES at {yb}c"])
         else:
             try:
-                r = k.req("POST", "/portfolio/events/orders", body=body)
+                r = submit_order(k, body)
                 log(["stop_loss", t, 100 - price, count, "", "",
                      f"YES at {yb}c, sold {r.get('fill_count', '?')}"])
                 sold += 1
@@ -1392,7 +1415,7 @@ def run_once(k):
                  f"{c['net']:.1%}", c["title"][:60]])
         else:
             try:
-                resp = k.req("POST", "/portfolio/events/orders", body=body)
+                resp = submit_order(k, body)
                 errors = 0
                 if c.get("clv"):
                     st.setdefault("clv_pending", {})[c["ticker"]] = dict(
@@ -1472,6 +1495,7 @@ def main():
     args = ap.parse_args()
     load_config()
     load_env()
+    check_live_config()
     if API_KEY_ID.startswith("PASTE"):
         sys.exit("No Kapp key ID found. Add the API key ID secret.")
     k = Kapp(API_KEY_ID, os.path.join(HERE, PRIVATE_KEY_FILE))
