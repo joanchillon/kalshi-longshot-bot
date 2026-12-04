@@ -1,4 +1,9 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
+2026-12-04 15:55,KXLIIGAGAME-26DEC041130KALVAA-VAA,Vaasan Sport wins,Sports,17.0,48.0,8.16,Open,,,
+2026-12-04 15:46,KXKHLGAME-26DEC041130HCDDIN-DIN,Dinamo Minsk wins,Sports,20.0,42.0,8.4,Open,,,
+2026-12-04 15:46,KXDOTA2GAME-26DEC041300LGDYES-LGD,LGD Gaming wins,Sports,25.0,33.0,8.25,Open,,,
+2026-12-04 15:41,KXNASDAQ100U-26DEC04H1200-T26899.99,Will the Nasdaq-100 be above 26899.99 at the end o,Stocks,25.0,34.0,8.5,Open,,,
+2026-12-04 15:37,KXCS2GAME-26DEC041000TSAUNITY-TSA,,Sports,24.0,35.0,8.4,Open,,,
 2026-12-04 15:27,KXNCAAWVMATCH-26DEC041700YALEWKU-WKU,Western Kentucky University wins,Sports,27.0,31.0,8.37,Open,,,
 2026-12-04 15:17,KXDOTA2GAME-26DEC040930GLPLAT-GL,GamerLegion wins,Sports,23.0,37.0,8.51,Open,,,
 2026-12-04 15:14,KXCODGAME-26DEC041530M80C9NY-C9NY,Will Cloud9 New York win the M80 Boston vs. Cloud9,Sports,18.0,45.0,8.1,Open,,,
@@ -18,7 +23,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-04 13:32,KXELITESERIENGAME-26DEC04MFKVIK-VIK,Viking wins,Sports,15.0,45.0,6.75,Open,,,
 2026-12-04 13:31,KXKHLGAME-26DEC040900AMUSAL-SAL,Salavat Yulaev UFA wins,Sports,16.46,40.0,6.58,Open,,,
 2026-12-04 13:30,KXNASDAQ100U-26DEC04H1000-T26869.99,Will the Nasdaq-100 be above 26869.99 at the end o,Stocks,63.0,11.0,6.93,Lost,2026-12-04 15:01,-6.93,-1.0
-2026-12-04 13:30,KXCS2GAME-26DEC040900THEKAL-KAL,Kaleido wins,Sports,1.0,39.0,0.39,Open,,,
+2026-12-04 13:30,KXCS2GAME-26DEC040900THEKAL-KAL,Kaleido wins,Sports,1.0,39.0,0.39,Lost,2026-12-04 15:52,-0.39,-1.0
 2026-12-04 13:29,KXCS2GAME-26DEC040900G2AINF-INF,Infinite wins,Sports,8.97,46.0,4.13,Open,,,
 2026-12-04 13:26,KXT20MATCH-26DEC040930SWDES-SW,Sharjah Warriorz wins,Sports,14.0,48.0,6.72,Open,,,
 2026-12-04 13:13,KXODIMATCH-26DEC040630BANSA-SA,South Africa wins,Sports,18.0,39.0,7.02,Open,,,
@@ -47,6 +52,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-03 15:11,KXHIGHTMIN-26DEC03-B48.5,"Will the maximum temperature be 48-49° on Dec 3, 2",Weather middle,10.0,62.0,6.2,Lost,2026-12-04 13:08,-6.2,-1.0
 2026-12-03 15:04,KXHIGHTBOS-26DEC03-B54.5,"Will the maximum temperature be 54-55° on Dec 3, 2",Weather middle,9.0,62.0,5.58,Won,2026-12-04 13:08,3.42,0.6129
 2026-12-03 15:03,KXHIGHTPHX-26DEC03-B67.5,"Will the maximum temperature be 67-68° on Dec 3, 2",Weather middle,5.68,42.1,2.39,Lost,2026-12-04 14:07,-2.39,-1.0
+2026-12-03 15:02,KXCOCACOLAPOS-26DEC03-T102.5,,skip,2.0,94.0,1.88,Won,2026-12-03 15:02,0.12,0.0638
 2026-12-03 14:48,KXHIGHPHIL-26DEC03-B57.5,"Will the maximum temperature be 57-58° on Dec 3, 2",Weather middle,17.0,35.0,5.95,Lost,2026-12-04 13:07,-5.95,-1.0
 2026-12-03 14:42,KXHIGHLAX-26DEC03-B67.5,"Will the maximum temperature be 67-68° on Dec 3, 2",Weather middle,18.0,34.0,6.12,Won,2026-12-04 15:10,11.88,1.9412
 2026-12-03 14:29,KXHIGHTSEA-26DEC03-B48.5,"Will the maximum temperature be 48-49° on Dec 3, 2",Weather middle,8.0,68.0,5.44,Lost,2026-12-04 15:06,-5.44,-1.0
@@ -78,6 +84,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-02 00:16,KXHIGHTATL-26DEC02-B65.5,"Will the maximum temperature be 65-66° on Dec 2, 2",Weather middle,11.0,63.0,6.93,Won,2026-12-03 13:08,4.07,0.5873
 2026-12-02 00:12,KXHIGHNY-26DEC02-B48.5,"Will the maximum temperature be 48-49° on Dec 2, 2",Weather middle,12.0,57.0,6.84,Lost,2026-12-03 13:07,-6.84,-1.0
 2026-12-02 00:01,KXHIGHMIA-26DEC02-B84.5,"Will the maximum temperature be 84-85° on Dec 2, 2",Weather middle,19.0,37.0,7.03,Lost,2026-12-03 13:08,-7.03,-1.0
+2026-12-02 00:01,KXINXU-26DEC01H1600-T7399.9999,,Stocks,6.0,80.0,4.8,Lost,2026-12-02 00:01,-4.8,-1.0
 2026-12-01 23:46,KXHIGHCHI-26DEC02-B55.5,"Will the maximum temperature be 55-56° on Dec 2, 2",Weather middle,13.0,52.0,6.76,Lost,2026-12-03 13:07,-6.76,-1.0
 2026-12-01 23:44,KXHIGHTLV-26DEC02-B60.5,"Will the maximum temperature be 60-61° on Dec 2, 2",Weather middle,11.0,63.0,6.93,Won,2026-12-03 15:06,4.07,0.5873
 2026-12-01 23:44,KXHIGHTHOU-26DEC02-B77.5,"Will the maximum temperature be 77-78° on Dec 2, 2",Weather middle,11.0,64.0,7.04,Lost,2026-12-03 13:09,-7.04,-1.0

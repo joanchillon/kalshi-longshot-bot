@@ -1,118 +1,119 @@
 {
-  "time": "2026-12-04T15:30:58+00:00",
+  "time": "2026-12-04T16:00:08+00:00",
   "filters": {
-    "scanned": 52327,
+    "scanned": 55405,
     "parlay": 0,
-    "no_quotes": 13346,
-    "wide_spread": 21030,
-    "not_lowprob": 2384,
-    "low_volume": 9287,
+    "no_quotes": 15322,
+    "wide_spread": 19560,
+    "not_lowprob": 3010,
+    "low_volume": 11175,
     "low_return": 0,
     "already_happened": 4192,
-    "passed": 81,
-    "sports_fav_too_close_to_end": 7,
-    "type_sports_skipped": 979,
-    "sports_fav_too_far_ahead": 21,
-    "type_financial_too_far_ahead": 5,
-    "type_financial_price": 27,
-    "maker_fee_series": 705,
-    "recent_move": 67,
-    "type_tech_skipped": 10,
+    "passed": 98,
+    "type_sports_skipped": 1034,
+    "sports_fav_too_close_to_end": 8,
+    "sports_fav_too_far_ahead": 18,
+    "type_financial_too_far_ahead": 4,
+    "type_financial_price": 28,
+    "maker_fee_series": 723,
+    "type_weather_too_far_ahead": 2,
+    "recent_move": 64,
+    "type_tech_skipped": 9,
     "type_econ_release_skipped": 17,
-    "type_culture_skipped": 27,
-    "type_politics_price": 15,
-    "type_politics_too_close_to_end": 6,
+    "type_politics_price": 16,
+    "type_culture_skipped": 23,
+    "type_politics_too_close_to_end": 8,
     "touch_market": 1,
-    "type_crypto_skipped": 44,
-    "type_weather_too_far_ahead": 1,
-    "type_weather_price_gap": 14,
+    "type_crypto_skipped": 35,
     "type_weather_price": 3,
     "type_published_wk_skipped": 5,
-    "weather_model_update": 18,
-    "weather_heavy_trading": 21,
-    "weather_hot_tail": 5,
+    "dropped_after_backtest": 1,
+    "type_weather_price_gap": 17,
+    "weather_heavy_trading": 15,
+    "weather_hot_tail": 4,
+    "weather_same_day_cutoff": 2,
     "weather_reading_in_play": 1,
-    "financial_not_single_stock": 3,
-    "type_published_skipped": 4,
-    "dropped_after_backtest": 1
+    "type_published_skipped": 3,
+    "band_surged_6h": 4,
+    "financial_not_single_stock": 3
   },
   "top_candidates": [
     {
-      "ticker": "KXNCAAWBGAME-26DEC04MARQXAV-XAV",
+      "ticker": "KXINXU-26DEC04H1200-T7309.9999",
+      "price": 48,
+      "net": 1.0833333333333333,
+      "days": 0.5,
+      "title": "Will the S&P 500 be above 7309.9999 on Dec 4, 2026 at 12pm EST?"
+    },
+    {
+      "ticker": "KXINXU-26DEC04H1200-T7304.9999",
       "price": 39,
       "net": 1.564102564102564,
-      "days": 2.020430833726852,
+      "days": 0.5,
+      "title": "Will the S&P 500 be above 7304.9999 on Dec 4, 2026 at 12pm EST?"
+    },
+    {
+      "ticker": "KXNCAAWBGAME-26DEC04MARQXAV-XAV",
+      "price": 41,
+      "net": 1.4390243902439024,
+      "days": 2.0001836050810184,
       "title": "Xavier wins"
     },
     {
       "ticker": "KXCZEFLGAME-26DEC04PARSLA-SLA",
       "price": 36,
       "net": 1.7777777777777777,
-      "days": 2.020430833726852,
+      "days": 2.0001836050810184,
       "title": "Slavia Prague wins"
     },
     {
       "ticker": "KXCS2GAME-26DEC041000TSAUNITY-TSA",
-      "price": 35,
-      "net": 1.8571428571428572,
-      "days": 1.9787641670601854,
+      "price": 34,
+      "net": 1.9411764705882353,
+      "days": 1.9585169384143517,
       "title": "Spirit Academy wins"
     },
     {
       "ticker": "KXKHLGAME-26DEC041100CSKNEF-CSK",
       "price": 35,
       "net": 1.8571428571428572,
-      "days": 2.020430833726852,
+      "days": 2.0001836050810184,
       "title": "CSKA Moscow wins"
     },
     {
+      "ticker": "KXWTI-26DEC0414-T81.99",
+      "price": 37,
+      "net": 1.7027027027027026,
+      "days": 0.5,
+      "title": "Will the WTI crude oil settlement price be above 81.99 USD/Bbl on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXLIIGAGAME-26DEC041130KALVAA-VAA",
+      "price": 49,
+      "net": 1.0408163265306123,
+      "days": 2.021016938414352,
+      "title": "Vaasan Sport wins"
+    },
+    {
       "ticker": "KXWTI-26DEC0414-T81.49",
-      "price": 30,
-      "net": 2.3333333333333335,
+      "price": 15,
+      "net": 5.666666666666667,
       "days": 0.5,
       "title": "Will the WTI crude oil settlement price be above 81.49 USD/Bbl on Dec 4, 2026?"
     },
     {
-      "ticker": "KXWTI-26DEC0414-T80.99",
-      "price": 13,
-      "net": 6.6923076923076925,
-      "days": 0.5,
-      "title": "Will the WTI crude oil settlement price be above 80.99 USD/Bbl on Dec 4, 2026?"
-    },
-    {
-      "ticker": "KXLIIGAGAME-26DEC041130PORTPS-TPS",
-      "price": 38,
-      "net": 1.631578947368421,
-      "days": 2.041264167060185,
-      "title": "TPS Turku wins"
-    },
-    {
-      "ticker": "KXLIIGAGAME-26DEC041130KALVAA-VAA",
-      "price": 48,
-      "net": 1.0833333333333333,
-      "days": 2.041264167060185,
-      "title": "Vaasan Sport wins"
-    },
-    {
-      "ticker": "KXBUNDESLIGA2GAME-26DEC04ARMSGD-ARM",
-      "price": 47,
-      "net": 1.127659574468085,
-      "days": 2.082930833726852,
-      "title": "Bielefeld wins"
-    },
-    {
-      "ticker": "KXINXU-26DEC04H1600-T7299.9999",
-      "price": 33,
-      "net": 2.0303030303030303,
-      "days": 0.5,
-      "title": "Will the S&P 500 be above 7299.9999 on Dec 4, 2026 at 4pm EST?"
+      "ticker": "KXKHLGAME-26DEC041130HCDDIN-DIN",
+      "price": 43,
+      "net": 1.3255813953488371,
+      "days": 2.021016938414352,
+      "title": "Dinamo Minsk wins"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T15:22:00Z",
-    "last_price_dollars": "0.0300",
-    "no_ask_dollars": "0.9800",
-    "no_bid_dollars": "0.5100",
+    "close_time": "2026-12-18T15:59:00Z",
+    "last_price_dollars": "0.2200",
+    "no_ask_dollars": "0.8100",
+    "no_bid_dollars": "0.7800",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -124,12 +125,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC041022STRUMAVI-TIE",
-    "volume_24h_fp": "1079.48",
-    "volume_fp": "1079.48",
-    "yes_ask_dollars": "0.4900",
-    "yes_ask_size_fp": "25.00",
-    "yes_bid_dollars": "0.0200",
-    "yes_bid_size_fp": "1.00"
+    "ticker": "KXESOCCERGAME-26DEC041059ADRIROSE-TIE",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "74.92",
+    "yes_ask_dollars": "0.2200",
+    "yes_ask_size_fp": "1533.70",
+    "yes_bid_dollars": "0.1900",
+    "yes_bid_size_fp": "1612.92"
   }
 }
