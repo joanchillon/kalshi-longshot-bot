@@ -18,7 +18,7 @@ assert chk("KXTRUMPSAY-26DEC04-X", "Politics", 75) == (True, "mid_no_ok")
 assert chk("KXBTCMAXM-26DEC31-T100", "Crypto", 80)[0] is False
 assert chk("KXBTC-26DEC04-B90000", "Crypto", 60) == (False, "crypto_not_threshold")
 # tails keep their checks
-assert chk("KXINX-26DEC04-T6000", "Financials", 10) == (False, "financial_not_single_stock")
+assert chk("KXINX-26DEC04-T6000", "Financials", 10) == (False, "type_financial_skipped")
 print("band checks ok")
 # sports favorites: game lines at YES 50-70, 3h+ before the end, no odds key needed
 import rules

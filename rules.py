@@ -35,7 +35,9 @@ TYPES = {
     # these lost money once fills were real, because informed YES buyers are the ones who fill us
     # single stocks only (edges.py), same day only: full year real fills $100 -> $216 unseen
     # half (without: $211), $641 over the year ($569). Small sample (about 18 picks a year).
-    "financial":    {"yes": (6, 20), "cutoff_h": 1, "max_days": 1},
+    # Dec 4: switched off. Real fills on single stock tails: -7% (31) and -1% (21) per $1 last
+    # year; the slot goes to the cheap NO band and sports favorites (+20% to +40% per $1)
+    "financial":    None,
     "published":    None,     # gas: filled picks -3.4% (both halves negative)
     "published_wk": None,     # too few picks, filled -1.5%
     "sports":       None,     # dropped: no edge in backtest or research (sportsbooks price games well)
