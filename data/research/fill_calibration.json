@@ -1,0 +1,58 @@
+{
+ "all": {
+  "traded through": {
+   "orders": 25,
+   "contracts_filled": 1.0
+  },
+  "touched only": {
+   "orders": 65,
+   "contracts_filled": 0.542
+  },
+  "no trade at our price": {
+   "orders": 238,
+   "contracts_filled": 0.0
+  }
+ },
+ "weather": {
+  "traded through": {
+   "orders": 12,
+   "contracts_filled": 1.0
+  },
+  "touched only": {
+   "orders": 18,
+   "contracts_filled": 0.734
+  },
+  "no trade at our price": {
+   "orders": 50,
+   "contracts_filled": 0.0
+  }
+ },
+ "sports": {
+  "traded through": {
+   "orders": 10,
+   "contracts_filled": 1.0
+  },
+  "touched only": {
+   "orders": 27,
+   "contracts_filled": 0.302
+  },
+  "no trade at our price": {
+   "orders": 40,
+   "contracts_filled": 0.0
+  }
+ },
+ "other": {
+  "traded through": {
+   "orders": 3,
+   "contracts_filled": 1.0
+  },
+  "touched only": {
+   "orders": 20,
+   "contracts_filled": 0.733
+  },
+  "no trade at our price": {
+   "orders": 148,
+   "contracts_filled": 0.0
+  }
+ }
+}

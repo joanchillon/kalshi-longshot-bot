@@ -188,6 +188,26 @@ def stock_model_prob(m, series, when, hours_left):
 
 
 # ---- replay one market
+DATA_VERSION = "bt-v2"                     # price cache version (bump when cached data changes meaning)
+
+
+def run_id():
+    """Everything needed to reproduce this run: code version, settings, dates, data version."""
+    keys = ("BT_DAYS", "BT_TO", "BT_TRADES", "BT_MAX_SPREAD", "BT_RULES", "BT_ALL", "BT_LONG",
+            "BT_MVE", "BT_WIDE", "BT_MAKERFEE", "BT_PARTS")
+    return {"commit": os.environ.get("GITHUB_SHA", "")[:7] or "local",
+            "run": os.environ.get("GITHUB_RUN_ID", ""),
+            "data_version": DATA_VERSION,
+            "from_days_ago": FROM_DAYS,
+            "to_days_ago": TO_DAYS,
+            "settings": {k: os.environ[k] for k in keys if os.environ.get(k)}}
+
+
+def run_id_line(n_kept, n_live):
+    return (f"Run: `{json.dumps(run_id(), sort_keys=True)}`  \n"
+            f"Rows: {n_kept} picks replayed, {n_live} under today's rules.\n")
+
+
 def window(m, mtype):
     close = kb.parse_ts(m["close_time"])
     ends = [close]
@@ -819,6 +839,7 @@ def combine(paths, title=None):
           "adds forecast and sharp odds checks on top.\n",
           f"Coverage: {len(paths)} part(s); markets not replayed because a slice ran out of time: "
           f"{stats.get('out_of_time', 0)}, replay errors: {stats.get('replay_error', 0)}.\n",
+          run_id_line(len(kept), len(live)),
           summarize(live, "What today's rules would have pick"),
           "\n".join(month_lines),
           summarize([b for b in crypto if b["model"] == "veto"], "Crypto picks the model blocked"),
