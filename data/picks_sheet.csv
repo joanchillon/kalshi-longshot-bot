@@ -1,4 +1,6 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
+2026-12-04 14:19,KXSERIECGAME-26DEC04CERSOR-CER,Cerignola wins,Sports,4.9,49.0,2.4,Open,,,
+2026-12-04 14:11,KXSUPERLIGGAME-26DEC04GALRIZ-GAL,Galatasaray wins,Sports,20.0,31.0,6.2,Open,,,
 2026-12-04 13:44,KXINXU-26DEC04H1000-T7339.9999,"Will the S&P 500 be above 7339.9999 on Dec 4, 2026",Stocks,69.0,10.0,6.9,Open,,,
 2026-12-04 13:41,KXDOTA2GAME-26DEC040930LEGNEM-NEM,Team Nemesis wins,Sports,1.79,45.8,0.82,Open,,,
 2026-12-04 13:38,KXLIIGAGAME-26DEC041130PORTPS-TPS,TPS Turku wins,Sports,0.24,37.5,0.09,Open,,,
@@ -11,14 +13,14 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-04 13:26,KXT20MATCH-26DEC040930SWDES-SW,Sharjah Warriorz wins,Sports,14.0,48.0,6.72,Open,,,
 2026-12-04 13:13,KXODIMATCH-26DEC040630BANSA-SA,South Africa wins,Sports,18.0,39.0,7.02,Open,,,
 2026-12-04 04:24,KXHIGHTSEA-26DEC04-B48.5,"Will the maximum temperature be 48-49° on Dec 4, 2 | model gap 59",Weather middle,1.0,24.0,0.24,Open,,,
-2026-12-04 04:11,KXCBDECISIONINDIA-26DEC04-H25,Will the Reserve Bank of India hike 1-25bps at the,econ_release,2.0,23.0,0.46,Open,,,
+2026-12-04 04:11,KXCBDECISIONINDIA-26DEC04-H25,Will the Reserve Bank of India hike 1-25bps at the,econ_release,2.0,23.0,0.46,Won,2026-12-04 14:21,1.54,3.3478
 2026-12-04 02:21,KXHIGHTSATX-26DEC04-B82.5,"Will the maximum temperature be 82-83° on Dec 4, 2 | model gap 53",Weather middle,1.0,36.0,0.36,Open,,,
 2026-12-04 02:02,KXHORMUZPEAK-26DEC06-T3,Will the highest single-day number of transit call,Politics,2.0,18.0,0.36,Open,,,
 2026-12-04 00:31,KXHIGHNY-26DEC04-B58.5,"Will the maximum temperature be 58-59° on Dec 4, 2 | model gap 46",Weather middle,1.0,43.0,0.43,Open,,,
 2026-12-04 00:29,KXANTHSHARE-26DEC07-6.1,Anthropic market share this week?,Tech,25.0,26.0,6.5,Open,,,
 2026-12-03 23:39,KXHIGHCHI-26DEC04-B58.5,"Will the maximum temperature be 58-59° on Dec 4, 2 | model gap 39",Weather middle,5.0,49.0,2.45,Open,,,
 2026-12-03 23:35,KXHIGHTDAL-26DEC04-B76.5,"Will the maximum temperature be 76-77° on Dec 4, 2 | model gap 35",Weather middle,1.0,56.0,0.56,Open,,,
-2026-12-03 23:30,KXFAOFPI-26DEC04-T131.0,Will the FAO Food Price Index for November 2026 be,econ_release,0.67,28.4,0.19,Open,,,
+2026-12-03 23:30,KXFAOFPI-26DEC04-T131.0,Will the FAO Food Price Index for November 2026 be,econ_release,0.67,28.4,0.19,Lost,2026-12-04 14:22,-0.19,-1.0
 2026-12-03 23:15,KXHIGHDEN-26DEC04-T51,"Will the maximum temperature be >51° on Dec 4, 202",Weather middle,10.0,65.0,6.5,Open,,,
 2026-12-03 23:05,KXHIGHTSFO-26DEC04-B59.5,"Will the maximum temperature be 59-60° on Dec 4, 2 | model gap 45",Weather middle,1.0,38.0,0.38,Open,,,
 2026-12-03 23:00,KXRAIN-26DEC04-TPA,"Will it rain in Tampa on Dec 4, 2026?",Weather middle,13.0,53.0,6.89,Open,,,
@@ -34,7 +36,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-03 16:03,KXHIGHTHOU-26DEC03-B82.5,"Will the maximum temperature be 82-83° on Dec 3, 2",Weather middle,35.0,54.0,18.9,Won,2026-12-04 13:08,16.1,0.8519
 2026-12-03 15:11,KXHIGHTMIN-26DEC03-B48.5,"Will the maximum temperature be 48-49° on Dec 3, 2",Weather middle,10.0,62.0,6.2,Lost,2026-12-04 13:08,-6.2,-1.0
 2026-12-03 15:04,KXHIGHTBOS-26DEC03-B54.5,"Will the maximum temperature be 54-55° on Dec 3, 2",Weather middle,9.0,62.0,5.58,Won,2026-12-04 13:08,3.42,0.6129
-2026-12-03 15:03,KXHIGHTPHX-26DEC03-B67.5,"Will the maximum temperature be 67-68° on Dec 3, 2",Weather middle,5.68,42.1,2.39,Open,,,
+2026-12-03 15:03,KXHIGHTPHX-26DEC03-B67.5,"Will the maximum temperature be 67-68° on Dec 3, 2",Weather middle,5.68,42.1,2.39,Lost,2026-12-04 14:07,-2.39,-1.0
 2026-12-03 14:48,KXHIGHPHIL-26DEC03-B57.5,"Will the maximum temperature be 57-58° on Dec 3, 2",Weather middle,17.0,35.0,5.95,Lost,2026-12-04 13:07,-5.95,-1.0
 2026-12-03 14:42,KXHIGHLAX-26DEC03-B67.5,"Will the maximum temperature be 67-68° on Dec 3, 2",Weather middle,18.0,34.0,6.12,Open,,,
 2026-12-03 14:29,KXHIGHTSEA-26DEC03-B48.5,"Will the maximum temperature be 48-49° on Dec 3, 2",Weather middle,8.0,68.0,5.44,Open,,,
