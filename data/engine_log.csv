@@ -897,3 +897,7 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-04T03:56:38+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,2,0.22,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
 2026-12-04T04:00:09+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXOPENSHARE-26DEC07-17.7)
 2026-12-04T04:00:09+00:00,buy_no,KXCPICORE-26NOV-T0.1,16,1,0.16,525.0%,filled 0.00 | Will CPI Core rise more than 0.1% in November?
+2026-12-04T04:03:37+00:00,cancel,KXCPICORE-26NOV-T0.1,16,,,,made room for a better pick (KXHIGHTSEA-26DEC04-B48.5)
+2026-12-04T04:03:37+00:00,buy_no,KXCBDSWISS-26DEC10-HOLD,11,1,0.11,809.1%,filled 0.00 | Will the Swiss National Bank maintain the current 
+2026-12-04T04:07:34+00:00,cancel,KXCBDSWISS-26DEC10-HOLD,11,,,,made room for a better pick (KXHIGHTSEA-26DEC04-B48.5)
+2026-12-04T04:07:35+00:00,buy_no,KXHIGHTSEA-26DEC04-B48.5,24,1,0.24,316.7%,"filled 0.00 | Will the maximum temperature be 48-49° on Dec 4, 2 | model gap 64"

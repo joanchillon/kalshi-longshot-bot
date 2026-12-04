@@ -1,116 +1,116 @@
 {
-  "time": "2026-12-04T04:00:09+00:00",
+  "time": "2026-12-04T04:28:35+00:00",
   "filters": {
-    "scanned": 60348,
+    "scanned": 52844,
     "parlay": 0,
-    "no_quotes": 17466,
-    "wide_spread": 23304,
-    "not_lowprob": 3779,
-    "low_volume": 9156,
+    "no_quotes": 11899,
+    "wide_spread": 22398,
+    "not_lowprob": 2852,
+    "low_volume": 9309,
     "low_return": 0,
     "already_happened": 4676,
-    "passed": 44,
-    "type_sports_skipped": 893,
-    "type_econ_release_skipped": 20,
-    "type_financial_price": 28,
-    "type_financial_too_far_ahead": 10,
-    "financial_not_single_stock": 4,
-    "maker_fee_series": 670,
-    "recent_move": 106,
-    "type_politics_price": 19,
-    "type_culture_skipped": 21,
-    "insider_risk": 2,
+    "passed": 42,
+    "type_sports_skipped": 687,
+    "type_econ_release_skipped": 24,
+    "type_financial_price": 33,
+    "type_financial_too_far_ahead": 11,
+    "financial_not_single_stock": 3,
+    "maker_fee_series": 618,
+    "type_tech_skipped": 10,
+    "recent_move": 110,
+    "type_politics_price": 17,
+    "insider_risk": 1,
+    "type_culture_skipped": 22,
     "type_politics_too_close_to_end": 15,
     "touch_market": 1,
-    "type_tech_skipped": 9,
     "type_published_wk_skipped": 4,
     "dropped_after_backtest": 2,
     "type_weather_too_far_ahead": 1,
-    "type_weather_price_gap": 15,
-    "weather_heavy_trading": 15,
-    "weather_hot_tail": 3,
+    "type_weather_price_gap": 9,
+    "weather_heavy_trading": 11,
+    "weather_hot_tail": 4,
     "type_weather_price": 1,
-    "type_crypto_skipped": 60,
-    "type_weather_too_close_to_end": 2,
-    "news_release_ahead": 22
+    "type_crypto_skipped": 56,
+    "type_weather_too_close_to_end": 4,
+    "news_release_ahead": 24
   },
   "top_candidates": [
-    {
-      "ticker": "KXCBDECISIONINDIA-26DEC04-H25",
-      "price": 23,
-      "net": 3.347826086956522,
-      "days": 0.5,
-      "title": "Will the Reserve Bank of India hike 1-25bps at the December Monetary Policy Committee meeting?"
-    },
     {
       "ticker": "KXRAIN-26DEC04-TPA",
       "price": 62,
       "net": 0.6129032258064516,
-      "days": 1.0418452521875001,
+      "days": 1.022155648923611,
       "title": "Will it rain in Tampa on Dec 4, 2026?"
     },
     {
-      "ticker": "KXRAIN-26DEC04-WPB",
-      "price": 66,
-      "net": 0.5151515151515151,
-      "days": 1.0418452521875001,
-      "title": "Will it rain in West Palm Beach on Dec 4, 2026?"
-    },
-    {
-      "ticker": "KXANTHSHARE-26DEC07-6.1",
-      "price": 18,
-      "net": 4.555555555555555,
-      "days": 3.0411508077430556,
-      "title": "Anthropic market share this week?"
-    },
-    {
-      "ticker": "KXOPENSHARE-26DEC07-17.7",
-      "price": 47,
-      "net": 1.127659574468085,
-      "days": 3.0411508077430556,
-      "title": "OpenAI market share this week?"
-    },
-    {
       "ticker": "KXRAIN-26DEC04-HOU",
-      "price": 31,
-      "net": 2.225806451612903,
-      "days": 1.0835119188541666,
+      "price": 33,
+      "net": 2.0303030303030303,
+      "days": 1.0638223155902777,
       "title": "Will it rain in Houston on Dec 4, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC04-NOLA",
       "price": 38,
       "net": 1.631578947368421,
-      "days": 1.0835119188541666,
+      "days": 1.0638223155902777,
       "title": "Will it rain in New Orleans on Dec 4, 2026?"
     },
     {
       "ticker": "KXHIGHNY-26DEC04-B58.5",
       "price": 38,
       "net": 1.631578947368421,
-      "days": 1.0835119188541666,
+      "days": 1.0638223155902777,
       "title": "Will the maximum temperature be 58-59\u00b0 on Dec 4, 2026?"
     },
     {
       "ticker": "KXHIGHMIA-26DEC04-B84.5",
-      "price": 34,
-      "net": 1.9411764705882353,
-      "days": 1.0835119188541666,
+      "price": 35,
+      "net": 1.8571428571428572,
+      "days": 1.0638223155902777,
       "title": "Will the maximum temperature be 84-85\u00b0 on Dec 4, 2026?"
     },
     {
       "ticker": "KXHIGHMIA-26DEC04-B86.5",
       "price": 63,
       "net": 0.5873015873015873,
-      "days": 1.0835119188541666,
+      "days": 1.0638223155902777,
       "title": "Will the maximum temperature be 86-87\u00b0 on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXHIGHPHIL-26DEC04-B62.5",
+      "price": 59,
+      "net": 0.6949152542372882,
+      "days": 1.0638223155902777,
+      "title": "Will the maximum temperature be 62-63\u00b0 on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXHIGHTBOS-26DEC04-B54.5",
+      "price": 60,
+      "net": 0.6666666666666666,
+      "days": 1.0638223155902777,
+      "title": "Will the maximum temperature be 54-55\u00b0 on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXHIGHPHIL-26DEC04-B60.5",
+      "price": 66,
+      "net": 0.5151515151515151,
+      "days": 1.0638223155902777,
+      "title": "Will the maximum temperature be 60-61\u00b0 on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXANTHSHARE-26DEC07-6.1",
+      "price": 17,
+      "net": 4.882352941176471,
+      "days": 3.021461204479167,
+      "title": "Anthropic market share this week?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T03:59:00Z",
-    "last_price_dollars": "0.2200",
-    "no_ask_dollars": "0.8100",
-    "no_bid_dollars": "0.7800",
+    "close_time": "2026-12-18T04:28:00Z",
+    "last_price_dollars": "0.1100",
+    "no_ask_dollars": "0.9200",
+    "no_bid_dollars": "0.8900",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -122,12 +122,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXEBASKETBALLGAME-26DEC032259RAYGAVI-RAY",
-    "volume_24h_fp": "739.52",
-    "volume_fp": "1563.44",
-    "yes_ask_dollars": "0.2200",
-    "yes_ask_size_fp": "1.00",
-    "yes_bid_dollars": "0.1900",
-    "yes_bid_size_fp": "2937.97"
+    "ticker": "KXESOCCERGAME-26DEC032328SILEELMA-TIE",
+    "volume_24h_fp": "3.29",
+    "volume_fp": "390.96",
+    "yes_ask_dollars": "0.1100",
+    "yes_ask_size_fp": "2618.43",
+    "yes_bid_dollars": "0.0800",
+    "yes_bid_size_fp": "5250.70"
   }
 }
