@@ -1,4 +1,8 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
+2026-12-04 13:30,KXNASDAQ100U-26DEC04H1000-T26869.99,Will the Nasdaq-100 be above 26869.99 at the end o,Stocks,63.0,11.0,6.93,Open,,,
+2026-12-04 13:29,KXCS2GAME-26DEC040900G2AINF-INF,Infinite wins,Sports,8.97,46.0,4.13,Open,,,
+2026-12-04 13:26,KXT20MATCH-26DEC040930SWDES-SW,Sharjah Warriorz wins,Sports,14.0,48.0,6.72,Open,,,
+2026-12-04 13:13,KXODIMATCH-26DEC040630BANSA-SA,South Africa wins,Sports,18.0,39.0,7.02,Open,,,
 2026-12-04 04:24,KXHIGHTSEA-26DEC04-B48.5,"Will the maximum temperature be 48-49° on Dec 4, 2 | model gap 59",Weather middle,1.0,24.0,0.24,Open,,,
 2026-12-04 04:11,KXCBDECISIONINDIA-26DEC04-H25,Will the Reserve Bank of India hike 1-25bps at the,econ_release,2.0,23.0,0.46,Open,,,
 2026-12-04 02:21,KXHIGHTSATX-26DEC04-B82.5,"Will the maximum temperature be 82-83° on Dec 4, 2 | model gap 53",Weather middle,1.0,36.0,0.36,Open,,,
@@ -18,25 +22,25 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-03 19:05,KXHIGHTNOLA-26DEC04-T83,"Will the maximum temperature be >83° on Dec 4, 202",Weather middle,12.0,49.0,5.88,Open,,,
 2026-12-03 17:29,KXHIGHTBOS-26DEC04-B54.5,"Will the maximum temperature be 54-55° on Dec 4, 2 | model gap 32",Weather middle,33.0,59.0,19.47,Open,,,
 2026-12-03 17:01,KXHIGHMIA-26DEC04-B84.5,"Will the maximum temperature be 84-85° on Dec 4, 2 | model gap 54",Weather middle,56.0,34.0,19.04,Open,,,
-2026-12-03 16:15,KXHIGHTSATX-26DEC03-B80.5,"Will the maximum temperature be 80-81° on Dec 3, 2",Weather middle,10.0,59.0,5.9,Open,,,
+2026-12-03 16:15,KXHIGHTSATX-26DEC03-B80.5,"Will the maximum temperature be 80-81° on Dec 3, 2",Weather middle,10.0,59.0,5.9,Won,2026-12-04 13:08,4.1,0.6949
 2026-12-03 16:08,KXHIGHLAX-26DEC04-B65.5,"Will the maximum temperature be 65-66° on Dec 4, 2",Weather middle,48.0,39.0,18.72,Open,,,
-2026-12-03 16:03,KXHIGHTHOU-26DEC03-B82.5,"Will the maximum temperature be 82-83° on Dec 3, 2",Weather middle,35.0,54.0,18.9,Open,,,
-2026-12-03 15:11,KXHIGHTMIN-26DEC03-B48.5,"Will the maximum temperature be 48-49° on Dec 3, 2",Weather middle,10.0,62.0,6.2,Open,,,
-2026-12-03 15:04,KXHIGHTBOS-26DEC03-B54.5,"Will the maximum temperature be 54-55° on Dec 3, 2",Weather middle,9.0,62.0,5.58,Open,,,
+2026-12-03 16:03,KXHIGHTHOU-26DEC03-B82.5,"Will the maximum temperature be 82-83° on Dec 3, 2",Weather middle,35.0,54.0,18.9,Won,2026-12-04 13:08,16.1,0.8519
+2026-12-03 15:11,KXHIGHTMIN-26DEC03-B48.5,"Will the maximum temperature be 48-49° on Dec 3, 2",Weather middle,10.0,62.0,6.2,Lost,2026-12-04 13:08,-6.2,-1.0
+2026-12-03 15:04,KXHIGHTBOS-26DEC03-B54.5,"Will the maximum temperature be 54-55° on Dec 3, 2",Weather middle,9.0,62.0,5.58,Won,2026-12-04 13:08,3.42,0.6129
 2026-12-03 15:03,KXHIGHTPHX-26DEC03-B67.5,"Will the maximum temperature be 67-68° on Dec 3, 2",Weather middle,5.68,42.1,2.39,Open,,,
-2026-12-03 14:48,KXHIGHPHIL-26DEC03-B57.5,"Will the maximum temperature be 57-58° on Dec 3, 2",Weather middle,17.0,35.0,5.95,Open,,,
+2026-12-03 14:48,KXHIGHPHIL-26DEC03-B57.5,"Will the maximum temperature be 57-58° on Dec 3, 2",Weather middle,17.0,35.0,5.95,Lost,2026-12-04 13:07,-5.95,-1.0
 2026-12-03 14:42,KXHIGHLAX-26DEC03-B67.5,"Will the maximum temperature be 67-68° on Dec 3, 2",Weather middle,18.0,34.0,6.12,Open,,,
 2026-12-03 14:29,KXHIGHTSEA-26DEC03-B48.5,"Will the maximum temperature be 48-49° on Dec 3, 2",Weather middle,8.0,68.0,5.44,Open,,,
-2026-12-03 14:05,KXHIGHAUS-26DEC03-B79.5,"Will the maximum temperature be 79-80° on Dec 3, 2",Weather middle,3.46,56.9,1.97,Open,,,
-2026-12-03 13:55,KXHIGHTATL-26DEC03-B62.5,"Will the maximum temperature be 62-63° on Dec 3, 2",Weather middle,10.0,58.0,5.8,Open,,,
+2026-12-03 14:05,KXHIGHAUS-26DEC03-B79.5,"Will the maximum temperature be 79-80° on Dec 3, 2",Weather middle,3.46,56.9,1.97,Won,2026-12-04 13:11,1.49,0.7563
+2026-12-03 13:55,KXHIGHTATL-26DEC03-B62.5,"Will the maximum temperature be 62-63° on Dec 3, 2",Weather middle,10.0,58.0,5.8,Won,2026-12-04 13:08,4.2,0.7241
 2026-12-03 13:39,KXRAIN-26DEC04-SATX,"Will it rain in San Antonio on Dec 4, 2026?",Weather,6.0,96.0,5.76,Open,,,
-2026-12-03 13:33,KXHIGHTNOLA-26DEC03-B78.5,"Will the maximum temperature be 78-79° on Dec 3, 2",Weather middle,12.0,50.0,6.0,Open,,,
+2026-12-03 13:33,KXHIGHTNOLA-26DEC03-B78.5,"Will the maximum temperature be 78-79° on Dec 3, 2",Weather middle,12.0,50.0,6.0,Won,2026-12-04 13:07,6.0,1.0
 2026-12-03 13:15,KXHIGHTLV-26DEC03-B62.5,"Will the maximum temperature be 62-63° on Dec 3, 2",Weather middle,11.0,55.0,6.05,Open,,,
-2026-12-03 13:14,KXHIGHCHI-26DEC03-B59.5,"Will the maximum temperature be 59-60° on Dec 3, 2",Weather middle,13.0,47.0,6.11,Open,,,
-2026-12-02 18:01,KXHIGHNY-26DEC03-B56.5,"Will the maximum temperature be 56-57° on Dec 3, 2",Weather middle,1.0,50.0,0.5,Open,,,
+2026-12-03 13:14,KXHIGHCHI-26DEC03-B59.5,"Will the maximum temperature be 59-60° on Dec 3, 2",Weather middle,13.0,47.0,6.11,Lost,2026-12-04 13:07,-6.11,-1.0
+2026-12-02 18:01,KXHIGHNY-26DEC03-B56.5,"Will the maximum temperature be 56-57° on Dec 3, 2",Weather middle,1.0,50.0,0.5,Lost,2026-12-04 13:07,-0.5,-1.0
 2026-12-02 17:03,KXRAIN-26DEC02-DEN,,Weather middle,10.0,67.0,6.7,Lost,2026-12-03 14:40,-6.7,-1.0
 2026-12-02 16:38,KXRAIN-26DEC03-SDF,,Weather middle,1.0,41.0,0.41,Open,,,
-2026-12-02 16:18,KXHIGHMIA-26DEC03-B85.5,,Weather middle,19.0,30.0,5.7,Open,,,
+2026-12-02 16:18,KXHIGHMIA-26DEC03-B85.5,,Weather middle,19.0,30.0,5.7,Lost,2026-12-04 13:07,-5.7,-1.0
 2026-12-02 14:07,KXHIGHTMIN-26DEC02-B56.5,"Will the maximum temperature be 56-57° on Dec 2, 2",Weather middle,15.0,47.0,7.05,Won,2026-12-03 13:08,7.95,1.1277
 2026-12-02 13:43,KXHIGHAUS-26DEC02-B77.5,"Will the maximum temperature be 77-78° on Dec 2, 2",Weather middle,17.0,41.0,6.97,Lost,2026-12-03 13:08,-6.97,-1.0
 2026-12-02 11:59,KXHIGHTPHX-26DEC02-B64.5,"Will the maximum temperature be 64-65° on Dec 2, 2",Weather middle,6.0,53.0,3.18,Won,2026-12-03 14:07,2.82,0.8868

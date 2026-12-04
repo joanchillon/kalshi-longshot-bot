@@ -1,118 +1,118 @@
 {
-  "time": "2026-12-04T12:58:04+00:00",
+  "time": "2026-12-04T13:31:12+00:00",
   "filters": {
-    "scanned": 51561,
+    "scanned": 52092,
     "parlay": 0,
-    "no_quotes": 10934,
-    "wide_spread": 20899,
-    "not_lowprob": 2406,
-    "low_volume": 10731,
+    "no_quotes": 11566,
+    "wide_spread": 21008,
+    "not_lowprob": 2271,
+    "low_volume": 10910,
     "low_return": 0,
-    "already_happened": 4612,
-    "passed": 91,
+    "already_happened": 4361,
+    "passed": 90,
     "type_sports_skipped": 913,
-    "sports_fav_too_close_to_end": 7,
     "sports_fav_too_far_ahead": 22,
-    "type_financial_price": 23,
-    "type_financial_too_far_ahead": 6,
-    "maker_fee_series": 660,
+    "sports_fav_too_close_to_end": 9,
+    "type_financial_price": 19,
+    "type_financial_too_far_ahead": 8,
+    "maker_fee_series": 664,
     "type_tech_skipped": 10,
-    "type_econ_release_skipped": 17,
-    "recent_move": 82,
-    "type_politics_price": 17,
-    "type_culture_skipped": 23,
-    "type_politics_too_close_to_end": 8,
+    "type_econ_release_skipped": 18,
+    "recent_move": 79,
+    "type_politics_price": 16,
+    "type_culture_skipped": 24,
+    "type_politics_too_close_to_end": 4,
     "touch_market": 1,
-    "type_weather_price_gap": 13,
-    "type_weather_too_far_ahead": 3,
-    "type_published_wk_skipped": 3,
+    "type_weather_price_gap": 20,
+    "type_weather_too_far_ahead": 1,
+    "type_published_wk_skipped": 4,
     "dropped_after_backtest": 1,
     "type_weather_price": 6,
-    "weather_heavy_trading": 11,
-    "weather_hot_tail": 6,
-    "weather_same_day_cutoff": 2,
-    "weather_reading_in_play": 1,
+    "weather_heavy_trading": 16,
+    "weather_hot_tail": 4,
+    "weather_reading_in_play": 7,
+    "weather_same_day_cutoff": 3,
     "financial_not_single_stock": 1,
-    "type_crypto_skipped": 51,
-    "news_release_ahead": 1
+    "type_published_skipped": 2,
+    "type_crypto_skipped": 34
   },
   "top_candidates": [
     {
-      "ticker": "KXODIMATCH-26DEC040300ENGSAA-SAA",
-      "price": 33,
-      "net": 2.0303030303030303,
-      "days": 2.1272431478009257,
-      "title": "South Africa A wins"
-    },
-    {
-      "ticker": "KXISRNLGAME-26DEC04IRORAN-RAN",
-      "price": 45,
-      "net": 1.2222222222222223,
-      "days": 2.0022431478009257,
-      "title": "Ra`anana wins"
-    },
-    {
-      "ticker": "KXMYSLGAME-26DEC04KELNEG-NEG",
-      "price": 37,
-      "net": 1.7027027027027026,
-      "days": 2.0022431478009257,
-      "title": "Negeri Sembilan wins"
-    },
-    {
-      "ticker": "KXISRNLGAME-26DEC04HKSHAC-HKS",
-      "price": 42,
-      "net": 1.380952380952381,
-      "days": 2.0022431478009257,
-      "title": "Kfar Saba wins"
-    },
-    {
-      "ticker": "KXQSTARSGAME-26DEC04SHAALG-ALG",
-      "price": 45,
-      "net": 1.2222222222222223,
-      "days": 2.0022431478009257,
-      "title": "Al Gharafa wins"
-    },
-    {
       "ticker": "KXKHLGAME-26DEC040900AMUSAL-SAL",
-      "price": 41,
-      "net": 1.4390243902439024,
-      "days": 2.0439098144675927,
+      "price": 40,
+      "net": 1.5,
+      "days": 2.020584817002315,
       "title": "Salavat Yulaev UFA wins"
     },
     {
       "ticker": "KXCS2GAME-26DEC040900G2AINF-INF",
-      "price": 46,
-      "net": 1.173913043478261,
-      "days": 2.0439098144675927,
+      "price": 47,
+      "net": 1.127659574468085,
+      "days": 2.020584817002315,
       "title": "Infinite wins"
     },
     {
-      "ticker": "KXCS2GAME-26DEC040900THEKAL-KAL",
-      "price": 39,
-      "net": 1.564102564102564,
-      "days": 2.0439098144675927,
-      "title": "Kaleido wins"
-    },
-    {
       "ticker": "KXT20MATCH-26DEC040930SWDES-SW",
-      "price": 48,
-      "net": 1.0833333333333333,
-      "days": 2.2314098144675927,
+      "price": 49,
+      "net": 1.0408163265306123,
+      "days": 2.208084817002315,
       "title": "Sharjah Warriorz wins"
     },
     {
       "ticker": "KXDOTA2GAME-26DEC040930LEGNEM-NEM",
-      "price": 46,
-      "net": 1.173913043478261,
-      "days": 2.0647431478009257,
+      "price": 47,
+      "net": 1.127659574468085,
+      "days": 2.041418150335648,
       "title": "Team Nemesis wins"
+    },
+    {
+      "ticker": "KXNCAAWBGAME-26DEC04MARQXAV-XAV",
+      "price": 42,
+      "net": 1.380952380952381,
+      "days": 2.103918150335648,
+      "title": "Xavier wins"
+    },
+    {
+      "ticker": "KXCZEFLGAME-26DEC04PARSLA-SLA",
+      "price": 37,
+      "net": 1.7027027027027026,
+      "days": 2.103918150335648,
+      "title": "Slavia Prague wins"
+    },
+    {
+      "ticker": "KXKHLGAME-26DEC041100CSKNEF-CSK",
+      "price": 35,
+      "net": 1.8571428571428572,
+      "days": 2.103918150335648,
+      "title": "CSKA Moscow wins"
+    },
+    {
+      "ticker": "KXODIMATCH-26DEC040630BANSA-SA",
+      "price": 34,
+      "net": 1.9411764705882353,
+      "days": 2.2497514836689816,
+      "title": "South Africa wins"
+    },
+    {
+      "ticker": "KXWTI-26DEC0414-T81.99",
+      "price": 40,
+      "net": 1.5,
+      "days": 0.5,
+      "title": "Will the WTI crude oil settlement price be above 81.99 USD/Bbl on Dec 4, 2026?"
+    },
+    {
+      "ticker": "KXLIIGAGAME-26DEC041130PORTPS-TPS",
+      "price": 40,
+      "net": 1.5,
+      "days": 2.1247514836689816,
+      "title": "TPS Turku wins"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T12:56:00Z",
-    "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.8500",
-    "no_bid_dollars": "0.8400",
+    "close_time": "2026-12-18T13:30:00Z",
+    "last_price_dollars": "0.9600",
+    "no_ask_dollars": "0.0500",
+    "no_bid_dollars": "0.0400",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -124,12 +124,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC040756SKILNYVE-TIE",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "0.00",
-    "yes_ask_dollars": "0.1600",
-    "yes_ask_size_fp": "0.01",
-    "yes_bid_dollars": "0.1500",
-    "yes_bid_size_fp": "0.01"
+    "ticker": "KXITFMATCH-26DEC04TORCHA-TOR",
+    "volume_24h_fp": "4060.07",
+    "volume_fp": "4581.26",
+    "yes_ask_dollars": "0.9600",
+    "yes_ask_size_fp": "154.81",
+    "yes_bid_dollars": "0.9500",
+    "yes_bid_size_fp": "10.00"
   }
 }
