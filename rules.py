@@ -162,8 +162,12 @@ SPORTS_FAV_MAX_DAYS = 3
 SHADOW_TAIL_TYPES = ("financial", "elections")
 
 
+SPORTS_FAV_SKIP = ("KXDOTA2",)   # Dota 2 lost both halves of last year (-13% / -20% per $1)
+
+
 def sports_fav(mtype, yes_mid, series=""):
     return (mtype == "sports" and yes_mid is not None and series.endswith(("GAME", "MATCH"))
+            and not series.startswith(SPORTS_FAV_SKIP)
             and SPORTS_FAV_YES[0] <= yes_mid < SPORTS_FAV_YES[1])
 
 
