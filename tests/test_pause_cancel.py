@@ -194,6 +194,17 @@ kb.save_state(st)
 kb.run_once(ex)
 check("not paused: a fresh entry order is left resting", "live_entry" in ex.orders and not os.path.exists(kb.PAUSE_FLAG))
 
+# 8b. practice mode: paused cancels are only logged, nothing is sent to the exchange
+fresh()
+ex = Exchange()
+standard_book(ex)
+open(kb.PAUSE_FLAG, "w").write("paused")
+kb.DRY_RUN = True
+kb.run_once(ex)
+kb.DRY_RUN = False
+check("practice mode sends no cancel", not any(m == "DELETE" for m, _ in ex.calls) and len(ex.orders) == 9)
+check("practice mode logs would_cancel for each entry order", log_text().count("would_cancel") == len(ENTRY_IDS))
+
 # 9. server: a pause arriving from GitHub makes the next loop pass scan at once
 import server  # noqa: E402
 for name in ("LOG_FILE", "EQUITY_FILE", "SETTLE_FILE", "PAUSE_FLAG", "STATE_FILE"):

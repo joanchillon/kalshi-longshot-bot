@@ -1290,6 +1290,9 @@ def cancel_entries(k, resting, positions):
         if reduces_position(o, positions):
             keep.append(o)
             continue
+        if DRY_RUN:                       # practice mode never changes the account
+            log(["would_cancel", o["ticker"], cents(o, "no_price"), "", "", "", "paused: no new entries"])
+            continue
         try:
             k.req("DELETE", f"/portfolio/events/orders/{o['order_id']}",
                   params={"market_ticker": o["ticker"]})
