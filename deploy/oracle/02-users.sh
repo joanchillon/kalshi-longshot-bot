@@ -22,6 +22,7 @@ for bot in $BOTS; do
   f=/etc/kapp/$bot.env
   [ -f "$f" ] || install -m 640 -o root -g "$bot" /dev/null "$f"
   grep -q '^DRY_RUN=' "$f" || echo 'DRY_RUN=true' >> "$f"    # practice mode until the cutover
+  [ "$bot" = kalshi ] && { grep -q '^K_PRIVATE_KEY_FILE=' "$f" || echo 'K_PRIVATE_KEY_FILE=/etc/kapp/kalshi-key.pem' >> "$f"; }
   [ "$bot" = kalshi ] && { grep -q '^ENGINE_HOST_ID=' "$f" || echo 'ENGINE_HOST_ID=oracle-kapp-main' >> "$f"; }
 
   # Deploy key for this bot's private repo only (add the .pub in GitHub: repo Settings > Deploy keys)
@@ -56,5 +57,5 @@ fetch() {  # bot repo
   fi
 }
 fetch kalshi "$KALSHI_REPO"
-fetch alpaca "$ALPACA_REPO"
+case " $BOTS " in *" alpaca "*) fetch alpaca "$ALPACA_REPO";; esac
 echo "users: done"

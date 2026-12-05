@@ -1,6 +1,8 @@
-# Kapp server setup (Oracle A1) — for review, nothing has been run
+# Kapp server setup (Oracle A1)
 
-One Arm VM for both bots, fully separated. Production stays on Render until the cutover.
+Kalshi only for now (BOTS="kalshi" in config/settings.env). Alpaca stays on its own VM and is not
+installed here; the alpaca pieces stay in the package for a later move. Production stays on Render
+until the cutover. Nothing here has been run on a real VM yet.
 
 ## 1. VM to create (Joan, in the console, only after approval)
 | Setting | Value |
@@ -12,6 +14,10 @@ One Arm VM for both bots, fully separated. Production stays on Render until the 
 | Boot volume | **100 GB**, in-transit encryption on |
 | Network | existing VCN, public subnet, public IPv4; no IPv6 needed |
 | SSH key | a key pair Joan makes on his own computer; only the .pub is uploaded |
+
+Make the SSH key on your computer before creating the VM (Windows PowerShell or any terminal):
+`ssh-keygen -t ed25519 -f ~/.ssh/kapp-main` (set a passphrase). Upload only `kapp-main.pub` in the
+console's "Paste public keys". Connect later with `ssh -i ~/.ssh/kapp-main ubuntu@IP`.
 
 **Storage check:** 47 GB (alpaca-bot boot) + 100 GB (kapp-main boot) = **147 GB of 200 GB**. Boot volume backups are counted separately (5 included).
 
@@ -27,15 +33,32 @@ ssh ubuntu@IP
 python3 -m zipfile -e kapp-oracle-setup.zip ~ && cd ~/oracle-setup && chmod +x *.sh bin/*.sh
 nano config/settings.env  # set ADMIN_IPV4 to your home IP (the script refuses to run without it)
 sudo ./01-harden.sh      # updates, SSH keys-only, firewall (SSH only from ADMIN_IPV4, no IPv6 SSH), fail2ban, security updates without auto reboot, swap
-sudo ./02-users.sh       # users, folders, venvs, empty secret files (DRY_RUN=true), deploy keys; prints the 2 public keys
-#   add each printed key to its repo (Settings > Deploy keys): kalshi with write access, alpaca read only
-sudo ./02-users.sh       # second run fetches both repos with their own keys (repos come from config/settings.env)
+sudo ./02-users.sh       # kalshi user, folders, venv, secret file (DRY_RUN=true), deploy key; prints the public key
+#   add the printed key to github.com/joanchillon/kalshi-longshot-bot > Settings > Deploy keys, "Allow write access" on
+sudo ./02-users.sh       # second run clones the repo with that key and installs requirements
 sudo ./03-install.sh     # slices, services, timers (monitoring, backups, outbox, Sunday reboot window on; bots off)
 sudo kapp-check.sh       # read-only report: paste it back for review
 ```
 Then TESTING.md, then CUTOVER.md.
 
+### Secrets on the VM (Joan types these over SSH; never in chat, a repo or a log)
+`sudo nano /etc/kapp/kalshi.env` (640 root:kalshi). Final production contents, by name:
+```
+DRY_RUN=true                                  # false only at CUTOVER step C9, with Joan's approval
+ENGINE_HOST_ID=oracle-kapp-main
+K_API_KEY_ID=<new Oracle-only key id>         # created at CUTOVER C6, not before
+K_PRIVATE_KEY_FILE=/etc/kapp/kalshi-key.pem
+RUN_TOKEN=<new random value>                  # e.g. output of: openssl rand -hex 32
+ODDS_API_KEY=<same value as in Render's environment>
+```
+The private key goes in its own file, not in kalshi.env (a multi-line key does not fit an env file):
+`sudo install -m 640 -o root -g kalshi /dev/null /etc/kapp/kalshi-key.pem && sudo nano /etc/kapp/kalshi-key.pem`
+(paste the whole PEM, BEGIN to END lines). Demo testing uses the same two files with the demo key.
+Alerts: `sudo nano /etc/kapp/alerts.env`, ALERT_GH_TOKEN = a fine-grained token for this repo with Issues read/write only.
+
 ## 3. Separation
+Alpaca column: for a later move only; not installed now.
+
 | | kalshi | alpaca |
 |---|---|---|
 | Linux user | kalshi (no shell, no password) | alpaca (no shell, no password) |

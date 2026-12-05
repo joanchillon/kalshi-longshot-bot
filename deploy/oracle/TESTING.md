@@ -19,20 +19,27 @@ Pass: no FAIL lines, "crypto ok".
 
 ## T3. Engine against Kalshi DEMO (30 min)
 Joan makes a demo account at demo.kalshi.co and a demo API key (never the production one), and puts in /etc/kapp/kalshi.env:
-`KAPP_API_BASE=https://demo-api.kalshi.co`, `KAPP_WS_URL=wss://demo-api.kalshi.co/trade-api/ws/v2`, the demo key id and key, `DRY_RUN=false`, `RUN_TOKEN=<random>`, `ENGINE_HOST_ID=oracle-kapp-main`, `LEASE_FILE=/srv/kalshi/cache/lease-test.json`.
+`KAPP_API_BASE=https://demo-api.kalshi.co`, `KAPP_WS_URL=wss://demo-api.kalshi.co/trade-api/ws/v2`, `K_API_KEY_ID=<demo key id>`, `DRY_RUN=false`, `RUN_TOKEN=<random>`, `ENGINE_HOST_ID=oracle-kapp-main`, `LEASE_FILE=/srv/kalshi/cache/lease-test.json`; the demo PEM in /etc/kapp/kalshi-key.pem.
+
+**Production is paused.** At start the engine restores data/PAUSED.flag and state.json from GitHub, so the demo
+engine also runs paused: it records equity and settlements and places no new orders. That is what production
+will do on Oracle, so it is the main thing to check. Order placement on demo (steps 2 and 3) can only be seen
+if Joan places a resting order on demo.kalshi.co by hand: the pause must cancel it within one scan (log
+"paused: no new entries"). The lease gate itself is covered by tests/test_lease.py in T2.
 0. Refuse to start: temporarily remove ENGINE_HOST_ID, `sudo systemctl start kalshi-engine`. Pass: the unit fails with "refusing to start live" and an alert fires. Put it back.
 1. Lease missing: `sudo systemctl start kalshi-engine`, wait one scan (3 min). Pass: log shows "production lease not held", no demo orders exist.
-2. Lease to this host: `echo '{"owner":"oracle-kapp-main"}' | sudo -u kalshi tee /srv/kalshi/cache/lease-test.json`. Pass: demo orders appear on demo.kalshi.co within 2 scans.
-3. Lease to "render": same file with owner render. Pass: no new orders after 60 s; resting orders can still be cancelled (guard log shows cancels).
+2. Paused monitoring: `sudo journalctl -u kalshi-engine -n 50`. Pass: "Paused: no new entries", an equity line each scan, no tracebacks.
+3. Pause cancel: Joan places one small resting buy order by hand on demo.kalshi.co. Pass: within one scan it is cancelled and the log shows "paused: no new entries". The cancel is allowed with or without the lease.
 4. Restart and recovery: `sudo systemctl kill -s KILL kalshi-engine`. Pass: back up in about 30 s, state restored (same engine_tickers), no duplicate orders.
 5. Reboot: `sudo reboot`. Pass: engine running again, health timer running.
 6. Restart limit: temporarily set a wrong ExecStart in a drop-in, start, wait. Pass: unit reaches start-limit-hit, kapp-alert fires (journal err line, issue if token set). Remove the drop-in.
 
 ## T4. Sync and state (20 min, demo engine still running)
-- A test branch: `sudo -u kalshi git -C /srv/kalshi/app checkout -b oracle-test`
+- A test branch: `sudo -u kalshi git -C /srv/kalshi/app checkout -b oracle-test && sudo -u kalshi git -C /srv/kalshi/app push -q -u origin oracle-test` (the sync pulls before pushing, so the branch must exist on GitHub)
 - `sudo systemctl start kalshi-sync` twice. Pass: data commit pushed to oracle-test; sync_ack.txt changes each time; no duplicate rows in engine_log.csv.
 - Kill the engine between two syncs, restart, sync again. Pass: pending rows resent once (the resent flag), no duplicates.
-- Switch back: `git checkout main`, delete the branch on GitHub after review.
+- Switch back: `sudo -u kalshi git -C /srv/kalshi/app checkout main`, delete the branch on GitHub after review.
+- After T3 and T4: remove KAPP_API_BASE, KAPP_WS_URL and LEASE_FILE from kalshi.env, set DRY_RUN=true, empty K_API_KEY_ID and the key file, `sudo systemctl stop kalshi-engine`. kapp-check.sh must show "trading key: none" and no demo settings.
 
 ## T5. Alerts (10 min)
 For each of kalshi-engine, kalshi-sync, kapp-backup, kapp-health, kapp-outbox, kapp-reboot:
