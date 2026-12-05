@@ -4,18 +4,19 @@ Each test lists the command and what must be true. Paste outputs back for review
 
 ## T1. Setup is what we think (5 min)
 `sudo kapp-check.sh`
-- aarch64, Ubuntu 24.04, Python 3.12; SSH: passwordauthentication no, permitrootlogin no, allowusers ubuntu
-- IPv4 INPUT: lo, established, icmp, tcp 22 only from ADMIN_IPV4, then reject; IPv6 INPUT: no tcp 22 rule at all
+- x86_64 (Micro) or aarch64, Ubuntu 24.04, Python 3.12; SSH: passwordauthentication no, permitrootlogin no, allowusers ubuntu
+- IPv4 INPUT: lo, established, icmp, tcp 22 only from SSH_ALLOW_CIDR (10.0.0.0/24, the bastion), then reject; direct SSH to 150.136.192.0 from Cloud Shell must time out or be refused; IPv6 INPUT: no tcp 22 rule at all
 - reboot policy: Automatic-Reboot "false"; kapp-reboot.timer next run is a Sunday 12:30 UTC
 - both bots: DRY_RUN=true, trading key: none; services OnFailure=kapp-alert@...; StartLimitBurst=10
-- backtest slice: MemoryMax 5G, CPUQuota 1s per second (100%)
+- Micro: no kalshi-backtest or kapp-backtest units installed (BACKTEST_ON_VM=no); swap 2 GB; kalshi-engine MemoryMax 600M
 
-## T2. Real ARM install and tests (15 min)
+## T2. Real install and tests on the VM (15 min)
 ```
 sudo -u kalshi bash -c 'cd /srv/kalshi/app && /srv/kalshi/venv/bin/pip install -r requirements.txt && for t in tests/test_*.py; do /srv/kalshi/venv/bin/python $t >/dev/null || echo FAIL $t; done; echo tests done'
 sudo -u kalshi /srv/kalshi/venv/bin/python -c "import cryptography, websocket, requests; from cryptography.hazmat.primitives.asymmetric import rsa; rsa.generate_private_key(public_exponent=65537, key_size=2048); print('crypto ok')"
 ```
-Pass: no FAIL lines, "crypto ok".
+Pass: no FAIL lines, "crypto ok". Some tests run long on a 1/8 OCPU Micro; that is expected.
+While the suite runs, in a second session: `free -m; systemctl show kalshi-engine -p MemoryPeak`. Record peak use.
 
 ## T3. Engine against Kalshi DEMO (30 min)
 Joan makes a demo account at demo.kalshi.co and a demo API key (never the production one), and puts in /etc/kapp/kalshi.env:
@@ -56,13 +57,10 @@ Missing backup alert: `sudo mv /var/backups/kapp /var/backups/kapp.off && sudo t
 Broken checksum alert: append a byte to the latest kalshi.tgz copy in a test folder named 20990101T000000Z, run kapp-health. Pass: "fails it" alert. Remove the test folder.
 Restore drill: extract the latest kalshi.tgz into /tmp/restore and diff state.json and sync_ack.txt against the live files. Pass: identical.
 
-## T7. Resource limits (30 min)
-- One backtest run while the demo engine runs: `sudo systemctl start --no-block kalshi-backtest`, stop it after 20 min with `sudo systemctl stop kalshi-backtest`.
-  Record peak MemoryCurrent of kapp-backtest.slice and of kalshi-engine. Pass: engine scans stay on time (log every 3 min).
-- Memory pressure: `sudo systemd-run -p Slice=kapp-backtest.slice --wait python3 -c "a=[bytearray(1<<20) for _ in range(8000)]"` (asks for 8 GB). Pass: that process is OOM-killed inside the slice (memory.events oom_kill > 0), kalshi-engine stays active with NRestarts unchanged.
-- CPU: same with `stress-ng --cpu 2 -t 120s` in the slice. Pass: slice capped near 1 core, engine scan times unchanged.
-- Only one backtest at a time: start kalshi-backtest twice. Pass: second start exits at once (flock).
-Parallel shards stay off until these numbers are reviewed.
+## T7. Resource limits on the Micro (30 min)
+- Run the engine in practice mode for 30 min. Record `systemctl show kalshi-engine -p MemoryPeak -p MemoryCurrent`,
+  `free -m` and swap use every 10 min. Pass: scans stay on time (log every 3 min), swap under 50%, no OOM kill
+  (`journalctl -k | grep -i oom` empty). If the peak is near 600M, raise KALSHI_MEMORY_MAX before going live.
 
 ## T8. Reboot window
 `systemctl list-timers kapp-reboot.timer` shows the next Sunday 12:30 UTC; `grep Automatic-Reboot /etc/apt/apt.conf.d/*` shows "false".

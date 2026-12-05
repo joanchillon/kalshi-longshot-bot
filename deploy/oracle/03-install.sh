@@ -8,6 +8,7 @@ cd "$(dirname "$0")"; source config/settings.env
 install -m 755 bin/*.sh /usr/local/bin/
 for f in systemd/*; do
   case "$(basename "$f")" in alpaca-*) case " $BOTS " in *" alpaca "*) ;; *) continue;; esac;; esac   # only bots in BOTS
+  case "$(basename "$f")" in kalshi-backtest.*|kapp-backtest.*) [ "${BACKTEST_ON_VM:-yes}" = yes ] || continue;; esac
   sed -e "s/@LIVE_MEMORY_LOW@/$LIVE_MEMORY_LOW/" -e "s/@KALSHI_MEMORY_MAX@/$KALSHI_MEMORY_MAX/" \
       -e "s/@ALPACA_MEMORY_MAX@/$ALPACA_MEMORY_MAX/" -e "s/@BACKTEST_MEMORY_MAX@/$BACKTEST_MEMORY_MAX/" \
       -e "s/@BACKTEST_CPU_QUOTA@/$BACKTEST_CPU_QUOTA/" "$f" > "/etc/systemd/system/$(basename "$f")"

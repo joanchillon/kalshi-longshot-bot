@@ -13,7 +13,8 @@ for u in kalshi-sync.service kapp-backup.service kalshi-backtest.service kapp-ou
   systemctl is-failed --quiet "$u" && problems+=("$u last run failed")
 done
 avail_mb=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
-[ "$avail_mb" -lt 800 ] && problems+=("low memory: ${avail_mb} MB available")
+low_mb=$(awk '/MemTotal/ {t=int($2/1024*8/100); print (t<100)?100:t}' /proc/meminfo)   # 8% of RAM, at least 100 MB
+[ "$avail_mb" -lt "$low_mb" ] && problems+=("low memory: ${avail_mb} MB available")
 swap_used=$(free -m | awk '/Swap/ {print ($2>0)? int($3*100/$2) : 0}')
 [ "$swap_used" -gt 50 ] && problems+=("swap ${swap_used}% used")
 disk=$(df --output=pcent / | tail -1 | tr -dc 0-9)
