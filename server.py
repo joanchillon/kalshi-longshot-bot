@@ -222,7 +222,7 @@ def merge_state(saved, live):
             out[key] = old + [v for v in val if v not in old]
         elif isinstance(val, dict) and isinstance(old, dict):
             out[key] = {**old, **val}
-        elif key in ("fills_ts", "peak_equity_c") and old:
+        elif key in ("fills_ts", "peak_equity_c", "dd_peak_c") and old:
             out[key] = max(old, val)
         elif key in ("day_start_equity_c", "day_stopped") and old is not None \
                 and saved.get("day") == (live or {}).get("day"):

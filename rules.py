@@ -167,6 +167,11 @@ SHADOW_TAIL_TYPES = ("financial", "elections")
 WEATHER_MIDDLES_ON = False
 MID_NO_ON = False
 
+# Joan, Dec 5 2026: buy only weather tails (YES under WEATHER_MID_C) until the clean sports and
+# full backtests are in. Every other type is still found and logged (skip reason
+# "weather_tails_only") but not bought, and weather add ons are off.
+WEATHER_TAILS_ONLY = True
+
 
 SPORTS_FAV_SKIP = ("KXDOTA2",)   # Dota 2 lost both halves of last year (-13% / -20% per $1)
 

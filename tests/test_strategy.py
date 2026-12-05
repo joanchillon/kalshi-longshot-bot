@@ -19,6 +19,7 @@ def _offline(*a, **k):
 _rq.get = _rq.post = _offline   # tests never touch the network
 _rq.Session.request = lambda self, *a, **k: _offline()
 import engine as kb
+kb.DD_PEAK_SINCE = ""; kb.rules.WEATHER_TAILS_ONLY = False  # these tests cover the normal rules (all time peak, every type)
 import rules
 # these tests are about the engine's mechanics, so let the generic test markets through
 rules.TYPES["other"] = {"yes": (5, 20), "cutoff_h": 4, "max_days": 7}

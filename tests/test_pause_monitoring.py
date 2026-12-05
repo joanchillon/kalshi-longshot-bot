@@ -10,6 +10,7 @@ import requests as _rq  # noqa: E402
 
 _rq.get = _rq.post = lambda *a, **k: (_ for _ in ()).throw(_rq.ConnectionError("offline test"))
 import engine as kb  # noqa: E402
+kb.DD_PEAK_SINCE = ""; kb.rules.WEATHER_TAILS_ONLY = False  # these tests cover the normal rules (all time peak, every type)
 from lease_for_tests import grant; grant(kb)  # noqa: E402
 
 FILES = ("LOG_FILE", "EQUITY_FILE", "STATE_FILE", "PAUSE_FLAG", "SETTLE_FILE", "FILL_FILE", "FEATURE_FILE",

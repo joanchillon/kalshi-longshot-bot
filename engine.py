@@ -71,7 +71,12 @@ MAX_PER_CATEGORY = 25              # many small picks beat few big ones (year si
 MAX_PER_WEATHER = 50               # weather tails and middle brackets were each simulated with 25
 DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
 DAILY_LOSS_LIMIT = 0.15            # no new picks for the rest of the day after losing 15% today
-MAX_AT_RISK = 0.95                 # open picks plus resting orders: at most 95% of equity
+MAX_AT_RISK = 0.70                 # open picks plus resting orders: at most 70% of equity
+                                   # (Joan, Dec 5 2026: 95% -> 70% until the new backtests are in)
+# Drawdown peak restarted here (Joan, Dec 5 2026, when resuming on weather tails only): the 30%
+# pause is measured from the highest equity since this time. The all time peak_equity_c is kept
+# as is for the record and health checks. Set to "" to measure from the all time peak again.
+DD_PEAK_SINCE = "2026-12-05T19:45:00+00:00"
 STALE_ORDER_HOURS = 30 / 60        # keep our place in line; the 1-minute guard pulls orders when YES climbs
 ORDER_LIFETIME_MIN = 30            # unfilled orders expire on Kapp after this (matches STALE_ORDER_HOURS)
 # Stop-loss OFF: over 16,354 backtested picks, holding to the end made +1.49% per $1;
@@ -879,6 +884,9 @@ def find_candidates(k, st=None, blocked=frozenset()):
         if (reason == "mid_no_ok" and not rules.MID_NO_ON) or (weather_mid and not rules.WEATHER_MIDDLES_ON):
             skip("shadow_test")            # paused rule: logged with its price, not bought
             continue
+        if rules.WEATHER_TAILS_ONLY and (weather_mid or not t.startswith(WEATHER_PREFIXES)):
+            skip("weather_tails_only")     # only weather tails are bought for now
+            continue
         # Losses have this in common: YES climbed from where the market opened to our price
         # (1,300 such picks were priced about right: no edge). Skip markets that rose to us.
         first = opening_mid(k, m, st)
@@ -1341,12 +1349,24 @@ def manage_existing(k, st, resting, cancel_old=True):
     return resting
 
 
+def drawdown_peak(st, equity):
+    """The peak the 30% drawdown pause is measured from: the all time peak, or, when
+    DD_PEAK_SINCE is set, the highest equity seen since then (kept in st["dd_peak_c"])."""
+    if not DD_PEAK_SINCE:
+        return st["peak_equity_c"]
+    if st.get("dd_peak_since") != DD_PEAK_SINCE:
+        st["dd_peak_since"], st["dd_peak_c"] = DD_PEAK_SINCE, equity
+    st["dd_peak_c"] = max(st.get("dd_peak_c") or 0, equity)
+    return st["dd_peak_c"]
+
+
 def run_once(k):
     """One scan. The account reading and manage_existing run every time; PAUSED.flag (or a
     new drawdown pause) only stops new entries: add ons and new picks."""
     st = load_state()
     cash, equity, positions, resting = account_snapshot(k)
     st["peak_equity_c"] = max(st.get("peak_equity_c", 0), equity)
+    dd_peak = drawdown_peak(st, equity)
     save_state(st)
     with open(EQUITY_FILE, "a") as f:
         f.write(f"{now().isoformat(timespec='seconds')},{equity / 100:.2f},{cash / 100:.2f}\n")
@@ -1354,7 +1374,7 @@ def run_once(k):
           f"positions {len(positions)}  resting {len(resting)}")
 
     paused = os.path.exists(PAUSE_FLAG)
-    if not paused and equity < (1 - DRAWDOWN_PAUSE) * st["peak_equity_c"]:
+    if not paused and equity < (1 - DRAWDOWN_PAUSE) * dd_peak:
         open(PAUSE_FLAG, "w").write("paused " + now().isoformat())
         log(["PAUSE", "", "", "", "", "", f"equity {equity} below limit"])
         paused = True
@@ -1377,7 +1397,7 @@ def run_once(k):
     save_state(st)
 
     resting = manage_existing(k, st, resting)
-    if not day_stop:
+    if not day_stop and not rules.WEATHER_TAILS_ONLY:   # add ons are off while only tails run
         try:
             spent = add_on_spikes(k, st, positions, resting, cash, equity)
             cash -= spent
