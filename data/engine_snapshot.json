@@ -1,6 +1,6 @@
 {
  "host": "render",
- "time": "2026-12-05T01:30:25Z",
+ "time": "2026-12-05T02:00:30Z",
  "state_sha256": "c7f4ad737866f924e7e9667b48bab4f597ba31875b7a90556bd9dcd4aaf937ed",
  "engine_tickers": 179,
  "engine_ticker_names": [
@@ -203,10 +203,6 @@
   [
    "KXBABELMANDEBWEEKLY-26DEC06-T175",
    "-1.00"
-  ],
-  [
-   "KXCS2GAME-26DEC041700PAINGLS-PAIN",
-   "-3.00"
   ],
   [
    "KXDIESELW-26DEC07-T5.52",
