@@ -20,6 +20,7 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 | LIGAPORTUGAL2 | 1 | 1 | $3.51 | $+5.49 | +156% | too few |
 | NL | 1 | 0 | $8.36 | $-8.36 | -100% | too few |
 | ODI | 1 | 0 | $7.02 | $-7.02 | -100% | too few |
+| PERLIGA1 | 1 | 0 | $6.12 | $-6.12 | -100% | too few |
 | SERIEC | 1 | 0 | $2.40 | $-2.40 | -100% | too few |
 | SUPERLIG | 1 | 0 | $6.20 | $-6.20 | -100% | too few |
 | T20 | 1 | 1 | $6.72 | $+7.28 | +108% | too few |
@@ -58,6 +59,7 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 | NCAAH:MIN | 1 | 1 | $0.73 | $+0.97 | +133% | too few |
 | NL:HCLA | 1 | 0 | $8.36 | $-8.36 | -100% | too few |
 | ODI:SA | 1 | 0 | $7.02 | $-7.02 | -100% | too few |
+| PERLIGA1:UNI | 1 | 0 | $6.12 | $-6.12 | -100% | too few |
 | SERIEC:CER | 1 | 0 | $2.40 | $-2.40 | -100% | too few |
 | SUPERLIG:GAL | 1 | 0 | $6.20 | $-6.20 | -100% | too few |
 | T20:SW | 1 | 1 | $6.72 | $+7.28 | +108% | too few |
