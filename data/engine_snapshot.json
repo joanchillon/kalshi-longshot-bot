@@ -1,6 +1,6 @@
 {
  "host": "render",
- "time": "2026-12-05T02:30:25Z",
+ "time": "2026-12-05T03:00:30Z",
  "state_sha256": "c7f4ad737866f924e7e9667b48bab4f597ba31875b7a90556bd9dcd4aaf937ed",
  "engine_tickers": 179,
  "engine_ticker_names": [
@@ -275,14 +275,6 @@
   [
    "KXHORMUZWEEKLY-26DEC06-T17",
    "-1.00"
-  ],
-  [
-   "KXNCAAHGAME-26DEC04DARUNI-DAR",
-   "-10.00"
-  ],
-  [
-   "KXNCAAHGAME-26DEC04MINND-MIN",
-   "-1.70"
   ],
   [
    "KXNCAAWVMATCH-26DEC041700YALEWKU-WKU",
