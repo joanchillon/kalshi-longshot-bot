@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Step 3 (root): install resource slices, services, timers and helper scripts. Units are installed
+# but NOT started: each bot is started by hand after its code, key and checks are in place.
+set -euo pipefail
+cd "$(dirname "$0")"; source config/settings.env
+[ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
+
+install -m 755 bin/*.sh /usr/local/bin/
+for f in systemd/*; do
+  sed -e "s/@LIVE_MEMORY_LOW@/$LIVE_MEMORY_LOW/" -e "s/@KALSHI_MEMORY_MAX@/$KALSHI_MEMORY_MAX/" \
+      -e "s/@ALPACA_MEMORY_MAX@/$ALPACA_MEMORY_MAX/" -e "s/@BACKTEST_MEMORY_MAX@/$BACKTEST_MEMORY_MAX/" \
+      -e "s/@BACKTEST_CPU_QUOTA@/$BACKTEST_CPU_QUOTA/" "$f" > "/etc/systemd/system/$(basename "$f")"
+done
+systemctl daemon-reload
+# monitoring and backups run from day one; the bots don't
+# validate every unit; any error stops the install before anything is enabled
+units=$(ls /etc/systemd/system/{kapp-,kalshi-,alpaca-}*.{service,timer,slice,path} 2>/dev/null | grep -v '@\.service$')
+if ! systemd-analyze verify $units; then
+  echo "unit validation failed: nothing enabled. Fix the units above and run 03 again."; exit 1
+fi
+mkdir -p /var/lib/kapp; [ -f /var/lib/kapp/installed ] || touch /var/lib/kapp/installed
+# monitoring, alerts, backups and the Sunday reboot window run from day one; the bots don't
+systemctl enable --now kapp-health.timer kapp-backup.timer kapp-outbox.path kapp-reboot.timer
+echo "install: done. kalshi-engine, kalshi-sync.timer and alpaca-engine stay off (see CUTOVER.md)."

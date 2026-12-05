@@ -1,0 +1,20 @@
+[Unit]
+Description=Kapp sync: engine rows to the repo (same steps as GitHub bot.yml, against the local engine)
+After=kalshi-engine.service
+OnFailure=kapp-alert@%n.service
+
+[Service]
+Type=oneshot
+User=kalshi
+Group=kalshi
+Slice=kapp-live.slice
+WorkingDirectory=/srv/kalshi/app
+EnvironmentFile=/etc/kapp/kalshi.env
+Environment=ENGINE_URL=http://127.0.0.1:8787 ENGINE_DATA_DIR=data OUTBOX=/var/spool/kapp/kalshi
+ExecStart=/usr/local/bin/kalshi-sync.sh
+TimeoutStartSec=10min
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/kalshi /var/spool/kapp/kalshi
+PrivateTmp=true

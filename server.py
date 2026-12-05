@@ -17,6 +17,7 @@ Keeps itself awake by calling its own address every 5 minutes (keepalive).
 POST /sync needs RUN_TOKEN, so nobody else can change anything.
 """
 
+import sys
 import csv
 import hmac
 import json
@@ -66,6 +67,40 @@ kb.DRY_RUN = True                      # until a sync or the self start says oth
 SELF_START_MINUTES = 3                 # trade without GitHub if no sync arrives by then
 KEEPALIVE_MINUTES = 5                  # free Render sleeps after 15 idle minutes: ping ourselves
 CLIENT = None
+
+
+def startup_check():
+    """Same rule as engine.check_live_config, on this machine's own DRY_RUN (RENDER_DRY_RUN):
+    live without a valid ENGINE_HOST_ID refuses to start."""
+    if not RENDER_DRY_RUN and not kb.host_valid():
+        print(f"refusing to start live: ENGINE_HOST_ID {kb.HOST_ID!r} missing or invalid", file=sys.stderr)
+        raise SystemExit(2)
+
+
+def state_digest(state):
+    """Same digest on any machine for the same state (used to check the move to Oracle)."""
+    import hashlib
+    return hashlib.sha256(json.dumps(state, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def snapshot(state):
+    """What the account and engine look like at this sync: open positions and resting orders from
+    the exchange, plus a digest of the state handed over. Never fails the sync."""
+    out = {"host": os.environ.get("ENGINE_HOST_ID", ""), "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+           "state_sha256": state_digest(state), "engine_tickers": len(state.get("engine_tickers") or {}),
+           "engine_ticker_names": sorted(state.get("engine_tickers") or []),
+           "lease_held": kb.lease_ok(force=True), "dry_run": kb.DRY_RUN,
+           "peak_equity_c": state.get("peak_equity_c")}
+    try:
+        k = client()
+        out["positions"] = sorted([p["ticker"], p.get("position_fp") or p.get("position")]
+                                  for p in k.paged("/portfolio/positions", "market_positions", {"limit": 200})
+                                  if float(p.get("position_fp") or p.get("position") or 0) != 0)
+        out["resting_orders"] = sorted(o.get("order_id", "") for o in
+                                       k.paged("/portfolio/orders", "orders", {"status": "resting", "limit": 200}))
+    except Exception as e:
+        out["error"] = f"{type(e).__name__}: {str(e)[:120]}"
+    return out
 
 
 def client():
@@ -200,7 +235,9 @@ def merge_state(saved, live):
 def sync(payload):
     flush_live_logs()
     with LOCK:
-        kb.DRY_RUN = bool(payload.get("dry_run", True))
+        # live only if BOTH this machine's DRY_RUN and the sync's say live: they can never disagree
+        # in the dangerous direction (the startup check only vouches for this machine's setting)
+        kb.DRY_RUN = bool(payload.get("dry_run", True)) or RENDER_DRY_RUN
         kb.EXTRA_BLOCKED = set(payload.get("blocked") or [])
         kb.EXTRA_TYPE_STATS = payload.get("type_stats") or {}
         STATUS["keepalive"] = bool(payload.get("keepalive", True))
@@ -271,6 +308,7 @@ def sync(payload):
         "log_rows": log_rows,
         "equity_rows": equity_rows,
         "state": state,
+        "snapshot": snapshot(state),
         "paused": paused,
         "scan": json.loads(scan) if scan else None,
         "settlements": settlements,
@@ -343,6 +381,7 @@ def keepalive():
 
 
 if __name__ == "__main__":
+    startup_check()
     threading.Thread(target=loop, daemon=True).start()
     threading.Thread(target=keepalive, daemon=True).start()
     if kb.API_KEY_ID and not kb.API_KEY_ID.startswith("PASTE"):

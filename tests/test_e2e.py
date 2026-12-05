@@ -16,6 +16,7 @@ def _offline(*a, **k):
 _rq.get = _rq.post = _offline
 _rq.Session.request = lambda self, *a, **k: _offline()
 import engine as kb  # noqa: E402
+from lease_for_tests import grant; grant(kb)   # this test engine holds the lease
 import edges  # noqa: E402
 import rules  # noqa: E402
 rules.WEATHER_MIDDLES_ON = rules.MID_NO_ON = True   # the full path with every rule on (paused rules included)

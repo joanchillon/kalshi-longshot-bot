@@ -2,6 +2,7 @@ import os as _os, tempfile as _tf; _os.environ.setdefault("ENGINE_DATA_DIR", _tf
 import os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import engine as kb
+from lease_for_tests import grant; grant(kb)   # this test engine holds the lease
 kb.DRY_RUN = False
 kb.LOG_FILE = os.path.join(tempfile.mkdtemp(), "log.csv") if hasattr(kb, "LOG_FILE") else None
 logged = []

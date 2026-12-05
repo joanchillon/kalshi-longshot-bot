@@ -1,0 +1,8 @@
+[Unit]
+Description=Kapp daily backup of each bot's recovery state (atomic archives, checksummed)
+OnFailure=kapp-alert@%n.service
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/local/bin/kapp-backup.sh

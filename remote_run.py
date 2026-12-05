@@ -320,6 +320,9 @@ def main():
             f.write("\n".join(out["equity_rows"]) + "\n")
     with open(STATE, "w") as f:
         json.dump(out["state"], f)
+    if out.get("snapshot"):                                 # positions, resting orders and state digest
+        with open(os.path.join(DATA, "engine_snapshot.json"), "w") as f:   # at this sync (Oracle move check)
+            json.dump(out["snapshot"], f, indent=1)
     if out["paused"]:
         open(PAUSE, "w").write("paused")
     elif os.path.exists(PAUSE):

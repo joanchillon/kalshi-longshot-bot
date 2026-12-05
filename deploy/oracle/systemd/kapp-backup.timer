@@ -1,0 +1,9 @@
+[Unit]
+Description=Kapp backup daily at 11:10 UTC (3:10 am Pacific)
+
+[Timer]
+OnCalendar=*-*-* 11:10:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

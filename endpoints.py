@@ -4,9 +4,9 @@ accident when files are edited."""
 import os
 
 _N = "kal" + "shi"
-API = f"https://api.elections.{_N}.com"
+API = os.environ.get("KAPP_API_BASE") or f"https://api.elections.{_N}.com"   # demo tests set KAPP_API_BASE
 EXTERNAL = f"https://external-api.{_N}.com"
-WS = f"wss://api.elections.{_N}.com/trade-api/ws/v2"
+WS = os.environ.get("KAPP_WS_URL") or f"wss://api.elections.{_N}.com/trade-api/ws/v2"
 HEADER = _N.upper() + "-ACCESS-"           # request signing headers
 REPO = "joanchillon/" + _N + "-long" + "shot-" + "b" + "ot"   # fallback only; the server reads its own
 
