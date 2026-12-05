@@ -1,7 +1,7 @@
 {
- "host": "render",
- "time": "2026-12-05T10:54:08Z",
- "state_sha256": "3407b59af39c41a0693917c226a5a5f7c14e5c0b0cb3fc122a828e9963f80866",
+ "host": "oracle-kapp-main",
+ "time": "2026-12-05T17:58:11Z",
+ "state_sha256": "fc5aba633100c243da666898c89fda5b90237f9495321780c2d5c1ff687066f6",
  "engine_tickers": 179,
  "engine_ticker_names": [
   "KXAAAGASD-26DEC05-3.4800",
@@ -184,8 +184,8 @@
   "KXWMTFT-26DEC08-T99",
   "KXWT20MATCH-26DEC050320PSWSYDSW-SYDSW"
  ],
- "lease_held": false,
- "dry_run": false,
+ "lease_held": true,
+ "dry_run": true,
  "peak_equity_c": 28749,
  "positions": [
   [
@@ -217,54 +217,6 @@
    "-8.00"
   ],
   [
-   "KXHIGHAUS-26DEC04-B82.5",
-   "-1.00"
-  ],
-  [
-   "KXHIGHCHI-26DEC04-B58.5",
-   "-5.00"
-  ],
-  [
-   "KXHIGHDEN-26DEC04-T51",
-   "-10.00"
-  ],
-  [
-   "KXHIGHLAX-26DEC04-B65.5",
-   "-48.00"
-  ],
-  [
-   "KXHIGHMIA-26DEC04-B84.5",
-   "-56.00"
-  ],
-  [
-   "KXHIGHNY-26DEC04-B58.5",
-   "-1.00"
-  ],
-  [
-   "KXHIGHTBOS-26DEC04-B54.5",
-   "-33.00"
-  ],
-  [
-   "KXHIGHTDAL-26DEC04-B76.5",
-   "-1.00"
-  ],
-  [
-   "KXHIGHTNOLA-26DEC04-T83",
-   "-12.00"
-  ],
-  [
-   "KXHIGHTSATX-26DEC04-B82.5",
-   "-1.00"
-  ],
-  [
-   "KXHIGHTSEA-26DEC04-B48.5",
-   "-1.00"
-  ],
-  [
-   "KXHIGHTSFO-26DEC04-B59.5",
-   "-1.00"
-  ],
-  [
    "KXHORMUZPEAK-26DEC06-T3",
    "-2.00"
   ],
@@ -275,18 +227,6 @@
   [
    "KXOPENSHARE-26DEC07-17.5",
    "-0.34"
-  ],
-  [
-   "KXRAIN-26DEC04-SATX",
-   "-6.00"
-  ],
-  [
-   "KXRAIN-26DEC04-TPA",
-   "-13.00"
-  ],
-  [
-   "KXVALORANTGAME-26DEC041700NVYFP-NV",
-   "-21.00"
   ]
  ],
  "resting_orders": []
