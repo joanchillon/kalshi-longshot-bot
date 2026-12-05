@@ -1,7 +1,7 @@
 {
  "host": "render",
- "time": "2026-12-05T06:00:34Z",
- "state_sha256": "703b55aa11d9c90a4566e3b090af7aa15ae86d992b6030e2e86618b5def2bb8f",
+ "time": "2026-12-05T06:30:26Z",
+ "state_sha256": "f13b2e5b00191905dbf33a906a8ca50b9ed92729bd58c81be10e2ddf946bf65a",
  "engine_tickers": 179,
  "engine_ticker_names": [
   "KXAAAGASD-26DEC05-3.4800",
@@ -191,10 +191,6 @@
   [
    "KXAAAGASW-26DEC07-3.4600",
    "-4.00"
-  ],
-  [
-   "KXAHLGAME-26DEC042200CALCOA-CAL",
-   "-2.00"
   ],
   [
    "KXANTHSHARE-26DEC07-6.1",
