@@ -3,14 +3,13 @@
 # firewall can refuse SSH from the internet. First run creates the bastion (once, about 5 minutes).
 #   kapp-ssh.sh            interactive shell on kapp-main
 #   kapp-ssh.sh 'cmd'      run one command
-#   kapp-ssh.sh --tunnel   only open the tunnel on localhost:2222 (for scp/rsync: scp -P 2222 ... ubuntu@localhost:)
+#   kapp-ssh.sh --scp SRC DEST   copy with scp through the bastion; write the VM side as kapp:PATH
 # Needs: ~/.ssh/kapp-main (the key the VM was created with) and the OCI CLI (built into Cloud Shell).
 set -euo pipefail
 KEY=~/.ssh/kapp-main
 T=${OCI_TENANCY:?run this in Oracle Cloud Shell}
 REGION=${OCI_REGION:-us-ashburn-1}
 NAME=kappbastion
-PORT=2222
 
 inst=$(oci compute instance list -c "$T" --display-name kapp-main --lifecycle-state RUNNING --query 'data[0].id' --raw-output)
 [ -n "$inst" ] && [ "$inst" != null ] || { echo "kapp-main is not running"; exit 1; }
@@ -33,13 +32,12 @@ if [ -z "$sid" ] || [ "$sid" = null ]; then
         --target-private-ip "$priv" --target-port 22 --session-ttl 10800 --display-name kapp-main \
         --wait-for-state SUCCEEDED --max-wait-seconds 300 --query 'data.resources[0].identifier' --raw-output)
 fi
+state=$(oci bastion session get --session-id "$sid" --query 'data."lifecycle-state"' --raw-output)
+for _ in $(seq 1 30); do [ "$state" = ACTIVE ] && break; sleep 5
+  state=$(oci bastion session get --session-id "$sid" --query 'data."lifecycle-state"' --raw-output); done
 host="host.bastion.$REGION.oci.oraclecloud.com"
-
-# tunnel: localhost:2222 -> bastion -> kapp-main:22 (reused if already open)
-if ! (exec 3<>/dev/tcp/127.0.0.1/$PORT) 2>/dev/null; then
-  ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes \
-      -f -N -L "$PORT:$priv:22" -p 22 "$sid@$host"
-  sleep 2
-fi
-[ "${1:-}" = --tunnel ] && { echo "tunnel open: ssh -i $KEY -p $PORT ubuntu@localhost"; exit 0; }
-exec ssh -i "$KEY" -p "$PORT" -o HostKeyAlias=kapp-main -o StrictHostKeyChecking=accept-new ubuntu@localhost "$@"
+# a new bastion connection per command (ProxyCommand); a long lived -L tunnel was dropped by the bastion after one use
+PX="ssh -i $KEY -o StrictHostKeyChecking=accept-new -W %h:%p -p 22 $sid@$host"
+OPTS=(-i "$KEY" -o HostKeyAlias=kapp-main -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o "ProxyCommand=$PX")
+if [ "${1:-}" = --scp ]; then shift; exec scp -q -r "${OPTS[@]}" "${@//kapp:/ubuntu@$priv:}"; fi
+exec ssh "${OPTS[@]}" "ubuntu@$priv" "$@"

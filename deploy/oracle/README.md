@@ -19,7 +19,7 @@ until the cutover. Everything is done from Oracle Cloud Shell in the browser; no
 **Free Micro slots:** 2 of 2 used (alpaca-bot, kapp-main).
 
 **Access:** Cloud Shell > OCI Bastion (free) > kapp-main. `cloudshell/kapp-ssh.sh` creates the bastion once and
-opens a 3 hour port forwarding session. After `01-harden.sh` the VM's firewall accepts SSH only from 10.0.0.0/24
+opens a 3 hour port forwarding session; each command makes its own connection through it (ProxyCommand). After `01-harden.sh` the VM's firewall accepts SSH only from 10.0.0.0/24
 (the subnet, where the bastion's private endpoint sits), so direct SSH from the internet is refused.
 **The subnet's security list is shared with alpaca-bot and is not changed**; the VM firewall is the lock.
 
@@ -27,8 +27,8 @@ opens a 3 hour port forwarding session. After `01-harden.sh` the VM's firewall a
 ```
 git clone -q https://github.com/joanchillon/kalshi-longshot-bot.git ~/kalshi-src   # public repo, read only
 cp ~/kalshi-src/deploy/oracle/cloudshell/kapp-ssh.sh ~/ && chmod +x ~/kapp-ssh.sh
-~/kapp-ssh.sh --tunnel                                    # first time: creates the bastion (about 5 min)
-scp -i ~/.ssh/kapp-main -P 2222 -o HostKeyAlias=kapp-main -r ~/kalshi-src/deploy/oracle ubuntu@localhost:~/oracle-setup
+~/kapp-ssh.sh true                                        # first time: creates the bastion (about 5 min)
+~/kapp-ssh.sh --scp ~/kalshi-src/deploy/oracle kapp:oracle-setup
 ~/kapp-ssh.sh                                             # now on kapp-main, through the bastion
 cd ~/oracle-setup && chmod +x *.sh bin/*.sh cloudshell/*.sh
 sudo ./01-harden.sh      # refuses to run unless connected through the bastion; then SSH only from 10.0.0.0/24
