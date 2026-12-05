@@ -8,6 +8,7 @@ cd "$(dirname "$0")"; source config/settings.env
 install -m 755 bin/*.sh /usr/local/bin/
 for f in systemd/*; do
   case "$(basename "$f")" in alpaca-*) case " $BOTS " in *" alpaca "*) ;; *) continue;; esac;; esac   # only bots in BOTS
+  case "$(basename "$f")" in kalshi-backtest.*|kapp-backtest.*) [ "${BACKTEST_ON_VM:-yes}" = yes ] || continue;; esac
   sed -e "s/@LIVE_MEMORY_LOW@/$LIVE_MEMORY_LOW/" -e "s/@KALSHI_MEMORY_MAX@/$KALSHI_MEMORY_MAX/" \
       -e "s/@ALPACA_MEMORY_MAX@/$ALPACA_MEMORY_MAX/" -e "s/@BACKTEST_MEMORY_MAX@/$BACKTEST_MEMORY_MAX/" \
       -e "s/@BACKTEST_CPU_QUOTA@/$BACKTEST_CPU_QUOTA/" "$f" > "/etc/systemd/system/$(basename "$f")"
@@ -15,8 +16,13 @@ done
 systemctl daemon-reload
 # monitoring and backups run from day one; the bots don't
 # validate every unit; any error stops the install before anything is enabled
-units=$(ls /etc/systemd/system/{kapp-,kalshi-,alpaca-}*.{service,timer,slice,path} 2>/dev/null | grep -v '@\.service$')
-if ! systemd-analyze verify $units; then
+shopt -s nullglob   # missing patterns (no alpaca units, no backtest units) must not stop the script
+units=()
+for f in /etc/systemd/system/{kapp-,kalshi-,alpaca-}*.{service,timer,slice,path}; do
+  [[ $f == *@.service ]] || units+=("$f")
+done
+shopt -u nullglob
+if ! systemd-analyze verify "${units[@]}"; then
   echo "unit validation failed: nothing enabled. Fix the units above and run 03 again."; exit 1
 fi
 mkdir -p /var/lib/kapp; [ -f /var/lib/kapp/installed ] || touch /var/lib/kapp/installed

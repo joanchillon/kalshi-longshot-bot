@@ -45,12 +45,13 @@ done
 for bot in $BOTS; do install -d -m 770 -o root -g "$bot" /var/spool/kapp/$bot; done
 
 # Fetch each bot's code with its own deploy key (only works after the key is added in GitHub)
-fetch() {  # bot repo
+fetch() {  # bot repo; -H and cd / so git and ssh use the bot's own home (its ssh config and deploy key)
   local bot=$1 repo=$2
+  cd /
   if [ -d /srv/$bot/app/.git ]; then echo "$bot: code already there"; return; fi
-  if sudo -u "$bot" git ls-remote "$repo" >/dev/null 2>&1; then
-    sudo -u "$bot" git clone -q "$repo" /srv/$bot/app.tmp && sudo -u "$bot" bash -c "rmdir /srv/$bot/app && mv /srv/$bot/app.tmp /srv/$bot/app"
-    sudo -u "$bot" /srv/$bot/venv/bin/pip install -q -r /srv/$bot/app/requirements.txt
+  if sudo -u "$bot" -H git ls-remote "$repo" >/dev/null 2>&1; then
+    sudo -u "$bot" -H git clone -q "$repo" /srv/$bot/app.tmp && sudo -u "$bot" -H bash -c "rmdir /srv/$bot/app && mv /srv/$bot/app.tmp /srv/$bot/app"
+    sudo -u "$bot" -H /srv/$bot/venv/bin/pip install -q -r /srv/$bot/app/requirements.txt
     echo "$bot: code fetched from $repo"
   else
     echo "$bot: add the deploy key above to $repo, then run this script again"

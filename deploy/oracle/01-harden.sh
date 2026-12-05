@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# Step 1 (run once as root on a fresh Ubuntu 24.04 aarch64 VM): updates, SSH lockdown, host firewall,
+# Step 1 (run once as root on a fresh Ubuntu 24.04 VM, x86_64 or aarch64): updates, SSH lockdown, host firewall,
 # automatic security updates, fail2ban, swap, journald limits. Safe to run again.
 set -euo pipefail
 cd "$(dirname "$0")"; source config/settings.env
 [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
-[ "$(uname -m)" = aarch64 ] || echo "warning: expected aarch64, got $(uname -m)"
-[[ "${ADMIN_IPV4:-}" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "set ADMIN_IPV4 in config/settings.env first"; exit 1; }
-client=$(who -m 2>/dev/null | sed -n 's/.*(\(.*\)).*/\1/p')
-if [ -n "$client" ] && [ "$client" != "$ADMIN_IPV4" ]; then
-  echo "you are connected from $client, not ADMIN_IPV4=$ADMIN_IPV4: fix settings.env or you lock yourself out"; exit 1
+case "$(uname -m)" in x86_64|aarch64) ;; *) echo "warning: unexpected architecture $(uname -m)";; esac
+python3 -c "import ipaddress,sys; ipaddress.ip_network(sys.argv[1])" "${SSH_ALLOW_CIDR:-}" 2>/dev/null \
+  || { echo "set SSH_ALLOW_CIDR in config/settings.env first"; exit 1; }
+# refuse to run unless this SSH session comes from inside SSH_ALLOW_CIDR (else the firewall locks us out)
+client=${SSH_CLIENT%% *}
+[ -n "$client" ] || client=$(who -m 2>/dev/null | sed -n 's/.*(\(.*\)).*/\1/p')
+if ! python3 -c "import ipaddress,sys; sys.exit(0 if ipaddress.ip_address(sys.argv[1]) in ipaddress.ip_network(sys.argv[2]) else 1)" \
+     "${client:-none}" "$SSH_ALLOW_CIDR" 2>/dev/null; then
+  echo "you are connected from ${client:-unknown}, outside SSH_ALLOW_CIDR=$SSH_ALLOW_CIDR: connect through the Bastion first"; exit 1
 fi
 
 export DEBIAN_FRONTEND=noninteractive
@@ -31,15 +35,15 @@ MaxAuthTries 3
 EOF
 sshd -t && systemctl reload ssh
 
-# --- Host firewall (second layer; the OCI security list is the first and also allows only 22 from ADMIN_IPV4).
-# IPv4: loopback, established, ICMP, and SSH from ADMIN_IPV4 only. IPv6: no inbound SSH at all (not needed).
-# Outbound stays open (the bots only call out). If Joan's IP changes: OCI console > instance > Console connection.
+# --- Host firewall. The subnet's OCI security list is shared with the Alpaca VM and is left alone, so this is the
+# layer that closes SSH to the internet. IPv4: loopback, established, ICMP, and SSH from SSH_ALLOW_CIDR only
+# (the Bastion). IPv6: no inbound SSH. Outbound stays open (the bots only call out).
 iptables -P INPUT ACCEPT
 iptables -F INPUT
 iptables -A INPUT -i lo -j ACCEPT
 iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 iptables -A INPUT -p icmp -j ACCEPT
-iptables -A INPUT -p tcp -s "$ADMIN_IPV4" --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+iptables -A INPUT -p tcp -s "$SSH_ALLOW_CIDR" --dport 22 -m conntrack --ctstate NEW -j ACCEPT
 iptables -A INPUT -j REJECT --reject-with icmp-host-prohibited
 ip6tables -P INPUT ACCEPT
 ip6tables -F INPUT
