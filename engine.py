@@ -1239,38 +1239,28 @@ def make_room(k, st, resting, cand, need_c):
     return freed
 
 
-def run_once(k):
-    st = load_state()
-    if os.path.exists(PAUSE_FLAG):
-        print("Paused (drawdown limit hit). Delete PAUSED.flag to resume.")
-        return
+SETTLE_LOOKBACK_DAYS, SETTLE_MAX_DAYS = 14, 90
 
-    cash, equity, positions, resting = account_snapshot(k)
-    st["peak_equity_c"] = max(st.get("peak_equity_c", 0), equity)
-    save_state(st)
-    with open(EQUITY_FILE, "a") as f:
-        f.write(f"{now().isoformat(timespec='seconds')},{equity / 100:.2f},{cash / 100:.2f}\n")
-    print(f"Equity ${equity / 100:.2f}  cash ${cash / 100:.2f}  "
-          f"positions {len(positions)}  resting {len(resting)}")
 
-    if equity < (1 - DRAWDOWN_PAUSE) * st["peak_equity_c"]:
-        open(PAUSE_FLAG, "w").write("paused " + now().isoformat())
-        log(["PAUSE", "", "", "", "", "", f"equity {equity} below limit"])
-        return
+def settle_days(st):
+    """How far back to ask Kalshi for settlements: 14 days, or further after a long gap
+    (back to the last complete fetch plus a day, at most 90), so an outage loses nothing."""
+    last = st.get("settled_through")
+    if not last:
+        return SETTLE_LOOKBACK_DAYS
+    gap = (time.time() - float(last)) / 86400 + 1
+    return int(min(SETTLE_MAX_DAYS, max(SETTLE_LOOKBACK_DAYS, gap + 0.999)))
 
-    # daily loss limit, measured from the first reading of the day (US Eastern)
-    day = now().astimezone(ET).date().isoformat()
-    if st.get("day") != day:
-        st["day"], st["day_start_equity_c"], st["day_stopped"] = day, equity, False
-    day_stop = equity <= st["day_start_equity_c"] * (1 - DAILY_LOSS_LIMIT)
-    if day_stop and not st.get("day_stopped"):
-        log(["DAY_STOP", "", "", "", "", "",
-             f"down {1 - equity / st['day_start_equity_c']:.0%} today, no new picks until tomorrow"])
-        st["day_stopped"] = True
-    save_state(st)
 
+def manage_existing(k, st, resting):
+    """Everything that watches money already committed: settlements, fill and closing line
+    tracking, order outcomes, stale order cancels. Runs every scan, paused or not; it never
+    opens a position or places an order (cancel_stale only cancels)."""
     try:
-        added = merge_settlements(SETTLE_FILE, fetch_settlements(k))
+        started = time.time()
+        added = merge_settlements(SETTLE_FILE, fetch_settlements(k, settle_days(st)))
+        st["settled_through"] = started    # everything settled before this is saved
+        save_state(st)
         if added:
             print(f"Saved {added} newly settled picks.")
     except Exception as e:
@@ -1294,6 +1284,44 @@ def run_once(k):
             job()
         except Exception as e:
             log(["warn", "", "", "", "", "", f"data log: {str(e)[:150]}"])
+    return resting
+
+
+def run_once(k):
+    """One scan. The account reading and manage_existing run every time; PAUSED.flag (or a
+    new drawdown pause) only stops new entries: add ons and new picks."""
+    st = load_state()
+    cash, equity, positions, resting = account_snapshot(k)
+    st["peak_equity_c"] = max(st.get("peak_equity_c", 0), equity)
+    save_state(st)
+    with open(EQUITY_FILE, "a") as f:
+        f.write(f"{now().isoformat(timespec='seconds')},{equity / 100:.2f},{cash / 100:.2f}\n")
+    print(f"Equity ${equity / 100:.2f}  cash ${cash / 100:.2f}  "
+          f"positions {len(positions)}  resting {len(resting)}")
+
+    paused = os.path.exists(PAUSE_FLAG)
+    if not paused and equity < (1 - DRAWDOWN_PAUSE) * st["peak_equity_c"]:
+        open(PAUSE_FLAG, "w").write("paused " + now().isoformat())
+        log(["PAUSE", "", "", "", "", "", f"equity {equity} below limit"])
+        paused = True
+    if paused:
+        print("Paused: no new entries. Delete PAUSED.flag to resume. Still tracking the account.")
+        manage_existing(k, st, resting)
+        save_state(st)
+        return
+
+    # daily loss limit, measured from the first reading of the day (US Eastern)
+    day = now().astimezone(ET).date().isoformat()
+    if st.get("day") != day:
+        st["day"], st["day_start_equity_c"], st["day_stopped"] = day, equity, False
+    day_stop = equity <= st["day_start_equity_c"] * (1 - DAILY_LOSS_LIMIT)
+    if day_stop and not st.get("day_stopped"):
+        log(["DAY_STOP", "", "", "", "", "",
+             f"down {1 - equity / st['day_start_equity_c']:.0%} today, no new picks until tomorrow"])
+        st["day_stopped"] = True
+    save_state(st)
+
+    resting = manage_existing(k, st, resting)
     if not day_stop:
         try:
             spent = add_on_spikes(k, st, positions, resting, cash, equity)
