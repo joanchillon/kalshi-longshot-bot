@@ -210,6 +210,7 @@ class Kapp:
     def __init__(self, key_id, key_path):
         self.key_id = key_id
         pem = endpoints.env("K_PRIVATE_KEY", "PRIVATE_KEY")
+        key_path = os.environ.get("K_PRIVATE_KEY_FILE") or key_path   # Oracle: a root-owned file, not env text
         if pem:
             data = pem.strip().encode() + b"\n"
         else:

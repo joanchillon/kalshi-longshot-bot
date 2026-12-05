@@ -3,7 +3,7 @@
 # pull the repo, take the engine's rows (remote_run.py, unchanged), save and push with retries,
 # and hand alerts and the Sunday report to the root outbox. Needs RUN_TOKEN in /etc/kapp/kalshi.env.
 set -u
-cd /srv/kalshi/app
+cd /srv/kalshi/app || exit 1
 git config user.name "kapp-engine"; git config user.email "kapp-engine@users.noreply.github.com"
 git pull -q --rebase -X theirs || { git rebase --abort 2>/dev/null; exit 1; }
 export ALERT_FILE=/tmp/engine_alert.md REPORT_TITLE_FILE=/tmp/title.txt REPORT_BODY_FILE=/tmp/body.md

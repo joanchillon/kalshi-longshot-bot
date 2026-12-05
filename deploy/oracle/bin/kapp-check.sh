@@ -12,11 +12,14 @@ systemctl show kapp-reboot.timer -p TimersCalendar -p NextElapseUSecRealtime 2>/
 systemd-analyze calendar 'Sun *-*-* 12:30:00 UTC' 2>/dev/null | grep -E 'Next|Normalized'
 [ -f /var/run/reboot-required ] && echo "reboot pending" || echo "no reboot pending"
 for bot in kalshi alpaca; do
+  id "$bot" >/dev/null 2>&1 || continue
   section "$bot"
   id "$bot" 2>/dev/null; stat -c '%a %U:%G %n' /srv/$bot /etc/kapp/$bot.env /var/spool/kapp/$bot 2>/dev/null
   grep -q '^DRY_RUN=true' /etc/kapp/$bot.env 2>/dev/null && echo "DRY_RUN=true" || echo "DRY_RUN is NOT true"
   for v in ENGINE_HOST_ID; do grep -h "^$v=" /etc/kapp/$bot.env 2>/dev/null; done
   grep -qE '^(K_API_KEY_ID|K_PRIVATE_KEY)=.+' /etc/kapp/$bot.env 2>/dev/null && echo "trading key: PRESENT" || echo "trading key: none"
+  [ -s /etc/kapp/$bot-key.pem ] && stat -c 'key file: %a %U:%G %n' /etc/kapp/$bot-key.pem
+  for v in KAPP_API_BASE LEASE_FILE; do grep -q "^$v=" /etc/kapp/$bot.env 2>/dev/null && echo "$v is set (demo/test setting)"; done
   [ -d /srv/$bot/app/.git ] && sudo -u $bot git -C /srv/$bot/app log -1 --format='code: %h %cd' 2>/dev/null
   [ -x /srv/$bot/venv/bin/python ] && sudo -u $bot /srv/$bot/venv/bin/pip list 2>/dev/null | grep -iE '^(requests|cryptography|websocket-client|cffi) '
 done

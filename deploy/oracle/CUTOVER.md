@@ -28,7 +28,7 @@ Nothing else needs to wait. Shortest realistic timeline: VM and tests on day 1, 
 | Item | Where it lives | Check after cutover |
 |---|---|---|
 | Open positions | Kalshi account (not the key) | Oracle's first scan lists the same positions as Render's last equity row |
-| Resting orders | Kalshi account; they expire within 30 min (order lifetime) | Oracle's guard sees them (orders API is per account) |
+| Resting orders | Kalshi account. While paused, buy orders are cancelled every scan; only position reducing orders can rest | Oracle's snapshot lists the same resting orders (none expected while paused) |
 | Pending settlements, fills, picks | data/*.csv in the repo, pushed by the final Render sync | row counts equal before and after |
 | Engine state (peak equity, our tickers, add-ons, open orders) | data/state.json, restored at Oracle start | same peak_equity_c and engine_tickers count |
 | Sync acknowledgement | data/sync_ack.txt; Render's last real batch confirmed by the second final sync | sync_ack.txt changed between the two final syncs |
@@ -43,10 +43,10 @@ C3. **Final sync:** run bot.yml by hand twice. The second run confirms the first
 C3b. **Verify before suspending:** on Oracle run `sudo kalshi-cutover-verify.sh pre` after EACH of the two syncs. It checks: Oracle's repo copy equals GitHub main; the final snapshot is fresh and the exchange answered (open positions, resting orders and the sorted managed tickers recorded); Render reports lease_held false; state.json matches the digest Render reported; the sync acknowledgement advanced between the two syncs; a verified Oracle backup holds that exact state. **Any FAIL: stop here.** Render keeps running with the lease set to "none"; to resume normal trading set the lease back to "render".
 C4. **Suspend Render** (dashboard: Suspend) and disable bot.yml (`gh workflow disable bot.yml`), so the outside timer can't start it. Render stays available for rollback.
 C5. **Revoke:** Joan deletes Render's API key in Kalshi. From now on no copy of the old key works.
-C6. **New key:** Joan creates a new production key and puts it only in /etc/kapp/kalshi.env on Oracle (SSH, never in chat). Remove the demo settings (KAPP_API_BASE, KAPP_WS_URL, LEASE_FILE); keep ENGINE_HOST_ID=oracle-kapp-main and DRY_RUN=true.
+C6. **New key:** Joan creates a new production key and puts it only on Oracle (SSH, never in chat): key id as K_API_KEY_ID in /etc/kapp/kalshi.env, the PEM in /etc/kapp/kalshi-key.pem (README "Secrets on the VM"). The demo settings must already be gone (KAPP_API_BASE, KAPP_WS_URL, LEASE_FILE); keep ENGINE_HOST_ID=oracle-kapp-main and DRY_RUN=true.
 C7. **Lease:** only after C2 proved Render can't submit and C4 suspended it: commit data/lease.json with owner oracle-kapp-main on main.
 C8. **Start Oracle in practice mode:** `sudo systemctl start kalshi-engine`, wait one scan, `sudo systemctl start kalshi-sync`, then `sudo kalshi-cutover-verify.sh post`: Oracle's own snapshot must show the same positions (only settled ones may be gone), no unknown resting orders, the same peak equity, every managed ticker name still present, and lease_held true (wait up to 6 min for the caches after C7). **Any FAIL: rollback (R1 to R6).**
-C9. **Go live:** DRY_RUN=false in /etc/kapp/kalshi.env, `sudo systemctl restart kalshi-engine`, `sudo systemctl enable --now kalshi-sync.timer kalshi-engine`. Watch 2 hours: orders placed, fills logged, sync every 30 min, alerts quiet.
+C9. **Go live (only with Joan's explicit approval):** DRY_RUN=false in /etc/kapp/kalshi.env, `sudo systemctl restart kalshi-engine`, `sudo systemctl enable --now kalshi-sync.timer kalshi-engine`. While data/PAUSED.flag exists, "live" means live monitoring only: no new entries, resting buy orders cancelled, equity and settlements recorded. Watch 2 hours: an equity row every scan, syncs every 30 min, alerts quiet. New entries start only when Joan removes PAUSED.flag, a separate decision.
 
 At no point can both send orders: from C1 the lease names neither, from C4 Render isn't running, from C5 its key is dead, and the lease names Oracle only from C7. Oracle has no production key before C6 and stays in practice mode until C9.
 
