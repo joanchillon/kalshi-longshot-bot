@@ -266,6 +266,8 @@ def sync(payload):
                 os.remove(kb.PAUSE_FLAG)
             STATUS["pause_reported"] = False
         paused = os.path.exists(kb.PAUSE_FLAG)
+        if paused and not STATUS["pause_reported"]:
+            STATUS["last_scan"] = 0.0      # new pause from GitHub: scan (and cancel entries) now
         if paused:
             STATUS["pause_reported"] = True
 
