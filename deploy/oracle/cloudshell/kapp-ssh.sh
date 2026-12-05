@@ -2,6 +2,7 @@
 # Run in Oracle Cloud Shell (not on the VM). Opens SSH to kapp-main through the free OCI Bastion, so the VM's
 # firewall can refuse SSH from the internet. First run creates the bastion (once, about 5 minutes).
 #   kapp-ssh.sh            interactive shell on kapp-main
+#   kapp-ssh.sh -t cmd     run cmd with a terminal (for prompts)
 #   kapp-ssh.sh 'cmd'      run one command
 #   kapp-ssh.sh --scp SRC DEST   copy with scp through the bastion; write the VM side as kapp:PATH
 # Needs: ~/.ssh/kapp-main (the key the VM was created with) and the OCI CLI (built into Cloud Shell).
@@ -40,4 +41,5 @@ host="host.bastion.$REGION.oci.oraclecloud.com"
 PX="ssh -i $KEY -o StrictHostKeyChecking=accept-new -W %h:%p -p 22 $sid@$host"
 OPTS=(-i "$KEY" -o HostKeyAlias=kapp-main -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o "ProxyCommand=$PX")
 if [ "${1:-}" = --scp ]; then shift; exec scp -q -r "${OPTS[@]}" "${@//kapp:/ubuntu@$priv:}"; fi
+if [ "${1:-}" = -t ]; then shift; OPTS+=(-t); fi
 exec ssh "${OPTS[@]}" "ubuntu@$priv" "$@"
