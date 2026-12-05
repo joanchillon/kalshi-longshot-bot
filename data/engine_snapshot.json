@@ -1,7 +1,7 @@
 {
  "host": "render",
- "time": "2026-12-05T03:26:17Z",
- "state_sha256": "c838731c0d777095f0e144547064c1159ed1a64b6c0bb8894eeda508c277e847",
+ "time": "2026-12-05T03:30:25Z",
+ "state_sha256": "12e9b4ca49372ae4684cba24abc8bd4017bf24b5ead4e86bb407aac10bfd30c2",
  "engine_tickers": 179,
  "engine_ticker_names": [
   "KXAAAGASD-26DEC05-3.4800",
@@ -283,10 +283,6 @@
   [
    "KXOPENSHARE-26DEC07-17.5",
    "-0.34"
-  ],
-  [
-   "KXPERLIGA1GAME-26DEC04UNIHUA-UNI",
-   "-17.00"
   ],
   [
    "KXRAIN-26DEC04-SATX",
