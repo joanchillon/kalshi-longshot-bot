@@ -16,8 +16,13 @@ done
 systemctl daemon-reload
 # monitoring and backups run from day one; the bots don't
 # validate every unit; any error stops the install before anything is enabled
-units=$(ls /etc/systemd/system/{kapp-,kalshi-,alpaca-}*.{service,timer,slice,path} 2>/dev/null | grep -v '@\.service$')
-if ! systemd-analyze verify $units; then
+shopt -s nullglob   # missing patterns (no alpaca units, no backtest units) must not stop the script
+units=()
+for f in /etc/systemd/system/{kapp-,kalshi-,alpaca-}*.{service,timer,slice,path}; do
+  [[ $f == *@.service ]] || units+=("$f")
+done
+shopt -u nullglob
+if ! systemd-analyze verify "${units[@]}"; then
   echo "unit validation failed: nothing enabled. Fix the units above and run 03 again."; exit 1
 fi
 mkdir -p /var/lib/kapp; [ -f /var/lib/kapp/installed ] || touch /var/lib/kapp/installed
