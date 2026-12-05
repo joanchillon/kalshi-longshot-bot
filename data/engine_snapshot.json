@@ -1,7 +1,7 @@
 {
  "host": "oracle-kapp-main",
- "time": "2026-12-05T17:58:11Z",
- "state_sha256": "fc5aba633100c243da666898c89fda5b90237f9495321780c2d5c1ff687066f6",
+ "time": "2026-12-05T19:31:19Z",
+ "state_sha256": "4e1efd0aa6f84034a585b384a293acbd4618bc820227e1dfd5ef0a339ecc74ef",
  "engine_tickers": 179,
  "engine_ticker_names": [
   "KXAAAGASD-26DEC05-3.4800",
@@ -185,7 +185,7 @@
   "KXWT20MATCH-26DEC050320PSWSYDSW-SYDSW"
  ],
  "lease_held": true,
- "dry_run": true,
+ "dry_run": false,
  "peak_equity_c": 28749,
  "positions": [
   [
