@@ -1,116 +1,83 @@
 {
-  "time": "2026-12-04T22:00:18+00:00",
+  "time": "2026-12-05T19:37:12+00:00",
   "filters": {
-    "scanned": 59611,
+    "scanned": 60022,
     "parlay": 0,
-    "no_quotes": 13856,
-    "wide_spread": 22796,
-    "not_lowprob": 2807,
-    "low_volume": 13221,
+    "no_quotes": 13236,
+    "wide_spread": 22545,
+    "not_lowprob": 2291,
+    "low_volume": 14157,
     "low_return": 0,
-    "already_happened": 4297,
-    "passed": 38,
-    "type_sports_skipped": 1311,
-    "sports_fav_too_close_to_end": 3,
-    "sports_fav_too_far_ahead": 11,
-    "type_financial_price": 13,
-    "recent_move": 93,
-    "type_financial_too_far_ahead": 8,
-    "type_econ_release_skipped": 16,
-    "maker_fee_series": 956,
-    "type_weather_too_far_ahead": 3,
-    "type_tech_skipped": 4,
-    "type_politics_price": 14,
-    "type_culture_skipped": 17,
+    "already_happened": 4243,
+    "passed": 5,
+    "sports_fav_too_far_ahead": 6,
+    "type_sports_skipped": 1735,
+    "sports_fav_too_close_to_end": 16,
+    "type_politics_price": 21,
+    "recent_move": 244,
+    "type_financial_price": 9,
+    "type_econ_release_skipped": 13,
     "shadow_test": 62,
-    "type_crypto_skipped": 33,
-    "type_politics_too_close_to_end": 9,
+    "maker_fee_series": 1214,
+    "type_tech_skipped": 7,
+    "type_culture_skipped": 23,
+    "type_crypto_skipped": 108,
+    "type_financial_too_far_ahead": 1,
+    "weather_tails_only": 33,
+    "type_politics_too_close_to_end": 7,
     "touch_market": 1,
-    "type_weather_price": 4,
-    "type_weather_price_gap": 10,
-    "type_published_wk_skipped": 5,
-    "dropped_after_backtest": 2,
-    "weather_hot_tail": 3,
-    "weather_heavy_trading": 16,
-    "type_published_skipped": 2
+    "weather_hot_tail": 2,
+    "weather_heavy_trading": 17,
+    "type_weather_price_gap": 9,
+    "type_weather_price": 5,
+    "dropped_after_backtest": 1,
+    "type_published_wk_skipped": 2,
+    "weather_low_same_day": 2,
+    "weather_same_day_cutoff": 6,
+    "weather_reading_in_play": 1
   },
   "top_candidates": [
     {
-      "ticker": "KXVALORANTGAME-26DEC041700NVYFP-NV",
-      "price": 35,
-      "net": 1.8571428571428572,
-      "days": 1.9999916031828704,
-      "title": "Team Envy wins"
+      "ticker": "KXRAIN-26DEC06-TPA",
+      "price": 97,
+      "net": 0.030927835051546393,
+      "days": 1.3911467995833333,
+      "title": "Will it rain in Tampa on Dec 6, 2026?"
     },
     {
-      "ticker": "KXCS2GAME-26DEC041700PAINGLS-PAIN",
-      "price": 40,
-      "net": 1.5,
-      "days": 1.9999916031828704,
-      "title": "paiN wins"
+      "ticker": "KXRAIN-26DEC06-MIA",
+      "price": 97,
+      "net": 0.030927835051546393,
+      "days": 1.3911467995833333,
+      "title": "Will it rain in Miami on Dec 6, 2026?"
     },
     {
-      "ticker": "KXCS2GAME-26DEC041700LOWMEI-LOW",
-      "price": 41,
-      "net": 1.4390243902439024,
-      "days": 1.9999916031828704,
-      "title": "Low Cortisol wins"
+      "ticker": "KXRAINWKND-26DEC05-SAN",
+      "price": 96,
+      "net": 0.041666666666666664,
+      "days": 1.5161467995833333,
+      "title": "Will it rain in San Diego between Dec 5 and Dec 6, 2026?"
     },
     {
-      "ticker": "KXCS2GAME-26DEC041700REDAISG-ISG",
-      "price": 31,
-      "net": 2.225806451612903,
-      "days": 1.9999916031828704,
-      "title": "Isurus wins"
+      "ticker": "KXRAIN-26DEC06-SFO",
+      "price": 97,
+      "net": 0.030927835051546393,
+      "days": 1.5161467995833333,
+      "title": "Will it rain in San Francisco on Dec 6, 2026?"
     },
     {
-      "ticker": "KXCS2GAME-26DEC041700SHINBAR-SHIN",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 1.9999916031828704,
-      "title": "ShindeN wins"
-    },
-    {
-      "ticker": "KXCS2GAME-26DEC041700CHAMAALKAA-ALKAA",
-      "price": 40,
-      "net": 1.5,
-      "days": 1.9999916031828704,
-      "title": "ALKA wins"
-    },
-    {
-      "ticker": "KXVALORANTGAME-26DEC041700CHEBBB-BBB",
-      "price": 46,
-      "net": 1.173913043478261,
-      "days": 1.9999916031828704,
-      "title": "Contra wins"
-    },
-    {
-      "ticker": "KXNCAAWBGAME-26DEC04BALLCIN-CIN",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 2.0624916031828704,
-      "title": "Cincinnati wins"
-    },
-    {
-      "ticker": "KXAHLGAME-26DEC041900COLCHA-CHA",
-      "price": 42,
-      "net": 1.380952380952381,
-      "days": 2.083324936516204,
-      "title": "Charlotte Checkers wins"
-    },
-    {
-      "ticker": "KXNCAAHGAME-26DEC04MINND-MIN",
-      "price": 44,
-      "net": 1.2727272727272727,
-      "days": 2.083324936516204,
-      "title": "Minnesota wins"
+      "ticker": "KXRAINWKND-26DEC05-SFO",
+      "price": 95,
+      "net": 0.05263157894736842,
+      "days": 1.5161467995833333,
+      "title": "Will it rain in San Francisco between Dec 5 and Dec 6, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-18T22:00:00Z",
-    "last_price_dollars": "0.1600",
-    "no_ask_dollars": "0.9000",
-    "no_bid_dollars": "0.8400",
+    "close_time": "2026-12-19T19:32:00Z",
+    "last_price_dollars": "0.1400",
+    "no_ask_dollars": "0.9500",
+    "no_bid_dollars": "0.9400",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -122,12 +89,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXITFDOUBLES-26DEC04GOMMARPUERAO-PUERAO",
-    "volume_24h_fp": "3498.85",
-    "volume_fp": "3522.51",
-    "yes_ask_dollars": "0.1600",
-    "yes_ask_size_fp": "18.72",
-    "yes_bid_dollars": "0.1000",
-    "yes_bid_size_fp": "5.00"
+    "ticker": "KXESOCCERGAME-26DEC051432NYVESKIL-TIE",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "275.66",
+    "yes_ask_dollars": "0.0600",
+    "yes_ask_size_fp": "7231.75",
+    "yes_bid_dollars": "0.0500",
+    "yes_bid_size_fp": "1.00"
   }
 }
