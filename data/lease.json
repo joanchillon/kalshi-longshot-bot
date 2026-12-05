@@ -1,1 +1,1 @@
-{"owner": "none", "since": "2026-12-05", "note": "only the engine whose ENGINE_HOST_ID matches owner may send orders; owner none = nobody"}
+{"owner": "oracle-kapp-main", "since": "2026-12-05", "note": "only the engine whose ENGINE_HOST_ID matches owner may send orders; owner none = nobody"}
