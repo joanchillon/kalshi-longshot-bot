@@ -9,9 +9,9 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 | CS2 | 12 | 3 | $56.67 | $-18.60 | -33% | too few |
 | DOTA2 | 3 | 2 | $17.58 | $+7.21 | +41% | too few |
 | KHL | 3 | 1 | $21.98 | $-1.98 | -9% | too few |
+| VALORANT | 3 | 0 | $11.61 | $-11.61 | -100% | too few |
 | LIIGA | 2 | 0 | $8.25 | $-8.25 | -100% | too few |
 | NCAAH | 2 | 1 | $4.53 | $-2.83 | -62% | too few |
-| VALORANT | 2 | 0 | $9.05 | $-9.05 | -100% | too few |
 | AUTBUNDES | 1 | 0 | $2.19 | $-2.19 | -100% | too few |
 | COD | 1 | 0 | $8.10 | $-8.10 | -100% | too few |
 | CZEFL | 1 | 0 | $0.74 | $-0.74 | -100% | too few |
@@ -67,3 +67,4 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 | T20:SW | 1 | 1 | $6.72 | $+7.28 | +108% | too few |
 | VALORANT:2GAME | 1 | 0 | $3.20 | $-3.20 | -100% | too few |
 | VALORANT:BBB | 1 | 0 | $5.85 | $-5.85 | -100% | too few |
+| VALORANT:SR | 1 | 0 | $2.56 | $-2.56 | -100% | too few |

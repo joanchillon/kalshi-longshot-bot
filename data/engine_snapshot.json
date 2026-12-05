@@ -1,7 +1,7 @@
 {
  "host": "render",
- "time": "2026-12-05T05:30:25Z",
- "state_sha256": "c515238afd3ffd51319819202de6b1e69c5e19c0ff9db5dbf3082fbc73da90f9",
+ "time": "2026-12-05T06:00:34Z",
+ "state_sha256": "703b55aa11d9c90a4566e3b090af7aa15ae86d992b6030e2e86618b5def2bb8f",
  "engine_tickers": 179,
  "engine_ticker_names": [
   "KXAAAGASD-26DEC05-3.4800",
@@ -291,10 +291,6 @@
   [
    "KXVALORANTGAME-26DEC041700NVYFP-NV",
    "-21.00"
-  ],
-  [
-   "KXVALORANTGAME-26DEC041930OAFSSR-SR",
-   "-8.00"
   ]
  ],
  "resting_orders": []
