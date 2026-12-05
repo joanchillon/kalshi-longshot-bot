@@ -1252,10 +1252,59 @@ def settle_days(st):
     return int(min(SETTLE_MAX_DAYS, max(SETTLE_LOOKBACK_DAYS, gap + 0.999)))
 
 
-def manage_existing(k, st, resting):
+def order_delta(o):
+    """Change to our YES-signed position if this resting order fills (+ buys YES, - buys NO),
+    or None when the order's direction can't be read. Old API: side yes/no + action buy/sell;
+    events API: side bid (buy YES) / ask (sell YES, i.e. buy NO)."""
+    q = num(o, "remaining_count") or num(o, "count") or 0
+    side = str(o.get("side") or "").lower()
+    action = str(o.get("action") or "").lower()
+    if side in ("yes", "no") and action in ("buy", "sell"):
+        sign = 1 if (side == "yes") == (action == "buy") else -1
+    else:
+        book = side if side in ("bid", "ask") else str(o.get("book_side") or "").lower()
+        if book not in ("bid", "ask"):
+            return None
+        sign = 1 if book == "bid" else -1
+    return sign * q
+
+
+def reduces_position(o, positions):
+    """True only for an order that can just shrink or close what we hold: reduce_only, or one
+    whose full fill moves the position toward zero without crossing it. Unknown = False."""
+    if o.get("reduce_only") is True:
+        return True
+    d = order_delta(o)
+    if d is None or d == 0:
+        return False
+    held = sum(num(p, "position") for p in positions if p.get("ticker") == o.get("ticker"))
+    return held != 0 and (held > 0) != (d > 0) and abs(d) <= abs(held)
+
+
+def cancel_entries(k, resting, positions):
+    """Paused: cancel every resting order that could open or add to a position, right away.
+    Orders that only reduce a position stay. A failed cancel is logged and the order is kept
+    in the list, so the next scan (every few minutes, paused) tries again."""
+    keep = []
+    for o in resting:
+        if reduces_position(o, positions):
+            keep.append(o)
+            continue
+        try:
+            k.req("DELETE", f"/portfolio/events/orders/{o['order_id']}",
+                  params={"market_ticker": o["ticker"]})
+            log(["cancel", o["ticker"], cents(o, "no_price"), "", "", "", "paused: no new entries"])
+        except Exception as e:
+            keep.append(o)
+            log(["warn", o.get("ticker", ""), cents(o, "no_price"), "", "", "",
+                 f"pause cancel failed, retry next scan: {str(e)[:120]}"])
+    return keep
+
+
+def manage_existing(k, st, resting, cancel_old=True):
     """Everything that watches money already committed: settlements, fill and closing line
-    tracking, order outcomes, stale order cancels. Runs every scan, paused or not; it never
-    opens a position or places an order (cancel_stale only cancels)."""
+    tracking, order outcomes, stale order cancels (unless paused: then only position reducing
+    orders are left and they stay). Runs every scan, paused or not; it never opens a position."""
     try:
         started = time.time()
         added = merge_settlements(SETTLE_FILE, fetch_settlements(k, settle_days(st)))
@@ -1278,7 +1327,8 @@ def manage_existing(k, st, resting):
         except Exception as e:
             log(["warn", "", "", "", "", "", f"fill tracking: {str(e)[:150]}"])
 
-    resting = cancel_stale(k, resting)
+    if cancel_old:
+        resting = cancel_stale(k, resting)
     for job in (lambda: track_orders(k, st, resting), lambda: log_metar(st)):
         try:
             job()
@@ -1306,7 +1356,8 @@ def run_once(k):
         paused = True
     if paused:
         print("Paused: no new entries. Delete PAUSED.flag to resume. Still tracking the account.")
-        manage_existing(k, st, resting)
+        resting = cancel_entries(k, resting, positions)
+        manage_existing(k, st, resting, cancel_old=False)   # orders left only reduce positions
         save_state(st)
         return
 
