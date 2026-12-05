@@ -1,8 +1,8 @@
 {
  "host": "oracle-kapp-main",
- "time": "2026-12-05T21:31:19Z",
- "state_sha256": "df4723283c6f2919938fa42bfefe7aef0de7ff6fb34608ee401a1a2eb49b75b1",
- "engine_tickers": 181,
+ "time": "2026-12-05T22:00:21Z",
+ "state_sha256": "4f9605d7e1b507df8588f91e4968ba18b3370a26843f4c528786216fa8d02ac7",
+ "engine_tickers": 182,
  "engine_ticker_names": [
   "KXAAAGASD-26DEC05-3.4800",
   "KXAAAGASW-26DEC07-3.4600",
@@ -168,6 +168,7 @@
   "KXRAIN-26DEC06-TPA",
   "KXRAIN-26NOV30-MIA",
   "KXRAINLAXM-26NOV-3",
+  "KXRAINWKND-26DEC05-MIA",
   "KXRAINWKND-26DEC05-SAN",
   "KXREDBULLPOS-26DEC03-T103.5",
   "KXSERIECGAME-26DEC04CERSOR-CER",
@@ -231,5 +232,8 @@
    "-0.34"
   ]
  ],
- "resting_orders": []
+ "resting_orders": [
+  "01a24837-0ca8-7530-9038-30d882b119bd",
+  "01a24837-0ca8-7900-ac89-ab2e1dbfa71e"
+ ]
 }
