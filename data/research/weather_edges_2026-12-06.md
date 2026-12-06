@@ -81,3 +81,9 @@ Script: `data/analysis/weather_execution.py`; full table: `weather_execution_2y.
 * Treat today's join-and-renew order as roughly break even, not as a proven edge.
 * The METAR day fix moved to its own PR (#14) for production review.
 * Nothing here changes live pricing or order life. Any of these orders goes live only as a separate, approved experiment.
+
+## Shadow test of late favorites: first look (Dec 6, 16:37 UTC)
+
+* Logging started at 16:01 UTC after the restart. There are 11 rows so far, all crypto (BTC/ETH daily strikes) from markets ending at 22:00 UTC the same day, with ask depth of $9 to $5,800.
+* Strikes of one event win or lose together, so 11 rows are close to one independent bet. The score must count events, not markets. `data/analysis/shadow_late_favorites_score.py` does that: per-event ROI after the 7% taker fee, with a bootstrap over events. It needs Kalshi's public API, so it runs on the PC workspace or Actions.
+* Two weeks will give a few dozen independent events. That is enough to catch a gross mismatch with the backtest (+1.7% to +2.2%, about 1 loss in 100), not to measure the edge.
