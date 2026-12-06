@@ -1,6 +1,21 @@
 #!/usr/bin/env bash
 # Read-only report of the server's setup. Changes nothing. Run: sudo kapp-check.sh
 section() { echo; echo "== $*"; }
+# K19: where the engine reads the production lease. LEASE_FILE (this machine's synced copy of
+# data/lease.json) is the production setting once the repo can go private; without it the engine
+# reads the public raw URL. Shows the path, the owner in the file and how old the file is.
+lease_report() {
+  local lf
+  lf=$(grep -h "^LEASE_FILE=" "$1" 2>/dev/null | tail -1 | cut -d= -f2-)
+  if [ -z "$lf" ]; then
+    echo "LEASE_FILE not set: lease read from the public GitHub URL (breaks if the repo goes private)"
+  elif [ -f "$lf" ]; then
+    echo "LEASE_FILE=$lf"
+    echo "lease file: owner $(grep -o '"owner": *"[^"]*"' "$lf" | cut -d'"' -f4), last changed $(( $(date +%s) - $(stat -c %Y "$lf") )) s ago (the copy is as fresh as the last sync pull: see the code line)"
+  else
+    echo "LEASE_FILE=$lf MISSING: the engine sends no new orders (fails closed)"
+  fi
+}
 section machine;  uname -m; lsb_release -ds 2>/dev/null; python3 --version; nproc; free -h | head -3; df -h / | tail -1
 section ssh;      sshd -T 2>/dev/null | grep -E '^(passwordauthentication|permitrootlogin|allowusers|kbdinteractiveauthentication|pubkeyauthentication) '
 section "firewall IPv4"; iptables -S INPUT
@@ -19,7 +34,8 @@ for bot in kalshi alpaca; do
   for v in ENGINE_HOST_ID; do grep -h "^$v=" /etc/kapp/$bot.env 2>/dev/null; done
   grep -qE '^(K_API_KEY_ID|K_PRIVATE_KEY)=.+' /etc/kapp/$bot.env 2>/dev/null && echo "trading key: PRESENT" || echo "trading key: none"
   [ -s /etc/kapp/$bot-key.pem ] && stat -c 'key file: %a %U:%G %n' /etc/kapp/$bot-key.pem
-  for v in KAPP_API_BASE LEASE_FILE; do grep -q "^$v=" /etc/kapp/$bot.env 2>/dev/null && echo "$v is set (demo/test setting)"; done
+  grep -q "^KAPP_API_BASE=" /etc/kapp/$bot.env 2>/dev/null && echo "KAPP_API_BASE is set (demo/test setting)"
+  lease_report /etc/kapp/$bot.env
   [ -d /srv/$bot/app/.git ] && sudo -u $bot git -C /srv/$bot/app log -1 --format='code: %h %cd' 2>/dev/null
   [ -x /srv/$bot/venv/bin/python ] && sudo -u $bot /srv/$bot/venv/bin/pip list 2>/dev/null | grep -iE '^(requests|cryptography|websocket-client|cffi) '
 done
