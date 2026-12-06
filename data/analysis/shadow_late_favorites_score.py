@@ -12,7 +12,7 @@ Run where Kalshi's API is reachable (Joan's PC research workspace or GitHub Acti
     python data/analysis/shadow_late_favorites_score.py [shadow.csv]
 Writes data/research/shadow_late_favorites_score.md.
 """
-import collections, csv, math, os, random, sys
+import collections, csv, math, os, random, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ORDER_N = 5
@@ -29,29 +29,56 @@ def event_of(ticker):
 
 
 def fetch_result(ticker):
+    """'yes' or 'no' once settled, None while open, 'void' if Kalshi voided it, 'error' when the
+    market could not be read (network, rate limit or unknown ticker): an error is never taken
+    for "not settled yet", so a broken lookup cannot quietly shrink the sample."""
     import requests
     sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
     import endpoints
     for path in (f"/trade-api/v2/markets/{ticker}", f"/trade-api/v2/historical/markets/{ticker}"):
-        try:
-            r = requests.get(endpoints.API + path, timeout=20)
-            if r.ok:
-                m = r.json().get("market") or {}
-                if m.get("result") in ("yes", "no"):
-                    return m["result"]
-                return None                      # not settled yet
-        except Exception:
-            pass
-    return None
+        for attempt in range(3):
+            try:
+                r = requests.get(endpoints.API + path, timeout=20)
+            except Exception:
+                r = None
+            if r is not None and r.status_code == 404:
+                break                            # archived markets live under /historical
+            if r is None or r.status_code == 429 or r.status_code >= 500:
+                time.sleep(1 + 2 * attempt)
+                continue
+            if not r.ok:
+                return "error"
+            res = (r.json().get("market") or {}).get("result") or ""
+            if res in ("yes", "no"):
+                return res
+            return "void" if res in ("void", "voided", "canceled", "cancelled") else None
+    return "error"
+
+
+def first_rows(rows):
+    """One row per ticker, the earliest: the engine logs each market once, but a restart that
+    loses its memory of logged markets could log one again, and that must not count twice."""
+    out, seen = [], set()
+    for r in sorted(rows, key=lambda r: r.get("time", "")):
+        if r["ticker"] not in seen:
+            seen.add(r["ticker"])
+            out.append(r)
+    return out
 
 
 def score(rows, get_result=fetch_result):
-    """rows: dicts from the shadow log. Returns (per_market, per_event, pending)."""
-    per_market, pending = [], 0
-    for r in rows:
+    """rows: dicts from the shadow log. Returns (per_market, per_event, counts) where counts has
+    pending (not settled yet), void, error (could not read) and duplicates (rows dropped)."""
+    uniq = first_rows(rows)
+    per_market = []
+    counts = {"pending": 0, "void": 0, "error": 0, "duplicates": len(rows) - len(uniq)}
+    for r in uniq:
         res = get_result(r["ticker"])
         if res is None:
-            pending += 1
+            counts["pending"] += 1
+            continue
+        if res in ("void", "error"):
+            counts[res] += 1
             continue
         pay = float(r["would_pay_c"])
         cost = pay + fee_c(pay)
@@ -62,7 +89,7 @@ def score(rows, get_result=fetch_result):
         ev[x["event"]].append(x)
     per_event = [{"event": k, "cat": v[0]["cat"], "roi": sum(x["profit"] for x in v) / sum(x["cost"] for x in v),
                   "loss": any(not x["win"] for x in v)} for k, v in ev.items()]
-    return per_market, per_event, pending
+    return per_market, per_event, counts
 
 
 def boot(vals, n=2000, seed=1):
@@ -73,9 +100,13 @@ def boot(vals, n=2000, seed=1):
     return m[int(0.05 * n)], m[int(0.95 * n)]
 
 
-def report(per_market, per_event, pending):
+def report(per_market, per_event, counts):
     out = ["# Shadow test: late near-certain favorites, scored", "",
-           f"Settled markets: {len(per_market)}; not settled yet: {pending}; events: {len(per_event)}.", ""]
+           f"Settled markets: {len(per_market)}; not settled yet: {counts['pending']}; voided: {counts['void']}; "
+           f"events: {len(per_event)}; duplicate log rows dropped: {counts['duplicates']}.", ""]
+    if counts["error"]:
+        out += [f"**Not trustworthy yet: {counts['error']} market(s) could not be read from Kalshi. "
+                "Rerun before using these numbers.**", ""]
     if per_market:
         roi_m = sum(x["profit"] for x in per_market) / sum(x["cost"] for x in per_market)
         out.append(f"* Per market: win {sum(x['win'] for x in per_market) / len(per_market):.1%}, "
@@ -100,11 +131,13 @@ def report(per_market, per_event, pending):
 
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "shadow_late_favorites.csv")
-    rows = list(csv.DictReader(open(path)))
-    text = report(*score(rows))
+    rows = list(csv.DictReader(open(path, encoding="utf-8")))
+    per_market, per_event, counts = score(rows)
+    text = report(per_market, per_event, counts)
     os.makedirs(os.path.join(HERE, "..", "research"), exist_ok=True)
-    open(os.path.join(HERE, "..", "research", "shadow_late_favorites_score.md"), "w").write(text)
+    open(os.path.join(HERE, "..", "research", "shadow_late_favorites_score.md"), "w", encoding="utf-8").write(text)
     print(text)
+    sys.exit(2 if counts["error"] else 0)     # a run with unread markets is not a result
 
 
 if __name__ == "__main__":
