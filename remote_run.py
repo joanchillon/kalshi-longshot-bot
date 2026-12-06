@@ -286,14 +286,22 @@ def main():
     stop, n_judged, judged_profit = stop_rule()
     print(f"Stop rule: {n_judged} picks since {JUDGE_FROM}, profit ${judged_profit:+.2f}, pause = {stop}")
     stop_new = stop and not os.path.exists(PAUSE)
+    pause_rows = []                        # pauses decided here: alerted BEFORE the sync request
     if stop_new:
         open(PAUSE, "w").write("stop rule")
+        pause_rows.append(f"{time.strftime('%Y-%m-%dT%H:%M:%S')},EDGE_STOP,,,,,,"
+                          f"{n_judged} picks; ${judged_profit:+.2f}")
     try:                                   # weather tails brake: may pause before the engine is told
         import tails_brake
         brake = tails_brake.run(DATA)
     except Exception as e:                 # never let it break the sync
         brake = {"summary": f"Tails brake failed: {e}", "alert_rows": []}
     print(brake["summary"])
+    pause_rows += brake["alert_rows"]
+    # The flag and the brake's "tripped" record are already saved, and the next sync will not
+    # decide again: if the request below fails, this run's alert is the only one. kalshi-sync.sh
+    # hands ALERT_FILE to the outbox even when this script fails, so write it now.
+    write_alerts(pause_rows)
     before = settled_count()
     payload = {"state": state, "paused": os.path.exists(PAUSE), "dry_run": dry,
                "location_blocked": os.path.exists(LOCATION),
@@ -313,11 +321,8 @@ def main():
     if not payload["keepalive"] and not already:          # email once a month, not every sync
         out["log_rows"].append(f"{time.strftime('%Y-%m-%dT%H:%M:%S')},RENDER_HOURS,,,,,,"
                                f"sleeping between syncs to stay under {FREE_HOURS:g} free hours")
-    if stop_new:
-        out["log_rows"].append(f"{time.strftime('%Y-%m-%dT%H:%M:%S')},EDGE_STOP,,,,,,"
-                               f"{n_judged} picks, ${judged_profit:+.2f}")
-    out["log_rows"] += brake["alert_rows"]
     write_alerts(out["log_rows"])
+    out["log_rows"] += pause_rows              # into the log too (already alerted above, not again)
     for row in out["log_rows"]:
         print(row)
 

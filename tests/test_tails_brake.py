@@ -164,4 +164,40 @@ main_src = ast.unparse(next(n for n in ast.parse(open(os.path.join(ROOT, "remote
                             if isinstance(n, ast.FunctionDef) and n.name == "main"))
 assert main_src.index("tails_brake.run(DATA)") < main_src.index("payload = "), "brake must run before the sync payload"
 assert b.CUM_LOSS_C == 1200 and b.BIG_LOSS_FRAC == 0.06 and b.TAILS_FROM == rr.JUDGE_FROM
+
+# the sync request fails after a pause was decided: the alert still goes out (ALERT_FILE is written
+# before the request; kalshi-sync.sh hands it to the outbox even when remote_run fails), for the
+# tails brake and for the 300 pick stop rule (EDGE_STOP)
+class _Resp:
+    status_code, text, ok = 500, "server error", False
+
+
+def sync_that_fails(d, stop_after=None):
+    for name in ("STATE", "PAUSE", "LOCATION", "LOG", "EQUITY", "ACK"):
+        setattr(rr, name, os.path.join(d, os.path.basename(getattr(rr, name))))
+    rr.DATA = d
+    rr.ALERT_FILE = tempfile.mktemp()
+    rr.requests.get = lambda *a, **k: type("R", (), {"ok": True})()
+    rr.requests.post = lambda *a, **k: _Resp()
+    old = rr.STOP_AFTER_PICKS
+    if stop_after:
+        rr.STOP_AFTER_PICKS = stop_after
+    try:
+        rr.main()
+        raise AssertionError("the sync should have failed")
+    except SystemExit:
+        pass
+    finally:
+        rr.STOP_AFTER_PICKS = old
+    return open(rr.ALERT_FILE).read() if os.path.exists(rr.ALERT_FILE) else ""
+
+
+d = world([tail(0, profit=2000), tail(1, profit=-601)], equity_usd=100)
+text = sync_that_fails(d)
+assert os.path.exists(os.path.join(d, "PAUSED.flag")), "paused"
+assert text.startswith(rr.ALERT_ACTIONS["TAILS_STOP"]) and "rule a" in text, text
+assert rules_of(run(d)) == [], "the next sync does not decide again: this alert was the only one"
+d = world([tail(0, profit=-100), tail(1, profit=-100)], equity_usd=1000, state={"tripped": [{"rule": "c", "ack": True}]})
+text = sync_that_fails(d, stop_after=2)
+assert rr.ALERT_ACTIONS["EDGE_STOP"] in text and os.path.exists(os.path.join(d, "PAUSED.flag")), text
 print("All tails brake checks passed.")
