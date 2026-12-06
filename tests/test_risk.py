@@ -12,7 +12,7 @@ NOW = 1_000_000.0
 
 def ctx(**kw):
     base = dict(cash=10000, equity=10000, exposure=0, resting_cost=0, dd_peak=10000, day_start=10000,
-                day_stopped=False, positions=[], limits=dict(LIMITS), created=NOW)
+                positions=[], limits=dict(LIMITS), created=NOW)
     base.update(kw)
     return risk.ScanContext(**base)
 
@@ -41,7 +41,7 @@ assert has(why(ctx(equity=6999, cash=6999, day_start=6999)), "drawdown")
 # 5. daily loss: at or below 85% of the day start, or already stopped
 assert ok(why(ctx(equity=8501, cash=8501)))
 assert has(why(ctx(equity=8500, cash=8500)), "daily loss")
-assert has(why(ctx(day_stopped=True)), "daily loss")
+assert ok(why(ctx(equity=9000, cash=9000)))           # recovered the same day: picks resume, as in run_once
 assert ok(why(ctx(day_start=0)))                     # no day start yet: no false stop
 # 6. at risk: 70% of equity minus exposure, resting and this scan's orders
 c = ctx(exposure=6000, resting_cost=900)             # room 7000 - 6900 = 100
@@ -64,7 +64,7 @@ assert ok(why(ctx(), cost=1350)) and has(why(ctx(), cost=1351), "ceiling")
 # reduce-only and position reducing orders pass every limit except DRY_RUN, even with no context
 for kw in ({"paused": True}, {"location_blocked": True}):
     assert ok(why(None, reducing=True, **kw))
-assert ok(why(ctx(equity=1, cash=1, day_stopped=True), cost=10**6, reducing=True))
+assert ok(why(ctx(equity=1, cash=1), cost=10**6, reducing=True))
 
 # fail closed: no context, a stale context, an unreadable order
 assert has(why(None), "no scan context")

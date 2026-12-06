@@ -15,7 +15,7 @@ import math
 import time
 
 ENFORCE = False
-CTX_MAX_AGE_S = 15 * 60       # a scan context older than this is stale: new orders blocked
+CTX_MAX_AGE_S = 5 * 60        # a scan context older than this is stale: new orders blocked
 
 
 class RiskBlocked(RuntimeError):
@@ -61,11 +61,11 @@ class ScanContext:
     """What the gate knows about the account during one scan. Built by run_once right after
     manage_existing (so orders it cancelled are not counted), updated as orders go out."""
 
-    def __init__(self, *, cash, equity, exposure, resting_cost, dd_peak, day_start, day_stopped,
+    def __init__(self, *, cash, equity, exposure, resting_cost, dd_peak, day_start,
                  positions, limits, created=None):
         self.cash, self.equity = cash, equity
         self.exposure, self.resting_cost = exposure, resting_cost
-        self.dd_peak, self.day_start, self.day_stopped = dd_peak, day_start, day_stopped
+        self.dd_peak, self.day_start = dd_peak, day_start
         self.positions = positions
         self.limits = limits          # dict: drawdown_pause, daily_loss, max_at_risk, cash_reserve,
         #                               max_new_orders, max_order_frac
@@ -106,7 +106,9 @@ def reasons(body, ctx, *, cost_c, now, dry_run, paused, location_blocked, reduci
     L = ctx.limits
     if ctx.equity < (1 - L["drawdown_pause"]) * ctx.dd_peak:
         out.append(f"equity {ctx.equity} below the drawdown limit of peak {ctx.dd_peak}")
-    if ctx.day_stopped or (ctx.day_start and ctx.equity <= ctx.day_start * (1 - L["daily_loss"])):
+    # recomputed from equity like run_once does each scan: if equity recovers the same day, picks
+    # resume (closing the day for good would be a limit change of its own, like R5)
+    if ctx.day_start and ctx.equity <= ctx.day_start * (1 - L["daily_loss"]):
         out.append("daily loss stop")
     risk_room = int(L["max_at_risk"] * ctx.equity) - ctx.exposure - ctx.resting_cost - ctx.committed
     if cost_c > risk_room:

@@ -91,7 +91,7 @@ class Fake:
         return iter([])
 
 
-def scan(snapshot, after_manage, candidates, scores=None, uncertain=(), gate="off"):
+def scan(snapshot, after_manage, candidates, scores=None, uncertain=(), gate="off", extra_state=None):
     """One run_once with a fixed account. gate: "off" (no checks at all) or "block" (risk.ENFORCE).
     Returns (posts, deletes, objections)."""
     d = tempfile.mkdtemp()
@@ -99,6 +99,7 @@ def scan(snapshot, after_manage, candidates, scores=None, uncertain=(), gate="of
         setattr(kb, name, os.path.join(d, name.lower()))
     kb.DATA_DIR = d
     st = {"peak_equity_c": snapshot[1], "series_cat": {}}
+    st.update(extra_state or {})
     if scores:
         st["order_score"] = dict(scores)
     kb.save_state(st)
@@ -140,7 +141,7 @@ posts, _, _ = same("cancelled before the picks", (4000, 4000, [], old), set(),
                    [cand("KXAAA-1"), cand("KXBBB-1"), cand("KXCCC-1")])
 assert [p[0] for p in posts] == ["KXAAA-1", "KXBBB-1", "KXCCC-1"], posts
 c = risk.ScanContext(cash=4000, equity=4000, exposure=0, resting_cost=2700, dd_peak=4000, day_start=4000,
-                     day_stopped=False, positions=[], limits=kb.risk_limits())
+                     positions=[], limits=kb.risk_limits())
 c.commit(97); c.commit(97)
 assert risk.reasons({}, c, cost_c=97, now=c.created, dry_run=False, paused=False,
                     location_blocked=False, reducing=False), "a context built before the cancels would be stricter"
@@ -187,4 +188,42 @@ posts, _, _ = same("add-on inside a scan", (20000, 25000, held, []), set(), [])
 kb.save_state = _save
 kb.rules.WEATHER_TAILS_ONLY = True
 assert [p for p in posts if p[3] == "immediate_or_cancel"], posts
+# 7. daily stop, then recovery the same day: run_once recomputes the stop from equity every scan and
+#    buys again once equity is back above 85% of the day start; the gate must not keep the day closed.
+today = kb.now().astimezone(kb.ET).date().isoformat()
+stopped_earlier = {"day": today, "day_start_equity_c": 4000, "day_stopped": True}
+posts, _, _ = same("daily stop then recovery, same day", (4000, 4000, [], []), set(),
+                   [cand("KXAAA-1"), cand("KXBBB-1")], extra_state=stopped_earlier)
+assert [p[0] for p in posts] == ["KXAAA-1", "KXBBB-1"], posts
+posts, _, _ = same("daily stop still on", (3400, 3400, [], []), set(),           # 85% of 4000: still stopped
+                   [cand("KXAAA-1")], extra_state=stopped_earlier)
+assert posts == [], posts
+
+# 8. the scan context is cleared when run_once ends, also when it fails
+assert kb._scan_ctx is None
+_fc = kb.find_candidates
+kb.find_candidates = lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("scan broke"))
+try:
+    scan((4000, 4000, [], []), set(), [])
+except RuntimeError:
+    pass
+kb.find_candidates = _fc
+assert kb._scan_ctx is None, "context left behind after a failed scan"
+
+# 9. log only mode: a bug inside the gate lets the order go and is logged; blocking mode fails closed
+d = tempfile.mkdtemp(); kb.LOG_FILE = os.path.join(d, "log.csv")
+_rg = kb.risk_gate
+kb.risk_gate = lambda *a, **k: 1 / 0
+f = Fake()
+kb.submit_order(f, {"ticker": "KXAAA-1", "side": "ask", "count": "1.00", "price": "0.0300"})
+assert f.posts and "risk_gate_error" in open(kb.LOG_FILE).read(), f.posts
+risk.ENFORCE = True
+try:
+    kb.submit_order(Fake(), {"ticker": "KXAAA-1", "side": "ask", "count": "1.00", "price": "0.0300"})
+    raise SystemExit("blocking mode sent an order past a broken gate")
+except ZeroDivisionError:
+    pass
+finally:
+    risk.ENFORCE = False
+    kb.risk_gate = _rg
 print("All risk gate equivalence checks passed.")

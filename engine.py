@@ -238,7 +238,15 @@ def submit_order(k, body, fee_rate=None, kind="entry"):
     (new pick), "add_on" or "stop_loss"; only entries count toward MAX_NEW_ORDERS_PER_RUN."""
     if not lease_ok():
         raise RuntimeError(f"production lease not held by {HOST_ID or '?'}: order not sent")
-    cost, reducing = risk_gate(body, fee_rate, kind)
+    try:
+        cost, reducing = risk_gate(body, fee_rate, kind)
+    except risk.RiskBlocked:
+        raise
+    except Exception as e:                 # a bug in the gate: blocking mode fails closed,
+        if risk.ENFORCE:                   # log only mode lets the order go and says so
+            raise
+        log(["risk_gate_error", body.get("ticker", ""), "", "", "", "", f"{type(e).__name__}: {str(e)[:150]}"])
+        cost, reducing = None, False
     ctx = _scan_ctx
     try:
         resp = k.req("POST", "/portfolio/events/orders", body=body)
@@ -1616,6 +1624,21 @@ def entry_body(c, count):
             "post_only": True, "client_order_id": str(uuid.uuid4())}
 
 
+def _clears_scan_ctx(fn):
+    """run_once's scan context lives only while run_once runs (cleared in a finally)."""
+    import functools
+
+    @functools.wraps(fn)
+    def wrapper(*a, **kw):
+        global _scan_ctx
+        try:
+            return fn(*a, **kw)
+        finally:
+            _scan_ctx = None
+    return wrapper
+
+
+@_clears_scan_ctx
 def run_once(k):
     """One scan. The account reading and manage_existing run every time; PAUSED.flag (or a
     new drawdown pause) only stops new entries: add ons and new picks."""
@@ -1663,7 +1686,7 @@ def run_once(k):
     _scan_ctx = risk.ScanContext(
         cash=cash, equity=equity, exposure=sum(abs(money_c(p, "market_exposure")) for p in positions),
         resting_cost=sum(int(num(o, "remaining_count") * (cents(o, "no_price") or 0)) for o in resting),
-        dd_peak=dd_peak, day_start=st.get("day_start_equity_c") or 0, day_stopped=bool(st.get("day_stopped")),
+        dd_peak=dd_peak, day_start=st.get("day_start_equity_c") or 0,
         positions=positions, limits=risk_limits())
     if not day_stop and not rules.WEATHER_TAILS_ONLY:   # add ons are off while only tails run
         try:
