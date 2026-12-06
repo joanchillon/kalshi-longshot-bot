@@ -30,7 +30,7 @@ class R:
 fake = types.ModuleType("requests")
 fake.get = lambda url, timeout: R(200) if url.endswith("PAUSED.flag") else R(200, {"peak_equity_c": 24865, "added_on": ["X"]})
 sys.modules["requests"] = fake
-ns2 = {"kb": kbs, "REPO": "a/b", "LOCK": threading.Lock(), "merge_state": merge, "os": os}
+ns2 = {"kb": kbs, "REPO": "a/b", "PERSIST": False, "LOCK": threading.Lock(), "merge_state": merge, "os": os}
 exec(compile(ast.Module([fn2], []), "server.py", "exec"), ns2)
 assert ns2["restore_from_github"]() is True
 assert os.path.exists(kbs.PAUSE_FLAG) and store["st"]["peak_equity_c"] == 24865 and store["st"]["added_on"] == ["X"]

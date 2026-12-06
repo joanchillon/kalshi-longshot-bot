@@ -562,14 +562,19 @@ def log(row):
 def load_state():
     try:
         with open(STATE_FILE) as f:
-            return json.load(f)
+            st = json.load(f)
+        if isinstance(st, dict):
+            return st
     except Exception:
-        return {"peak_equity_c": 0}
+        pass
+    return {"peak_equity_c": 0}
 
 
 def save_state(st):
-    with open(STATE_FILE, "w") as f:
+    tmp = STATE_FILE + ".tmp"              # atomic: a crash mid write never leaves half a state
+    with open(tmp, "w") as f:
         json.dump(st, f)
+    os.replace(tmp, STATE_FILE)
 
 
 # ---------------------------------------------------------------- core logic
