@@ -49,6 +49,13 @@ MAKERFEE = os.environ.get("BT_MAKERFEE") == "1"
 # BT_RULES: JSON overrides for rule types, to test ideas, e.g. {"weather": {"yes": [2, 10]}}
 # BT_TRADES=1: check fills against the real trade tape (who bought YES, at what price, when)
 TRADES = os.environ.get("BT_TRADES") == "1"
+# research only: BT_FILL_HOURS = how long a resting order may wait for a fill (default 24h);
+# BT_FILL_DEEP=1 also records orders 3 to 5c under the best bid and queue-aware fill times
+FILL_HOURS = float(os.environ.get("BT_FILL_HOURS") or 24)
+FILL_DEEP = os.environ.get("BT_FILL_DEEP") == "1"
+ONLY_TYPES = {x.strip() for x in (os.environ.get("BT_ONLY_TYPES") or "").split(",") if x.strip()}
+DEEP_OFFSETS = (0, 1, 2, 3, 4, 5)
+QUEUE_SIZES = (250, 1000, 3000)    # contracts assumed ahead of us at our price
 # BT_MAX_SPREAD: allow wider bid/ask gaps than the live engine (to test wide-spread markets)
 if os.environ.get("BT_MAX_SPREAD"):
     kb.MAX_SPREAD = int(os.environ["BT_MAX_SPREAD"])
@@ -194,7 +201,7 @@ DATA_VERSION = "bt-v2"                     # price cache version (bump when cach
 def run_id():
     """Everything needed to reproduce this run: code version, settings, dates, data version."""
     keys = ("BT_DAYS", "BT_TO", "BT_TRADES", "BT_MAX_SPREAD", "BT_RULES", "BT_ALL", "BT_LONG",
-            "BT_MVE", "BT_WIDE", "BT_MAKERFEE", "BT_PARTS")
+            "BT_MVE", "BT_WIDE", "BT_MAKERFEE", "BT_PARTS", "BT_FILL_HOURS", "BT_FILL_DEEP", "BT_ONLY_TYPES")
     return {"commit": os.environ.get("GITHUB_SHA", "")[:7] or "local",
             "run": os.environ.get("GITHUB_RUN_ID", ""),
             "data_version": DATA_VERSION,
@@ -493,7 +500,7 @@ def replay(m, mtype, series, fee_rate):
                     "vol_prev_6h": int(sum(vols[-12:-6]))})
         if TRADES:
             t0 = when.timestamp()
-            rec.update(trade_fills(m["ticker"], t0, min(t0 + 24 * 3600, end.timestamp()), price, yb + 1))
+            rec.update(trade_fills(m["ticker"], t0, min(t0 + FILL_HOURS * 3600, end.timestamp()), price, yb + 1))
         if not WIDE:
             return rec, "pick"
         found[band] = rec
@@ -545,6 +552,8 @@ def main():
                 continue
             if mtype == "sports" and tk not in edges.GAME_SERIES and not SPORTS_ALL:
                 continue
+            if ONLY_TYPES and mtype not in ONLY_TYPES:
+                continue                 # research runs: e.g. BT_ONLY_TYPES=weather
             keep.append(tk)
         keep.sort()
         stats["series_total"] = len(allseries)
@@ -718,6 +727,9 @@ FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "
          + [f"pre_{a}_{h}h" for h in (1, 6) for a in ("yes", "no", "yes_trades", "big_yes")] \
          + [f"mid_m{h}h" for h in (1, 3, 6, 12)] + [f"mid_p{h}h" for h in (1, 3, 6, 12)] \
          + ["vol_1h", "vol_6h", "vol_prev_6h", "fy_touch", "yes_bid_c"]
+if FILL_DEEP:
+    FIELDS += [f"f{d}_through" for d in DEEP_OFFSETS if d >= 3] \
+        + [f"f{d}_q{qn}" for d in DEEP_OFFSETS for qn in QUEUE_SIZES]
 STOP_LEVELS = (15, 20, 25, 30, 40, 50, 60)
 
 
@@ -763,6 +775,22 @@ def trade_fills(ticker, t0, t1, price, yes_bid=None):
                 if yes and ((yp >= ask - 1e-6) if kind == "touch" else (yp > ask + 1e-6)):
                     out[f"f{d}_{kind}"] = round((ts - t0) / 3600, 2)
                     break
+    if FILL_DEEP:
+        for d in DEEP_OFFSETS:
+            ask = 100 - (price - d)
+            if d >= 3:
+                out[f"f{d}_through"] = next((round((ts - t0) / 3600, 2) for ts, yp, q, yes in after
+                                            if yes and yp > ask + 1e-6), "")
+            # queue-aware: filled once YES takers bought more than Q contracts at or above our price
+            for qn in QUEUE_SIZES:
+                done, cum = "", 0.0
+                for ts, yp, q, yes in after:
+                    if yes and yp >= ask - 1e-6:
+                        cum += q
+                        if yp > ask + 1e-6 or cum > qn:
+                            done = round((ts - t0) / 3600, 2)
+                            break
+                out[f"f{d}_q{qn}"] = done
     out["n_trades"] = len(after)
     # the other side: a resting YES bid at yes_bid fills when a NO taker sells YES at or under it
     out["fy_touch"] = ""
@@ -815,7 +843,7 @@ def combine(paths, title=None):
         seen_events.update({b["event"], key})
         kept.append(b)
     live = [b for b in kept if live_rule(b)]
-    suffix = (f"_oos{TO_DAYS}" if TO_DAYS else "") + ("_trades" if TRADES else "") + (f"_spread{kb.MAX_SPREAD}" if os.environ.get("BT_MAX_SPREAD") else "") + ("_makerfee" if MAKERFEE else "") + ("_wide" if WIDE else "") + ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "")
+    suffix = (f"_oos{TO_DAYS}" if TO_DAYS else "") + ("_trades" if TRADES else "") + (f"_spread{kb.MAX_SPREAD}" if os.environ.get("BT_MAX_SPREAD") else "") + ("_makerfee" if MAKERFEE else "") + ("_wide" if WIDE else "") + ("_all" if ALL else "") + ("_long" if LONG else "") + ("_mve" if MVE else "") + ("_rules" if RULES_OVERRIDE else "") + ("_deep" if FILL_DEEP else "") + ("_" + "-".join(sorted(ONLY_TYPES)) if ONLY_TYPES else "") + (f"_fill{FILL_HOURS:g}h" if os.environ.get("BT_FILL_HOURS") else "")
     with open(os.path.join(OUT, f"backtest_picks{suffix}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS + ["live"])
         w.writeheader()

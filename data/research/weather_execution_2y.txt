@@ -1,0 +1,36 @@
+36570 weather tail orders, 2024-12-05 to 2026-12-05; winter = Dec, Jan, Feb
+
+| period | order | orders | filled | win | ROI | ROI if a maker fee applied | cents per order | return per $ per day reserved | $-days reserved per $1 order |
+|---|---|---|---|---|---|---|---|---|---|
+| last year, mar-nov | 0c under, 0.5h | 26108 | 21% | 95.6% | -0.21% | -0.38% | -0.04c | -0.268% | 0.15 |
+| last year, mar-nov | 0c under, 24h | 26108 | 67% | 96.1% | +0.29% | +0.11% | +0.19c | +0.225% | 0.82 |
+| last year, mar-nov | 2c under, 24h | 26108 | 51% | 94.9% | +1.15% | +0.97% | +0.55c | +0.702% | 0.78 |
+| last year, mar-nov | 3c under, 48h | 26108 | 46% | 94.3% | +1.61% | +1.43% | +0.68c | +0.808% | 0.85 |
+| last year, mar-nov | 4c under, 48h | 26108 | 41% | 93.6% | +1.99% | +1.81% | +0.75c | +0.895% | 0.84 |
+| last year, mar-nov | 5c under, 48h | 26108 | 36% | 92.8% | +2.21% | +2.02% | +0.73c | +0.877% | 0.83 |
+| last year, winter | 0c under, 0.5h | 4974 | 23% | 95.1% | -0.62% | -0.79% | -0.14c | -0.797% | 0.17 |
+| last year, winter | 0c under, 24h | 4974 | 76% | 96.3% | +0.57% | +0.40% | +0.42c | +0.475% | 0.88 |
+| last year, winter | 2c under, 24h | 4974 | 61% | 95.5% | +1.86% | +1.68% | +1.07c | +1.283% | 0.83 |
+| last year, winter | 3c under, 48h | 4974 | 57% | 95.1% | +2.61% | +2.43% | +1.39c | +1.573% | 0.88 |
+| last year, winter | 4c under, 48h | 4974 | 52% | 94.7% | +3.23% | +3.04% | +1.55c | +1.777% | 0.87 |
+| last year, winter | 5c under, 48h | 4974 | 48% | 94.1% | +3.78% | +3.58% | +1.64c | +1.892% | 0.86 |
+| year before, mar-nov | 0c under, 0.5h | 4093 | 19% | 97.1% | +1.42% | +1.25% | +0.26c | +1.772% | 0.15 |
+| year before, mar-nov | 0c under, 24h | 4093 | 67% | 96.5% | +0.73% | +0.55% | +0.47c | +0.614% | 0.77 |
+| year before, mar-nov | 2c under, 24h | 4093 | 53% | 95.4% | +1.83% | +1.65% | +0.90c | +1.218% | 0.74 |
+| year before, mar-nov | 3c under, 48h | 4093 | 48% | 95.0% | +2.49% | +2.31% | +1.11c | +1.475% | 0.76 |
+| year before, mar-nov | 4c under, 48h | 4093 | 44% | 94.5% | +3.04% | +2.86% | +1.22c | +1.631% | 0.75 |
+| year before, mar-nov | 5c under, 48h | 4093 | 39% | 93.9% | +3.48% | +3.28% | +1.24c | +1.674% | 0.74 |
+| year before, winter | 0c under, 0.5h | 1395 | 24% | 93.3% | -2.58% | -2.75% | -0.58c | -3.543% | 0.16 |
+| year before, winter | 0c under, 24h | 1395 | 66% | 94.1% | -1.63% | -1.80% | -1.02c | -1.382% | 0.74 |
+| year before, winter | 2c under, 24h | 1395 | 49% | 92.2% | -1.52% | -1.70% | -0.70c | -0.989% | 0.71 |
+| year before, winter | 3c under, 48h | 1395 | 44% | 91.3% | -1.37% | -1.55% | -0.55c | -0.752% | 0.73 |
+| year before, winter | 4c under, 48h | 1395 | 39% | 90.2% | -1.50% | -1.68% | -0.53c | -0.732% | 0.73 |
+| year before, winter | 5c under, 48h | 1395 | 35% | 89.2% | -1.54% | -1.74% | -0.49c | -0.681% | 0.72 |
+
+Last year: 85 qualifying tail orders a day across all weather markets.
+0c under, 0.5h: 1 contract per order ties up $13 on an average day and earns $-0.05 a day
+0c under, 24h: 1 contract per order ties up $71 on an average day and earns $0.19 a day
+2c under, 24h: 1 contract per order ties up $67 on an average day and earns $0.54 a day
+3c under, 48h: 1 contract per order ties up $73 on an average day and earns $0.68 a day
+4c under, 48h: 1 contract per order ties up $72 on an average day and earns $0.75 a day
+5c under, 48h: 1 contract per order ties up $71 on an average day and earns $0.74 a day

@@ -33,6 +33,9 @@ on:
       rules:
         description: "JSON rule overrides to test, e.g. {\"weather\": {\"yes\": [2, 10]}}"
         default: ""
+      research:
+        description: "Research options, e.g. BT_FILL_DEEP=1 BT_FILL_HOURS=48 BT_ONLY_TYPES=weather (own cache line)"
+        default: ""
 
 permissions:
   contents: write
@@ -59,8 +62,9 @@ jobs:
           path: .btcache
           # one cache line per date window: two windows running at once no longer overwrite
           # each other's downloads (the older shared name is the fallback)
-          key: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}-part-${{ matrix.part }}-${{ github.run_id }}
+          key: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}${{ github.event.inputs.research != '' && '-r' || '' }}-part-${{ matrix.part }}-${{ github.run_id }}
           restore-keys: |
+            bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}${{ github.event.inputs.research != '' && '-r' || '' }}-part-${{ matrix.part }}-
             bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}-part-${{ matrix.part }}-
             bt-v2-part-${{ matrix.part }}-
       - name: Replay one slice
@@ -70,8 +74,15 @@ jobs:
           ENGINE_DATA_DIR: /tmp/btdata
           PART: ${{ matrix.part }}
           DAYS: ${{ github.event.inputs.days || '180' }}
+          RESEARCH: ${{ github.event.inputs.research }}
         run: |
           mkdir -p /tmp/btdata data
+          for kv in $RESEARCH; do          # only these research switches are accepted
+            case "$kv" in
+              BT_FILL_DEEP=[01]|BT_FILL_HOURS=[0-9]|BT_FILL_HOURS=[0-9][0-9]|BT_ONLY_TYPES=[a-z]*) export "$kv" ;;
+              *) echo "ignored research option: $kv" ;;
+            esac
+          done
           export BT_ALL=${{ github.event.inputs.all || '0' }} BT_LONG=${{ github.event.inputs.long || '0' }} BT_MVE=${{ github.event.inputs.mve || '0' }} BT_RULES='${{ github.event.inputs.rules }}' BT_WIDE=${{ github.event.inputs.wide || '0' }} BT_MAKERFEE=${{ github.event.inputs.makerfee || '0' }} BT_TRADES=${{ github.event.inputs.trades || '0' }} BT_MAX_SPREAD='${{ github.event.inputs.spread }}' BT_MAX_MINUTES=300 BT_FROM=$DAYS BT_TO=${{ github.event.inputs.to || '0' }} BT_PART=$PART BT_PARTS=8 BT_DAYS=$DAYS
           python backtest.py
       - name: Save price history for next time
@@ -79,14 +90,14 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .btcache
-          key: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}-part-${{ matrix.part }}-${{ github.run_id }}
+          key: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}${{ github.event.inputs.research != '' && '-r' || '' }}-part-${{ matrix.part }}-${{ github.run_id }}
       - name: Drop this window's older cache copies
         if: always()
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          PREFIX: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}-part-${{ matrix.part }}-
-          KEEP: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}-part-${{ matrix.part }}-${{ github.run_id }}
+          PREFIX: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}${{ github.event.inputs.research != '' && '-r' || '' }}-part-${{ matrix.part }}-
+          KEEP: bt-v2-w${{ github.event.inputs.days || '180' }}-${{ github.event.inputs.to || '0' }}${{ github.event.inputs.research != '' && '-r' || '' }}-part-${{ matrix.part }}-${{ github.run_id }}
         run: |
           # each save is a full copy; keep only the newest so old copies don't push out other windows
           gh cache list --repo "$GITHUB_REPOSITORY" --key "$PREFIX" --limit 100 --json key --jq '.[].key' \
@@ -128,15 +139,44 @@ jobs:
           BT_TO: ${{ github.event.inputs.to || '0' }}
           BT_MAX_SPREAD: ${{ github.event.inputs.spread }}
           BT_PARTS: "8"
-        run: mkdir -p /tmp/btdata && python backtest.py combine /tmp/parts
+          RESEARCH: ${{ github.event.inputs.research }}
+        run: |
+          for kv in $RESEARCH; do          # only these research switches are accepted
+            case "$kv" in
+              BT_FILL_DEEP=[01]|BT_FILL_HOURS=[0-9]|BT_FILL_HOURS=[0-9][0-9]|BT_ONLY_TYPES=[a-z]*) export "$kv" ;;
+              *) echo "ignored research option: $kv" ;;
+            esac
+          done
+          mkdir -p /tmp/btdata && python backtest.py combine /tmp/parts
       - name: Save results
+        env:
+          REF: ${{ github.ref_name }}
+          RESEARCH: ${{ github.event.inputs.research }}
         run: |
           git config user.name "kapp-engine"
           git config user.email "kapp-engine@users.noreply.github.com"
+          if [ -n "$RESEARCH" ]; then
+            # research runs: full picks files go to the run's artifacts only; the branch gets the
+            # small summaries (the methodology lives in data/analysis)
+            mkdir -p /tmp/rescsv && find data -maxdepth 1 -name 'backtest*' -newer backtest.py -exec cp {} /tmp/rescsv/ \;
+            pip install -q pandas numpy
+            git fetch -q origin "$REF" && git reset -q --hard "origin/$REF"
+            for f in /tmp/rescsv/backtest_picks*.csv; do
+              b=$(basename "$f" .csv)
+              python data/analysis/weather_sure_fills.py "$f" > "data/research/${b#backtest_picks_}_sure_fills.txt" || true
+              python data/analysis/weather_execution.py "$f" > "data/research/${b#backtest_picks_}_execution.txt" || true
+            done
+            for f in /tmp/rescsv/backtest*.md; do cp "$f" "data/research/run_$(basename "$f")"; done
+            git add data/research
+            git commit -m "Research backtest summaries (run ${{ github.run_id }})" || exit 0
+            git push -q origin "HEAD:$REF"
+            exit 0
+          fi
           mkdir -p /tmp/res && cp data/backtest*.md data/backtest_picks*.csv /tmp/res/
-          git fetch -q origin main && git reset -q --hard origin/main   # engine commits land meanwhile
+          # runs started from a branch save to that branch, never to main
+          git fetch -q origin "$REF" && git reset -q --hard "origin/$REF"   # engine commits land meanwhile
           cp /tmp/res/* data/
-          if [ "${{ github.event.inputs.trades }}" = "1" ] && [ -z "${{ github.event.inputs.rules }}" ]; then
+          if [ "${{ github.event.inputs.trades }}" = "1" ] && [ -z "${{ github.event.inputs.rules }}" ] && [ -z "$RESEARCH" ]; then
             # standard report on the default trade-checked runs; each file's run line shows which run made it
             python data/analysis/fill_calibration.py > /dev/null || true
             python data/analysis/report.py > /dev/null || true
@@ -144,4 +184,10 @@ jobs:
           fi
           git add data/backtest*.md data/backtest_picks*.csv
           git commit -m "Backtest results" || exit 0
-          git push -q
+          git push -q origin "HEAD:$REF"
+      - uses: actions/upload-artifact@v4
+        if: github.event.inputs.research != ''
+        with:
+          name: research-results
+          path: /tmp/rescsv
+          retention-days: 90
