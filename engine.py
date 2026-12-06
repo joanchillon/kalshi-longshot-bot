@@ -111,6 +111,20 @@ METAR_FIELDS = ["station", "obs_time", "temp_c"]
 SCANLOG_TYPES = ("politics", "elections", "financial")   # live log of "result already known" markets
 CERTAIN_FIELDS = ["time", "ticker", "yes_bid_c", "yes_ask_c", "no_ask_c", "volume_24h", "high_so_far_f",
                   "yes_min_f", "hours_to_close"]
+# Shadow test, LOG ONLY (Joan, Dec 6 2026): late near-certain favorites. Markets with YES 94 to 98c,
+# 1 to 6 hours before the end, not sports, spread 2c or less. Logged once per market with the price we
+# would have paid; never ordered, never a candidate, no extra API calls. Runs for SHADOW_LF_DAYS from
+# its first row, then stops by itself. Research: data/research/late_favorites.md.
+SHADOW_LF_FILE = os.path.join(DATA_DIR, "shadow_late_favorites.csv")
+SHADOW_LF_FIELDS = ["time", "ticker", "series", "category", "yes_bid_c", "yes_ask_c", "yes_mid",
+                    "hours_left", "volume_24h", "would_pay_c", "ends"]
+SHADOW_LF_ON = True
+SHADOW_LF_DAYS = 14
+SHADOW_LF_YES = (94, 98)          # YES mid, cents: 94 <= mid < 98
+SHADOW_LF_HOURS = (1, 6)          # hours before the end
+SHADOW_LF_MAX_SPREAD = 2
+SHADOW_LF_MIN_VOLUME = 100        # contracts traded in the last day (research: 100+ before the snapshot)
+SHADOW_LF_SPORT_WORDS = ("GAME", "MATCH", "SPREAD", "BTTS", "FIGHT", "ADVANCE")   # series not yet categorized
 PICK_FILE = os.path.join(DATA_DIR, "picks.csv")          # every fill the engine gets, for the Picks sheet
 PICK_FIELDS = ["fill_time", "ticker", "contracts", "no_price_c", "cost_usd"]
 FEATURE_FIELDS = ["time", "ticker", "mtype", "yes_mid", "spread", "hours_left", "vol24",
@@ -647,6 +661,55 @@ def watch_certain_no(m, st):
         "hours_to_close": round((parse_ts(m["close_time"]) - now()).total_seconds() / 3600, 1)}])
 
 
+def shadow_late_favorite(m, st, t0=None):
+    """Shadow test, log only: a late near-certain favorite we would have bought YES on.
+    Reads only the market row already in hand and the cached series category: no API calls,
+    no orders, nothing added to the candidate list. Returns True when it logged a row."""
+    if not SHADOW_LF_ON:
+        return False
+    t0 = t0 or now()
+    started = st.get("shadow_lf_started")
+    if started and t0.timestamp() - started > SHADOW_LF_DAYS * 86400:
+        return False                                     # two weeks done: stops by itself
+    t = m.get("ticker", "")
+    seen = st.setdefault("shadow_lf_seen", {})
+    if t in seen:
+        return False                                     # one row per market: the first chance
+    yb, ya = cents(m, "yes_bid"), cents(m, "yes_ask")
+    if not yb or not ya or ya <= yb or ya - yb > SHADOW_LF_MAX_SPREAD:
+        return False
+    mid = (yb + ya) / 2
+    if not (SHADOW_LF_YES[0] <= mid < SHADOW_LF_YES[1]):
+        return False
+    ends = [parse_ts(m["close_time"])]
+    if m.get("expected_expiration_time"):
+        try:
+            ends.append(parse_ts(m["expected_expiration_time"]))
+        except ValueError:
+            pass
+    hours_left = (min(ends) - t0).total_seconds() / 3600
+    if not (SHADOW_LF_HOURS[0] <= hours_left <= SHADOW_LF_HOURS[1]):
+        return False
+    if num(m, "volume_24h") < SHADOW_LF_MIN_VOLUME:
+        return False
+    series = series_of(t)
+    cat = ((st.get("series_cat") or {}).get(series) or {}).get("c", "") or "unknown"
+    parts = t.split("-")
+    if cat == "Sports" or (len(parts) >= 2 and GAME_CODE.match(parts[1])) \
+            or any(w in series for w in SHADOW_LF_SPORT_WORDS):
+        return False                                     # sports lost in the research
+    seen[t] = int(t0.timestamp())
+    for old in list(seen)[:-1500]:
+        seen.pop(old, None)
+    st.setdefault("shadow_lf_started", t0.timestamp())
+    append_rows(SHADOW_LF_FILE, SHADOW_LF_FIELDS, [{
+        "time": t0.isoformat(timespec="seconds"), "ticker": t, "series": series, "category": cat,
+        "yes_bid_c": yb, "yes_ask_c": ya, "yes_mid": mid, "hours_left": round(hours_left, 2),
+        "volume_24h": int(num(m, "volume_24h")), "would_pay_c": ya,
+        "ends": min(ends).isoformat(timespec="seconds")}])
+    return True
+
+
 def scan_note(st, t, yb, ya, vol, hours_left, decision, book=None):
     """Remember what a market in our price range looked like and what we decided. Logged
     when the decision changes, when the price changes (at most every 30 min) or every 2 h."""
@@ -819,6 +882,11 @@ def find_candidates(k, st=None, blocked=frozenset()):
                 watch_certain_no(m, st)        # log only: no picks (see watch_certain_no)
             except Exception:
                 pass
+        try:
+            if shadow_late_favorite(m, st, t0):      # log only: never ordered (see shadow_late_favorite)
+                stats["shadow_late_fav"] = stats.get("shadow_late_fav", 0) + 1
+        except Exception:
+            pass
         if not yb or not ya or ya <= yb:
             stats["no_quotes"] += 1
             continue
