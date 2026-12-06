@@ -36,6 +36,8 @@ ALERT_ACTIONS = {
     "stop_loss": "Stop loss sold a pick",
     "STORM": "Severe weather warning: the engine stopped new weather picks in that city",
     "MARKET_SHOCK": "Big market move: picks keep running (nervous markets tested better), check in",
+    "TAILS_STOP": "Weather tails brake: a rule decided in advance tripped, engine PAUSED (new entries only; monitoring and exits keep running). To resume: a PR that deletes data/PAUSED.flag and sets ack true for that rule in data/tails_brake.json",
+    "TAILS_BRAKE_NODATA": "Weather tails brake could not read its data: it is NOT pausing (the daily stop and 30% drawdown still hold). Check data/settlements.csv and data/equity.csv",
     "EDGE_STOP": "Stop rule: 300+ picks under the current rules and still losing money, engine PAUSED. Delete data/PAUSED.flag (or run the workflow with resume) to restart",
     "FEES": "Kapp charged fees on our orders: the edge assumes free maker orders, check which markets",
     "RENDER_HOURS": "Render free hours running low: the engine now sleeps between syncs until next month",
@@ -286,6 +288,12 @@ def main():
     stop_new = stop and not os.path.exists(PAUSE)
     if stop_new:
         open(PAUSE, "w").write("stop rule")
+    try:                                   # weather tails brake: may pause before the engine is told
+        import tails_brake
+        brake = tails_brake.run(DATA)
+    except Exception as e:                 # never let it break the sync
+        brake = {"summary": f"Tails brake failed: {e}", "alert_rows": []}
+    print(brake["summary"])
     before = settled_count()
     payload = {"state": state, "paused": os.path.exists(PAUSE), "dry_run": dry,
                "location_blocked": os.path.exists(LOCATION),
@@ -308,6 +316,7 @@ def main():
     if stop_new:
         out["log_rows"].append(f"{time.strftime('%Y-%m-%dT%H:%M:%S')},EDGE_STOP,,,,,,"
                                f"{n_judged} picks, ${judged_profit:+.2f}")
+    out["log_rows"] += brake["alert_rows"]
     write_alerts(out["log_rows"])
     for row in out["log_rows"]:
         print(row)
