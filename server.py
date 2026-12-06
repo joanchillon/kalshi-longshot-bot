@@ -52,12 +52,24 @@ def work_dir():
     if not PERSIST:
         return tempfile.mkdtemp()
     d = __import__("endpoints").env("ENGINE_DATA_DIR", "DATA_DIR", "")
-    if not d or not os.path.isabs(d) or os.path.realpath(d) == os.path.realpath(REPO_DATA):
+    if not data_dir_ok(d):
         print(f"refusing to start: ENGINE_PERSIST needs ENGINE_DATA_DIR as an absolute path outside "
-              f"{REPO_DATA} (got {d!r})", file=sys.stderr)
+              f"the repo checkout {kb.HERE} (got {d!r})", file=sys.stderr)
         raise SystemExit(2)
     os.makedirs(d, exist_ok=True)
     return d
+
+
+def data_dir_ok(d):
+    """Absolute, and not the repo checkout, its data/ folder or anything below them (symlinks
+    followed): the sync commits data/ and deletes the engine's files after handing them over."""
+    if not d or not os.path.isabs(d):
+        return False
+    real = os.path.realpath(d)
+    for root in (os.path.realpath(kb.HERE), os.path.realpath(REPO_DATA)):
+        if os.path.commonpath([real, root]) == root:
+            return False
+    return True
 
 
 TMP = work_dir()
@@ -82,6 +94,7 @@ kb.BOOK_FILE = os.path.join(TMP, "order_books.csv")
 kb.QUEUE_FILE = os.path.join(TMP, "queue_positions.csv")
 SCAN_FILE = os.path.join(TMP, "last_scan.json")
 PENDING_FILE = os.path.join(TMP, "pending_batch.json")   # used only with ENGINE_PERSIST
+FLAGS_FILE = os.path.join(TMP, "flag_sync.json")         # used only with ENGINE_PERSIST
 
 kb.load_config()
 kb.load_env()
@@ -169,6 +182,70 @@ def load_pending():
 load_pending()
 
 
+# ---------------------------------------------------------------- flags (ENGINE_PERSIST)
+# With a persistent folder, PAUSED.flag and LOCATION_BLOCKED.flag outlive a restart, so the engine
+# must know which of its flags the repo already has. A flag counts as confirmed only once the repo
+# acknowledged a batch that carried it (or the repo itself has it). Then:
+#   * repo has the flag            -> keep or create it here;
+#   * repo lacks it, ours confirmed and untouched since we sent it -> a person deleted it: clear now;
+#   * repo lacks it, ours not confirmed yet -> new here, not synced yet: keep it and report it.
+FLAG_NAMES = {"pause": "PAUSED.flag", "location": "LOCATION_BLOCKED.flag"}
+
+
+def _flag_path(key):
+    return kb.PAUSE_FLAG if key == "pause" else kb.LOCATION_FLAG
+
+
+def _mtime(path):
+    try:
+        return os.stat(path).st_mtime_ns
+    except OSError:
+        return None
+
+
+def load_flags():
+    try:
+        with open(FLAGS_FILE) as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        data = {}
+    return {k: {"sent_in": None, "sent_mtime": None, "confirmed": False, **(data.get(k) or {})}
+            for k in FLAG_NAMES}
+
+
+def save_flags(flags):
+    tmp = FLAGS_FILE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(flags, f)
+    os.replace(tmp, FLAGS_FILE)
+
+
+def reconcile_flag(flags, key, remote_has, ack, new_id=None, text="flag"):
+    """Apply the rules above to one flag. new_id: the batch about to carry the flag (None at a
+    restart, when nothing is sent). Returns (flag set now, cleared by the repo)."""
+    rec, path = flags[key], _flag_path(key)
+    if rec["sent_in"] and ack and ack == rec["sent_in"]:
+        rec["confirmed"] = True
+    cleared = False
+    if remote_has:
+        if not os.path.exists(path):
+            with open(path, "w") as f:
+                f.write(text)
+            rec["sent_mtime"] = _mtime(path)
+        rec["confirmed"] = True
+    elif os.path.exists(path) and rec["confirmed"] and _mtime(path) == rec["sent_mtime"]:
+        os.remove(path)
+        cleared = True
+    if os.path.exists(path):
+        if new_id:
+            if rec["sent_mtime"] != _mtime(path):     # rewritten since: a new flag, confirm again
+                rec["confirmed"] = remote_has
+            rec["sent_in"], rec["sent_mtime"] = new_id, _mtime(path)
+    else:
+        rec.update(sent_in=None, sent_mtime=None, confirmed=False)
+    return os.path.exists(path), cleared
+
+
 REPO = os.environ.get("RENDER_GIT_REPO_SLUG") or __import__("endpoints").REPO
 
 
@@ -206,13 +283,20 @@ def restore_from_github():
 
 
 def restore_from_local():
-    """Same as restore_from_github, from this machine's repo checkout (pulled every sync)."""
-    for name, flag, text in (("PAUSED.flag", kb.PAUSE_FLAG, "paused (restored from the repo copy)"),
-                             ("LOCATION_BLOCKED.flag", kb.LOCATION_FLAG,
-                              "location block (restored from the repo copy)")):
-        if os.path.exists(os.path.join(REPO_DATA, name)):
-            with open(flag, "w") as f:
-                f.write(text)
+    """Same as restore_from_github, from this machine's repo checkout (pulled every sync). Flags
+    are reconciled against that copy, which is the last state the repo acknowledged."""
+    try:
+        ack = open(os.path.join(REPO_DATA, "sync_ack.txt")).read().strip()
+    except OSError:
+        ack = ""
+    with LOCK:
+        flags = load_flags()
+        for key, name in FLAG_NAMES.items():
+            _, cleared = reconcile_flag(flags, key, os.path.exists(os.path.join(REPO_DATA, name)), ack,
+                                        text=f"{name} (restored from the repo copy)")
+            if cleared:
+                kb.log(["note", "", "", "", "", "", f"{name} cleared at restart: deleted in the repo"])
+        save_flags(flags)
     try:
         with open(os.path.join(REPO_DATA, "state.json")) as f:
             saved = json.load(f)
@@ -336,30 +420,46 @@ def sync(payload):
         st["engine_tickers"] = known[-500:]
         kb.save_state(st)
 
-        # pause: deleting PAUSED.flag in GitHub resumes a pause we already reported
-        if payload.get("paused"):          # GitHub's kill switch or the stop rule (was ignored once synced)
-            open(kb.PAUSE_FLAG, "w").write("paused")
-        elif STATUS["pause_reported"] and not payload.get("paused"):
-            if os.path.exists(kb.PAUSE_FLAG):
-                os.remove(kb.PAUSE_FLAG)
-            STATUS["pause_reported"] = False
-        paused = os.path.exists(kb.PAUSE_FLAG)
-        if paused and not STATUS["pause_reported"]:
-            STATUS["last_scan"] = 0.0      # new pause from GitHub: scan (and cancel entries) now
-        if paused:
-            STATUS["pause_reported"] = True
+        import uuid
+        batch_id = uuid.uuid4().hex
+        if PERSIST:
+            flags = load_flags()
+            ack = payload.get("ack")
+            paused, _ = reconcile_flag(flags, "pause", bool(payload.get("paused")), ack, batch_id, "paused")
+            if paused and not STATUS["pause_reported"]:
+                STATUS["last_scan"] = 0.0  # new pause from the repo: scan (and cancel entries) now
+            STATUS["pause_reported"] = paused
+            location_blocked, cleared = reconcile_flag(flags, "location", bool(payload.get("location_blocked")),
+                                                       ack, batch_id, "location block (from the repo)")
+            if cleared:
+                kb.log(["note", "", "", "", "", "", "location block cleared: flag deleted in the repo"])
+            STATUS["location_reported"] = location_blocked
+            save_flags(flags)
+        else:
+            # pause: deleting PAUSED.flag in GitHub resumes a pause we already reported (unchanged default)
+            if payload.get("paused"):          # GitHub's kill switch or the stop rule (was ignored once synced)
+                open(kb.PAUSE_FLAG, "w").write("paused")
+            elif STATUS["pause_reported"] and not payload.get("paused"):
+                if os.path.exists(kb.PAUSE_FLAG):
+                    os.remove(kb.PAUSE_FLAG)
+                STATUS["pause_reported"] = False
+            paused = os.path.exists(kb.PAUSE_FLAG)
+            if paused and not STATUS["pause_reported"]:
+                STATUS["last_scan"] = 0.0      # new pause from GitHub: scan (and cancel entries) now
+            if paused:
+                STATUS["pause_reported"] = True
 
-        # location block: same hand over as the pause. A block the engine found is reported to the
-        # repo; deleting data/LOCATION_BLOCKED.flag there (after checking Kalshi) clears it here.
-        if payload.get("location_blocked"):
-            if not os.path.exists(kb.LOCATION_FLAG):
-                open(kb.LOCATION_FLAG, "w").write("location block (from GitHub)")
-        elif STATUS["location_reported"] and os.path.exists(kb.LOCATION_FLAG):
-            os.remove(kb.LOCATION_FLAG)
-            STATUS["location_reported"] = False
-            kb.log(["note", "", "", "", "", "", "location block cleared: flag deleted in the repo"])
-        location_blocked = os.path.exists(kb.LOCATION_FLAG)
-        STATUS["location_reported"] = location_blocked
+            # location block: same hand over as the pause. A block the engine found is reported to the
+            # repo; deleting data/LOCATION_BLOCKED.flag there (after checking Kalshi) clears it here.
+            if payload.get("location_blocked"):
+                if not os.path.exists(kb.LOCATION_FLAG):
+                    open(kb.LOCATION_FLAG, "w").write("location block (from GitHub)")
+            elif STATUS["location_reported"] and os.path.exists(kb.LOCATION_FLAG):
+                os.remove(kb.LOCATION_FLAG)
+                STATUS["location_reported"] = False
+                kb.log(["note", "", "", "", "", "", "location block cleared: flag deleted in the repo"])
+            location_blocked = os.path.exists(kb.LOCATION_FLAG)
+            STATUS["location_reported"] = location_blocked
 
         log_rows = read(kb.LOG_FILE).splitlines()[1:]
         equity_rows = read(kb.EQUITY_FILE).splitlines()
@@ -381,9 +481,8 @@ def sync(payload):
             equity_rows = PENDING["equity_rows"] + equity_rows
             for k in extra:
                 extra[k] = PENDING["extra"].get(k, []) + extra[k]
-        import uuid
         PENDING.clear()
-        PENDING.update(id=uuid.uuid4().hex, log_rows=log_rows, equity_rows=equity_rows, extra=extra)
+        PENDING.update(id=batch_id, log_rows=log_rows, equity_rows=equity_rows, extra=extra)
         save_pending()                     # before the files go: a restart now still resends them
         for path in (kb.LOG_FILE, kb.EQUITY_FILE, kb.FILL_FILE, kb.CLV_FILE, kb.FEATURE_FILE, kb.PICK_FILE, kb.CERTAIN_FILE, kb.SCANLOG_FILE, kb.ORDERS_FILE, kb.METAR_FILE, kb.PRED_FILE, kb.BOOK_FILE, kb.QUEUE_FILE, kb.SHADOW_LF_FILE):
             if os.path.exists(path):
