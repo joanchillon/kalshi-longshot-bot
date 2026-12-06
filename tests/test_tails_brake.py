@@ -63,10 +63,10 @@ with open(os.path.join(d, "settlements.csv"), "a") as f:                   # ano
 open(os.path.join(d, "engine_log.csv"), "a").write("2026-12-08T00:00:00+00:00,buy_no,KXHIGHCHI-26DEC09-T1,96,6,5.76,4%,x\n")
 assert rules_of(run(d)) == ["rule a"]
 
-# b: total below -$12 (not at -$12)
-d = world([tail(i, profit=-600) for i in range(2)], equity_usd=1000)
+# b: total below -$35 (not at -$35)
+d = world([tail(i, profit=-1750) for i in range(2)], equity_usd=1000)
 assert run(d)["alert_rows"] == []
-d = world([tail(0, profit=-600), tail(1, profit=-601)], equity_usd=1000,
+d = world([tail(0, profit=-1750), tail(1, profit=-1751)], equity_usd=1000,
           state={"tripped": [{"rule": "c", "ack": True}]})                 # c already used: test b alone
 r = run(d)
 assert rules_of(r) == ["rule b"] and paused(d), r
@@ -164,7 +164,7 @@ assert "TAILS_BRAKE_NODATA" in rr.ALERT_ACTIONS
 main_src = ast.unparse(next(n for n in ast.parse(open(os.path.join(ROOT, "remote_run.py")).read()).body
                             if isinstance(n, ast.FunctionDef) and n.name == "main"))
 assert main_src.index("tails_brake.run(DATA)") < main_src.index("payload = "), "brake must run before the sync payload"
-assert b.CUM_LOSS_C == 1200 and b.BIG_LOSS_FRAC == 0.06 and b.TAILS_FROM == rr.JUDGE_FROM
+assert b.CUM_LOSS_C == 3500 and b.BIG_LOSS_FRAC == 0.06 and b.TAILS_FROM == rr.JUDGE_FROM
 assert (b.FIRST_N, b.FIRST_LOSSES, b.WINDOW_N, b.WINDOW_LOSSES) == (50, 4, 100, 9)   # recalibrated Dec 6
 
 # the sync request fails after a pause was decided: the alert still goes out (ALERT_FILE is written
