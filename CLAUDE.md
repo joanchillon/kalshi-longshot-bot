@@ -30,6 +30,7 @@ An automated Kalshi betting bot. It buys NO on overpriced longshots (mostly weat
 
 * Never change strategy, risk limits, the lease, `DRY_RUN` or the pause, and never enable new strategies, without Joan's explicit approval of that specific change.
 * Push to `main` only right after an "engine run" sync commit, so you don't race the server's data pushes.
+* Every new order goes through `submit_order()`: the lease, then the one risk gate (`risk.py`, K7). Never add an order path around it. `risk.ENFORCE` (log only or block) is a live change: Joan's approval and a restart.
 * Never print, cat, screenshot or paste key files or secrets (`/etc/kapp/kalshi-key.pem`, `/etc/kapp/*.env`). Never ask Joan for passwords, keys or credentials. He enters them himself through hidden prompts (`sudo kapp-set-key.sh` for the Kalshi key).
 * Do not touch the separate Alpaca server or project, and do not suspend or resume Render.
 * No Oracle billing changes and no payment cards. Do not add artificial load to dodge idle reclamation.
