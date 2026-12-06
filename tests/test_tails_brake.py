@@ -63,10 +63,10 @@ with open(os.path.join(d, "settlements.csv"), "a") as f:                   # ano
 open(os.path.join(d, "engine_log.csv"), "a").write("2026-12-08T00:00:00+00:00,buy_no,KXHIGHCHI-26DEC09-T1,96,6,5.76,4%,x\n")
 assert rules_of(run(d)) == ["rule a"]
 
-# b: total below -$12 (not at -$12)
-d = world([tail(i, profit=-600) for i in range(2)], equity_usd=1000)
+# b: total below -$35 (not at -$35)
+d = world([tail(i, profit=-1750) for i in range(2)], equity_usd=1000)
 assert run(d)["alert_rows"] == []
-d = world([tail(0, profit=-600), tail(1, profit=-601)], equity_usd=1000,
+d = world([tail(0, profit=-1750), tail(1, profit=-1751)], equity_usd=1000,
           state={"tripped": [{"rule": "c", "ack": True}]})                 # c already used: test b alone
 r = run(d)
 assert rules_of(r) == ["rule b"] and paused(d), r
@@ -78,25 +78,26 @@ with open(os.path.join(d, "settlements.csv"), "a") as f:                   # ack
 open(os.path.join(d, "engine_log.csv"), "a").write("2026-12-08T00:00:00+00:00,buy_no,KXHIGHCHI-26DEC09-T2,96,6,5.76,4%,x\n")
 assert rules_of(run(d)) == ["rule b"]
 
-# c: 3 losses among the first 50 (a loss at position 51 does not count)
+# c: 4 losses among the first 50 (a loss at position 51 does not count)
 small = lambda i: tail(i, profit=-1)
-d = world([small(0), small(1)] + [tail(i) for i in range(2, 50)] + [small(50)], equity_usd=1000)
+d = world([small(0), small(1), small(2)] + [tail(i) for i in range(3, 50)] + [small(50)], equity_usd=1000)
 assert "rule c" not in rules_of(run(d))
-d = world([small(0), small(1), small(2)] + [tail(i) for i in range(3, 50)], equity_usd=1000)
+d = world([small(0), small(1), small(2), small(3)] + [tail(i) for i in range(4, 50)], equity_usd=1000)
 r = run(d)
 assert rules_of(r) == ["rule c"], r
 s = state(d); s["tripped"][-1]["ack"] = True; json.dump(s, open(os.path.join(d, b.STATE_NAME), "w"))
 assert "rule c" not in rules_of(run(d))                                   # c trips once, ever
 
-# d: 6 losses in the first 100, then in the last 100 (rolling); c kept quiet by spacing the losses
-spaced = lambda k: [small(i) if i % 20 == 19 and i // 20 < k else tail(i) for i in range(100)]
-d = world(spaced(5), equity_usd=1000)
+# d: 9 losses in the first 100, then in the last 100 (rolling); c already used so d is tested alone
+c_used = {"tripped": [{"rule": "c", "ack": True}]}
+spaced = lambda k: [small(i) if i % 11 == 10 and i // 11 < k else tail(i) for i in range(100)]
+d = world(spaced(8), equity_usd=1000, state=c_used)
 assert "rule d" not in rules_of(run(d))
-d = world(spaced(5) + [small(100)], equity_usd=1000)                       # 6th loss at #101: 6 in the last 100
+d = world(spaced(8) + [small(100)], equity_usd=1000, state=c_used)         # 9th loss at #101: 9 in the last 100
 r = run(d)
 assert rules_of(r) == ["rule d"], r
-d = world([small(i) for i in range(6)] + [tail(i) for i in range(6, 106)], equity_usd=1000, state={"tripped": [
-    {"rule": "c", "ack": True}]})                                          # losses rolled out of the window
+d = world([small(i) for i in range(9)] + [tail(i) for i in range(9, 109)], equity_usd=1000, state=c_used)
+                                                                           # losses rolled out of the window
 assert "rule d" not in rules_of(run(d))
 
 # only the engine's weather tails count
@@ -163,7 +164,8 @@ assert "TAILS_BRAKE_NODATA" in rr.ALERT_ACTIONS
 main_src = ast.unparse(next(n for n in ast.parse(open(os.path.join(ROOT, "remote_run.py")).read()).body
                             if isinstance(n, ast.FunctionDef) and n.name == "main"))
 assert main_src.index("tails_brake.run(DATA)") < main_src.index("payload = "), "brake must run before the sync payload"
-assert b.CUM_LOSS_C == 1200 and b.BIG_LOSS_FRAC == 0.06 and b.TAILS_FROM == rr.JUDGE_FROM
+assert b.CUM_LOSS_C == 3500 and b.BIG_LOSS_FRAC == 0.06 and b.TAILS_FROM == rr.JUDGE_FROM
+assert (b.FIRST_N, b.FIRST_LOSSES, b.WINDOW_N, b.WINDOW_LOSSES) == (50, 4, 100, 9)   # recalibrated Dec 6
 
 # the sync request fails after a pause was decided: the alert still goes out (ALERT_FILE is written
 # before the request; kalshi-sync.sh hands it to the outbox even when remote_run fails), for the
