@@ -1663,6 +1663,14 @@ def run_once(k):
         print("Paused: no new entries. Delete PAUSED.flag to resume. Still tracking the account.")
         resting = cancel_entries(k, resting, positions)
         manage_existing(k, st, resting, cancel_old=False)   # orders left only reduce positions
+        if SHADOW_LF_ON and not st.get("shadow_lf_ended"):
+            # keep the late favorites shadow log running while paused: find_candidates only reads
+            # (GET) and writes log rows; its candidates are dropped here and no order is ever sent
+            try:
+                find_candidates(k, st, edges.blocked_series(SETTLE_FILE, st.get("series_cat"))
+                                | set(EXTRA_BLOCKED))
+            except Exception as e:
+                log(["warn", "", "", "", "", "", f"shadow scan while paused: {str(e)[:150]}"])
         save_state(st)
         return
 
