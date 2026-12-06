@@ -155,6 +155,23 @@ jobs:
         run: |
           git config user.name "kapp-engine"
           git config user.email "kapp-engine@users.noreply.github.com"
+          if [ -n "$RESEARCH" ]; then
+            # research runs: full picks files go to the run's artifacts only; the branch gets the
+            # small summaries (the methodology lives in data/analysis)
+            mkdir -p /tmp/rescsv && find data -maxdepth 1 -name 'backtest*' -newer backtest.py -exec cp {} /tmp/rescsv/ \;
+            pip install -q pandas numpy
+            git fetch -q origin "$REF" && git reset -q --hard "origin/$REF"
+            for f in /tmp/rescsv/backtest_picks*.csv; do
+              b=$(basename "$f" .csv)
+              python data/analysis/weather_sure_fills.py "$f" > "data/research/${b#backtest_picks_}_sure_fills.txt" || true
+              python data/analysis/weather_execution.py "$f" > "data/research/${b#backtest_picks_}_execution.txt" || true
+            done
+            for f in /tmp/rescsv/backtest*.md; do cp "$f" "data/research/run_$(basename "$f")"; done
+            git add data/research
+            git commit -m "Research backtest summaries (run ${{ github.run_id }})" || exit 0
+            git push -q origin "HEAD:$REF"
+            exit 0
+          fi
           mkdir -p /tmp/res && cp data/backtest*.md data/backtest_picks*.csv /tmp/res/
           # runs started from a branch save to that branch, never to main
           git fetch -q origin "$REF" && git reset -q --hard "origin/$REF"   # engine commits land meanwhile
@@ -168,3 +185,9 @@ jobs:
           git add data/backtest*.md data/backtest_picks*.csv
           git commit -m "Backtest results" || exit 0
           git push -q origin "HEAD:$REF"
+      - uses: actions/upload-artifact@v4
+        if: github.event.inputs.research != ''
+        with:
+          name: research-results
+          path: /tmp/rescsv
+          retention-days: 90
