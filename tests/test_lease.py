@@ -65,12 +65,29 @@ k.req("DELETE", "/portfolio/events/orders/abc"); k.req("GET", "/portfolio/balanc
 assert S.calls == ["DELETE", "GET"]
 
 # 4. every order route: no POST to the order endpoint anywhere except inside submit_order
+# Files allowed to POST because they never talk to Kalshi, each checked below so the exemption can't hide an order:
+NOT_KALSHI = {
+    "tools/deadman_check.py",   # K2 dead man check: only talks to api.github.com (issues and comments)
+}
+KALSHI_CLIENT = {"engine", "endpoints", "server", "remote_run", "livewatch", "edges", "rules", "health",
+                 "selfcheck", "requests", "kalshi_python", "cryptography"}   # anything that could reach Kalshi
+for rel in NOT_KALSHI:
+    src = open(os.path.join(ROOT, rel)).read()
+    imported = set()
+    for n in ast.walk(ast.parse(src)):
+        if isinstance(n, ast.Import):
+            imported |= {a.name.split(".")[0] for a in n.names}
+        elif isinstance(n, ast.ImportFrom):
+            imported.add((n.module or "").split(".")[0] or ".")
+    assert not imported & KALSHI_CLIENT and "." not in imported, (rel, imported & KALSHI_CLIENT)
+    assert imported <= {"argparse", "json", "os", "sys", "urllib", "datetime"}, (rel, imported)
+    assert 'API = "https://api.github.com"' in src and "kalshi.com" not in src and "elections" not in src, rel
 offenders, users = [], set()
 for dirpath, _, files in os.walk(ROOT):
     if any(p in dirpath for p in ("/tests", "/data", "/.git")):
         continue
     for fn in files:
-        if not fn.endswith(".py"):
+        if not fn.endswith(".py") or os.path.relpath(os.path.join(dirpath, fn), ROOT).replace(os.sep, "/") in NOT_KALSHI:
             continue
         tree = ast.parse(open(os.path.join(dirpath, fn)).read())
         for fnode in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
