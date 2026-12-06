@@ -38,6 +38,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
 import edges
+import risk
 import rules
 
 # ---------------------------------------------------------------- settings
@@ -231,11 +232,68 @@ def check_live_config():
         raise SystemExit(2)
 
 
-def submit_order(k, body):
-    """The only way this engine creates an order (new picks, add-ons, stop losses)."""
+def submit_order(k, body, fee_rate=None, kind="entry"):
+    """The only way this engine creates an order (new picks, add-ons, stop losses). Two checks,
+    always in this order: the production lease, then the risk gate (K7, risk.py). kind: "entry"
+    (new pick), "add_on" or "stop_loss"; only entries count toward MAX_NEW_ORDERS_PER_RUN."""
     if not lease_ok():
         raise RuntimeError(f"production lease not held by {HOST_ID or '?'}: order not sent")
-    return k.req("POST", "/portfolio/events/orders", body=body)
+    cost, reducing = risk_gate(body, fee_rate, kind)
+    ctx = _scan_ctx
+    try:
+        resp = k.req("POST", "/portfolio/events/orders", body=body)
+    except OrderUncertain:
+        if ctx is not None and not reducing:
+            ctx.commit(cost or 0, kind)    # it may exist: count it like a placed order
+        raise
+    if ctx is not None and not reducing:
+        ctx.commit(cost or 0, kind)
+    return resp
+
+
+# ---------------------------------------------------------------- risk gate (K7)
+# One place every new order is checked against the account limits, whatever code path sends it.
+# Same numbers run_once already applies; reduce-only orders are exempt. While risk.ENFORCE is
+# False it only logs "would_risk_block" rows; see risk.py.
+_scan_ctx = None          # risk.ScanContext of the scan in progress (set by run_once)
+
+
+def risk_limits():
+    """The gate's limits, read from the live settings each time (no copies of the numbers)."""
+    return {"drawdown_pause": DRAWDOWN_PAUSE, "daily_loss": DAILY_LOSS_LIMIT,
+            "max_at_risk": MAX_AT_RISK, "cash_reserve": CASH_RESERVE,
+            "max_new_orders": MAX_NEW_ORDERS_PER_RUN,
+            # run_once allows max(1.5 x pick budget, 3%); the biggest pick budget is
+            # max(SIZE_MAX, MID_BOOST_FRAC), so this ceiling never blocks what run_once allows
+            "max_order_frac": max(1.5 * max(edges.SIZE_MAX, edges.MID_BOOST_FRAC), 0.03)}
+
+
+def order_cost_c(body, fee_rate=None):
+    """Full fill cost of an order in cents (risk.order_cost_c; default fee is the maker rate)."""
+    return risk.order_cost_c(body, MAKER_FEE_RATE if fee_rate is None else fee_rate)
+
+
+def risk_gate(body, fee_rate=None, kind="entry"):
+    """Check one order against the limits. Returns (cost in cents, reduces a position). Raises
+    risk.RiskBlocked only when risk.ENFORCE is on; otherwise logs what it would have blocked."""
+    cost = risk.try_cost_c(body, MAKER_FEE_RATE if fee_rate is None else fee_rate)
+    ctx = _scan_ctx
+    try:
+        reducing = reduces_position(body, ctx.positions if ctx is not None else [])
+    except Exception:
+        reducing = False                  # can't tell: treat it as a new order
+    why = risk.reasons(body, ctx, cost_c=cost, now=time.time(), dry_run=DRY_RUN,
+                       paused=os.path.exists(PAUSE_FLAG), location_blocked=location_blocked(),
+                       reducing=reducing, kind=kind)
+    if why:
+        note = "; ".join(why)[:200]
+        row = [body.get("ticker", ""), body.get("price", ""), body.get("count", ""),
+               "" if cost is None else f"{cost / 100:.2f}", ""]
+        if risk.ENFORCE:
+            log(["risk_block"] + row + [note])
+            raise risk.RiskBlocked("risk gate: " + note)
+        log(["would_risk_block"] + row + [note])
+    return cost, reducing
 
 
 class ComplianceBlock(RuntimeError):
@@ -528,12 +586,9 @@ def merge_settlements(path, rows):
 
 
 def fee_cents(count, price_c, rate=None):
-    """Kapp fee for one order, rounded up to the cent per order (as Kapp does)."""
-    rate = MAKER_FEE_RATE if rate is None else rate
-    if rate <= 0:
-        return 0
-    p = price_c / 100
-    return math.ceil(rate * count * p * (1 - p) * 100 - 1e-9)
+    """Kapp fee for one order, rounded up to the cent per order (as Kapp does). One formula,
+    shared with the risk gate (risk.fee_cents)."""
+    return risk.fee_cents(count, price_c, MAKER_FEE_RATE if rate is None else rate)
 
 
 def parse_ts(s):
@@ -1324,17 +1379,17 @@ def add_on_spikes(k, st, positions, resting, cash, equity):
         except Exception:
             continue
         count = max(1, int(ADD_ON_FRAC * equity) // price)
-        cost = count * price + fee_cents(count, price, TAKER_FEE_RATE)
-        if cost > room - spent or cost > equity * 0.03:
-            continue
         body = {"ticker": t, "side": "ask", "count": f"{count}.00", "price": f"{yb / 100:.4f}",
                 "time_in_force": "immediate_or_cancel",
                 "self_trade_prevention_type": "taker_at_cross", "client_order_id": str(uuid.uuid4())}
+        cost = order_cost_c(body, TAKER_FEE_RATE)
+        if cost > room - spent or cost > equity * 0.03:
+            continue
         if DRY_RUN:
             log(["would_add_no", t, price, count, f"{cost / 100:.2f}", "", f"YES at {yb}c"])
         else:
             try:
-                r = submit_order(k, body)
+                r = submit_order(k, body, fee_rate=TAKER_FEE_RATE, kind="add_on")
                 log(["add_no", t, price, count, f"{cost / 100:.2f}", "",
                      f"YES at {yb}c, filled {r.get('fill_count', '?')}"])
             except RuntimeError as e:
@@ -1375,7 +1430,7 @@ def stop_loss(k):
             log(["would_stop_loss", t, 100 - price, count, "", "", f"YES at {yb}c"])
         else:
             try:
-                r = submit_order(k, body)
+                r = submit_order(k, body, kind="stop_loss")
                 log(["stop_loss", t, 100 - price, count, "", "",
                      f"YES at {yb}c, sold {r.get('fill_count', '?')}"])
                 sold += 1
@@ -1430,6 +1485,8 @@ def make_room(k, st, resting, cand, need_c):
             continue
         cost = int(num(o, "remaining_count") * (cents(o, "no_price") or 0))
         freed += cost
+        if _scan_ctx is not None:
+            _scan_ctx.release(cost)        # the gate sees the freed money too
         resting.remove(o)
         log(["cancel", o["ticker"], cents(o, "no_price"), "", "", "",
              f"made room for a better pick ({cand['ticker']})"])
@@ -1548,9 +1605,22 @@ def drawdown_peak(st, equity):
     return st["dd_peak_c"]
 
 
+def entry_body(c, count):
+    """The order for a new NO pick. V2 orders are priced in YES terms: buying NO at 90c is an
+    "ask" at 10c."""
+    return {"ticker": c["ticker"], "side": "ask",
+            "count": f"{count}.00", "price": f"{(100 - c['price']) / 100:.4f}",
+            "time_in_force": "good_till_canceled",
+            "expiration_time": int(time.time() + ORDER_LIFETIME_MIN * 60),
+            "self_trade_prevention_type": "taker_at_cross",
+            "post_only": True, "client_order_id": str(uuid.uuid4())}
+
+
 def run_once(k):
     """One scan. The account reading and manage_existing run every time; PAUSED.flag (or a
     new drawdown pause) only stops new entries: add ons and new picks."""
+    global _scan_ctx
+    _scan_ctx = None                      # a new scan never reuses the last one's context
     st = load_state()
     cash, equity, positions, resting = account_snapshot(k)
     st["peak_equity_c"] = max(st.get("peak_equity_c", 0), equity)
@@ -1589,6 +1659,12 @@ def run_once(k):
         print("Location block: no new entries until LOCATION_BLOCKED.flag is deleted. Still tracking the account.")
         save_state(st)
         return
+    # risk gate context: after manage_existing, so orders it cancelled are not counted
+    _scan_ctx = risk.ScanContext(
+        cash=cash, equity=equity, exposure=sum(abs(money_c(p, "market_exposure")) for p in positions),
+        resting_cost=sum(int(num(o, "remaining_count") * (cents(o, "no_price") or 0)) for o in resting),
+        dd_peak=dd_peak, day_start=st.get("day_start_equity_c") or 0, day_stopped=bool(st.get("day_stopped")),
+        positions=positions, limits=risk_limits())
     if not day_stop and not rules.WEATHER_TAILS_ONLY:   # add ons are off while only tails run
         try:
             spent = add_on_spikes(k, st, positions, resting, cash, equity)
@@ -1646,6 +1722,7 @@ def run_once(k):
         print("Skipping losing series:", ", ".join(sorted(blocked)))
     candidates = find_candidates(k, st, blocked)
     save_state(st)                       # keeps the odds and forecast cache
+    _scan_ctx.created = time.time()      # the candidate search can be slow; the account numbers are the scan's own
     unsure = st.setdefault("uncertain_orders", {})
     forbidden = st.setdefault("forbidden_orders", {})
     hold_s = (ORDER_LIFETIME_MIN + 5) * 60      # any order Kalshi may have created has expired by then
@@ -1697,30 +1774,24 @@ def run_once(k):
                 frac = edges.MID_BOOST_FRAC        # market far above the model: double size
         pick_budget = int(frac * equity)            # bigger where the edge is proven
         count = max(1, pick_budget // c["price"])
-        cost = count * c["price"] + fee_cents(count, c["price"], c.get("fee_rate"))
+        cost = order_cost_c(entry_body(c, count), c.get("fee_rate"))
         if cost > spendable and not DRY_RUN:        # free cash from worse resting orders first,
             spendable += make_room(k, st, resting, c, cost - spendable)   # then shrink to fit
         if cost > spendable:
             count = max(1, spendable // c["price"])
-            cost = count * c["price"] + fee_cents(count, c["price"], c.get("fee_rate"))
+            cost = order_cost_c(entry_body(c, count), c.get("fee_rate"))
         if cost > max(pick_budget * 1.5, equity * 0.03) or cost > spendable:   # 1 contract ok on small balances
             continue
         if shard_cash.get(c["shard"], 0) < cost:
             continue                     # no money on that market's shard
 
-        # V2 orders are priced in YES terms: buying NO at 90c is an "ask" at 10c.
-        body = {"ticker": c["ticker"], "side": "ask",
-                "count": f"{count}.00", "price": f"{(100 - c['price']) / 100:.4f}",
-                "time_in_force": "good_till_canceled",
-                "expiration_time": int(time.time() + ORDER_LIFETIME_MIN * 60),
-                "self_trade_prevention_type": "taker_at_cross",
-                "post_only": True, "client_order_id": str(uuid.uuid4())}
+        body = entry_body(c, count)
         if DRY_RUN:
             log(["would_buy_no", c["ticker"], c["price"], count, f"{cost / 100:.2f}",
                  f"{c['net']:.1%}", c["title"][:60]])
         else:
             try:
-                resp = submit_order(k, body)
+                resp = submit_order(k, body, fee_rate=c.get("fee_rate"))
                 errors = 0
                 if c.get("clv"):
                     st.setdefault("clv_pending", {})[c["ticker"]] = dict(

@@ -101,6 +101,25 @@ for dirpath, _, files in os.walk(ROOT):
 assert not offenders, offenders
 assert {"add_on_spikes", "stop_loss", "run_once"} <= users, users       # add-ons, stop losses, new picks
 
+# 4b. K7: inside submit_order the lease is checked first, then the risk gate, and only then the POST;
+#     the gate really consults risk.reasons and can raise RiskBlocked; risk.py itself sends nothing
+eng = ast.parse(open(os.path.join(ROOT, "engine.py")).read())
+fns = {n.name: n for n in eng.body if isinstance(n, ast.FunctionDef)}
+def calls_in_order(fn):
+    out = []
+    for c in sorted((c for c in ast.walk(fn) if isinstance(c, ast.Call)), key=lambda c: (c.lineno, c.col_offset)):
+        out.append(getattr(c.func, "id", None) or getattr(c.func, "attr", None))
+    return out
+seq = calls_in_order(fns["submit_order"])
+assert "lease_ok" in seq and "risk_gate" in seq and "req" in seq, seq
+assert seq.index("lease_ok") < seq.index("risk_gate") < seq.index("req"), seq
+gate = calls_in_order(fns["risk_gate"])
+assert "reasons" in gate and "RiskBlocked" in gate, gate
+risk_src = open(os.path.join(ROOT, "risk.py")).read()
+risk_imports = {a.name for n in ast.walk(ast.parse(risk_src)) if isinstance(n, ast.Import) for a in n.names}
+risk_imports |= {n.module for n in ast.walk(ast.parse(risk_src)) if isinstance(n, ast.ImportFrom)}
+assert risk_imports <= {"math", "time"}, risk_imports       # pure: no network, no engine, no exchange client
+
 # 5. route behaviour without the lease: add-ons and stop losses send nothing and log the refusal
 kb.DRY_RUN = False
 logged = []; kb.log = lambda row: logged.append(row)
