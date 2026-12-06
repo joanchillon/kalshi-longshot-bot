@@ -15,6 +15,8 @@ Slice=kapp-live.slice
 WorkingDirectory=/srv/kalshi/app
 EnvironmentFile=/etc/kapp/kalshi.env
 Environment=ENGINE_DATA_DIR=/srv/kalshi/data PORT=8787 PYTHONUNBUFFERED=1
+# location refusals: the engine drops an alert file in the outbox at once (kapp-outbox.path posts it)
+Environment=KAPP_ALERT_OUTBOX=/var/spool/kapp/kalshi
 ExecStart=/srv/kalshi/venv/bin/python server.py
 Restart=always
 RestartSec=30
@@ -23,7 +25,7 @@ OOMScoreAdjust=-500
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/srv/kalshi
+ReadWritePaths=/srv/kalshi /var/spool/kapp/kalshi
 PrivateTmp=true
 PrivateDevices=true
 ProtectKernelTunables=true
