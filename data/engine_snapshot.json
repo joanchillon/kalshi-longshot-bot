@@ -1,8 +1,8 @@
 {
  "host": "oracle-kapp-main",
- "time": "2026-12-06T19:00:39Z",
- "state_sha256": "bc850d4afe51ed6015783ec68c7723d07ad292978649b33f42dc2a1c3a1ea03b",
- "engine_tickers": 191,
+ "time": "2026-12-06T19:30:04Z",
+ "state_sha256": "013382e5affb392a5c7005f2fb66a10aacd06eab5f8d671cb601e55a7b7e3f50",
+ "engine_tickers": 193,
  "engine_ticker_names": [
   "KXAAAGASD-26DEC05-3.4800",
   "KXAAAGASW-26DEC07-3.4600",
@@ -64,6 +64,7 @@
   "KXHIGHCHI-26DEC02-B55.5",
   "KXHIGHCHI-26DEC03-B59.5",
   "KXHIGHCHI-26DEC04-B58.5",
+  "KXHIGHCHI-26DEC07-B39.5",
   "KXHIGHDEN-26DEC01-T61",
   "KXHIGHDEN-26DEC02-B54.5",
   "KXHIGHDEN-26DEC04-T44",
@@ -142,6 +143,7 @@
   "KXLIIGAGAME-26DEC041130KALVAA-VAA",
   "KXLIIGAGAME-26DEC041130PORTPS-TPS",
   "KXLOWTNYC-26DEC04-T46",
+  "KXLOWTSAN-26DEC07-B44.5",
   "KXNASDAQ100U-26DEC04H1000-T26869.99",
   "KXNASDAQ100U-26DEC04H1200-T26899.99",
   "KXNASDAQ100U-26DEC04H1600-T26919.99",
@@ -257,6 +259,10 @@
    "-1.00"
   ],
   [
+   "KXLOWTSAN-26DEC07-B44.5",
+   "-6.00"
+  ],
+  [
    "KXOPENSHARE-26DEC07-17.5",
    "-0.34"
   ],
@@ -265,5 +271,7 @@
    "-6.00"
   ]
  ],
- "resting_orders": []
+ "resting_orders": [
+  "01a24cbe-3aa8-7784-a04e-5212f6603baf"
+ ]
 }

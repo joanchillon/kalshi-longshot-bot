@@ -389,3 +389,5 @@ time,ticker,mtype,kind,yes_mid,no_price_c,frac,model_yes_pct,gap
 2026-12-06T17:01:30+00:00,KXRAIN-26DEC07-ORL,weather,weather tail,2.5,96,0.03,,
 2026-12-06T17:12:44+00:00,KXHIGHDEN-26DEC07-T37,weather,weather tail,2.0,97,0.03,,
 2026-12-06T17:33:32+00:00,KXRAIN-26DEC07-SAN,weather,weather tail,4.5,95,0.03,,
+2026-12-06T19:01:06+00:00,KXLOWTSAN-26DEC07-B44.5,weather,weather tail,4.5,94,0.03,,
+2026-12-06T19:04:25+00:00,KXHIGHCHI-26DEC07-B39.5,weather,weather tail,2.5,97,0.03,,
