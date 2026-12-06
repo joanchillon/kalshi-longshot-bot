@@ -10,7 +10,9 @@ and per event (one equal-weight bet per event), with a bootstrap over events.
 
 Run where Kalshi's API is reachable (Joan's PC research workspace or GitHub Actions):
     python data/analysis/shadow_late_favorites_score.py [shadow.csv]
-Writes data/research/shadow_late_favorites_score.md.
+Writes data/research/shadow_late_favorites_score.md and, one row per logged ticker, the result as
+downloaded (we never bought these, so they are not in settlements.csv):
+data/research/shadow_late_favorites_results.csv.
 """
 import collections, csv, math, os, random, sys, time
 
@@ -92,6 +94,24 @@ def score(rows, get_result=fetch_result):
     return per_market, per_event, counts
 
 
+RESULT_FIELDS = ["ticker", "event", "category", "logged_at", "would_pay_c", "result", "checked_at"]
+
+
+def write_results(rows, looked, dest):
+    """One row per logged ticker: yes / no / open / void / error, and when it was checked."""
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=RESULT_FIELDS)
+        w.writeheader()
+        for r in rows:
+            res = looked.get(r["ticker"], "error")
+            w.writerow({"ticker": r["ticker"], "event": event_of(r["ticker"]), "category": r.get("category", ""),
+                        "logged_at": r.get("time", ""), "would_pay_c": r.get("would_pay_c", ""),
+                        "result": "open" if res is None else res, "checked_at": now})
+
+
 def boot(vals, n=2000, seed=1):
     if len(vals) < 2:
         return (float("nan"), float("nan"))
@@ -132,7 +152,15 @@ def report(per_market, per_event, counts):
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "shadow_late_favorites.csv")
     rows = list(csv.DictReader(open(path, encoding="utf-8")))
-    per_market, per_event, counts = score(rows)
+    looked = {}
+
+    def lookup(t):                                # remember each answer for the per-ticker file
+        looked[t] = fetch_result(t)
+        return looked[t]
+
+    per_market, per_event, counts = score(rows, get_result=lookup)
+    write_results(first_rows(rows), looked,
+                  os.path.join(HERE, "..", "research", "shadow_late_favorites_results.csv"))
     text = report(per_market, per_event, counts)
     os.makedirs(os.path.join(HERE, "..", "research"), exist_ok=True)
     open(os.path.join(HERE, "..", "research", "shadow_late_favorites_score.md"), "w", encoding="utf-8").write(text)

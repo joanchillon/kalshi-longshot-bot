@@ -70,4 +70,16 @@ try:
     assert s.fetch_result("KXDOWN-1-A") == "error"
 finally:
     requests.get, s.time.sleep = _real_get, _real_sleep
+# one row per logged ticker with what Kalshi said (duplicates dropped; unknown -> error)
+import csv as _csv, tempfile as _tmp  # noqa: E402
+dest = os.path.join(_tmp.mkdtemp(), "r.csv")
+logged = [{"time": "t1", "ticker": "KXA-1-B", "category": "Crypto", "would_pay_c": "95"},
+          {"time": "t2", "ticker": "KXA-1-B", "category": "Crypto", "would_pay_c": "97"},
+          {"time": "t3", "ticker": "KXB-1-C", "category": "Economics", "would_pay_c": "96"},
+          {"time": "t4", "ticker": "KXC-1-D", "category": "Economics", "would_pay_c": "96"}]
+s.write_results(s.first_rows(logged), {"KXA-1-B": "yes", "KXB-1-C": None}, dest)
+got = list(_csv.DictReader(open(dest, encoding="utf-8")))
+assert [(r["ticker"], r["result"], r["would_pay_c"]) for r in got] == \
+    [("KXA-1-B", "yes", "95"), ("KXB-1-C", "open", "96"), ("KXC-1-D", "error", "96")], got
+assert all(r["checked_at"] and r["event"] for r in got)
 print("All shadow score checks passed.")
