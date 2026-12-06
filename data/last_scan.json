@@ -1,110 +1,88 @@
 {
-  "time": "2026-12-05T23:28:25+00:00",
+  "time": "2026-12-05T23:57:50+00:00",
   "filters": {
-    "scanned": 54714,
+    "scanned": 54848,
     "parlay": 0,
-    "no_quotes": 10966,
-    "wide_spread": 20648,
-    "not_lowprob": 2353,
-    "low_volume": 13397,
+    "no_quotes": 11043,
+    "wide_spread": 20738,
+    "not_lowprob": 2308,
+    "low_volume": 13324,
     "low_return": 0,
-    "already_happened": 4242,
-    "passed": 9,
-    "type_sports_skipped": 1695,
-    "sports_fav_too_close_to_end": 7,
-    "recent_move": 172,
-    "type_politics_price": 22,
+    "already_happened": 4240,
+    "passed": 6,
+    "type_sports_skipped": 1822,
+    "recent_move": 159,
+    "sports_fav_too_close_to_end": 4,
+    "type_politics_price": 24,
     "type_financial_too_far_ahead": 2,
-    "shadow_test": 73,
-    "type_econ_release_skipped": 12,
+    "shadow_test": 68,
+    "type_econ_release_skipped": 13,
     "type_financial_price": 6,
-    "maker_fee_series": 893,
+    "maker_fee_series": 874,
     "type_culture_skipped": 18,
-    "sports_fav_too_far_ahead": 6,
-    "type_crypto_skipped": 107,
-    "weather_tails_only": 23,
+    "sports_fav_too_far_ahead": 4,
+    "type_crypto_skipped": 110,
+    "weather_tails_only": 28,
     "type_politics_too_close_to_end": 7,
     "touch_market": 1,
-    "type_tech_skipped": 6,
-    "type_weather_price_gap": 18,
+    "type_tech_skipped": 4,
     "weather_heavy_trading": 13,
-    "weather_hot_tail": 1,
-    "type_weather_price": 3,
+    "type_weather_price_gap": 15,
+    "type_weather_price": 4,
     "dropped_after_backtest": 2,
     "type_published_wk_skipped": 3,
     "weather_low_same_day": 7,
-    "type_published_skipped": 2
+    "type_published_skipped": 1
   },
   "top_candidates": [
-    {
-      "ticker": "KXRAINWKND-26DEC05-MIA",
-      "price": 96,
-      "net": 0.041666666666666664,
-      "days": 1.2303551193055555,
-      "title": "Will it rain in Miami between Dec 5 and Dec 6, 2026?"
-    },
     {
       "ticker": "KXRAIN-26DEC06-TPA",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 1.2303551193055555,
+      "days": 1.2099290573958335,
       "title": "Will it rain in Tampa on Dec 6, 2026?"
-    },
-    {
-      "ticker": "KXRAIN-26DEC06-MIA",
-      "price": 97,
-      "net": 0.030927835051546393,
-      "days": 1.2303551193055555,
-      "title": "Will it rain in Miami on Dec 6, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC06-WPB",
       "price": 95,
       "net": 0.05263157894736842,
-      "days": 1.2303551193055555,
+      "days": 1.2099290573958335,
       "title": "Will it rain in West Palm Beach on Dec 6, 2026?"
-    },
-    {
-      "ticker": "KXHIGHAUS-26DEC06-T72",
-      "price": 96,
-      "net": 0.041666666666666664,
-      "days": 1.313688452638889,
-      "title": "Will the maximum temperature be <72\u00b0 on Dec 6, 2026?"
     },
     {
       "ticker": "KXRAINWKND-26DEC05-SAN",
       "price": 96,
       "net": 0.041666666666666664,
-      "days": 1.3553551193055555,
+      "days": 1.3349290573958335,
       "title": "Will it rain in San Diego between Dec 5 and Dec 6, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC06-SFO",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 1.3553551193055555,
+      "days": 1.3349290573958335,
       "title": "Will it rain in San Francisco on Dec 6, 2026?"
     },
     {
       "ticker": "KXRAINWKND-26DEC05-SFO",
       "price": 95,
       "net": 0.05263157894736842,
-      "days": 1.3553551193055555,
+      "days": 1.3349290573958335,
       "title": "Will it rain in San Francisco between Dec 5 and Dec 6, 2026?"
     },
     {
       "ticker": "KXRAINWKND-26DEC05-LAX",
-      "price": 97,
-      "net": 0.030927835051546393,
-      "days": 1.3553551193055555,
+      "price": 96,
+      "net": 0.041666666666666664,
+      "days": 1.3349290573958335,
       "title": "Will it rain in Los Angeles between Dec 5 and Dec 6, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-19T23:22:00Z",
-    "last_price_dollars": "0.1400",
-    "no_ask_dollars": "0.9400",
-    "no_bid_dollars": "0.7700",
+    "close_time": "2026-12-19T23:50:00Z",
+    "last_price_dollars": "0.1000",
+    "no_ask_dollars": "0.9500",
+    "no_bid_dollars": "0.6000",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -116,12 +94,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC051822KOVBELMA-TIE",
-    "volume_24h_fp": "0.00",
-    "volume_fp": "249.89",
-    "yes_ask_dollars": "0.2300",
-    "yes_ask_size_fp": "1.00",
-    "yes_bid_dollars": "0.0600",
+    "ticker": "KXESOCCERGAME-26DEC051850DZENKOVB-TIE",
+    "volume_24h_fp": "59.02",
+    "volume_fp": "735.89",
+    "yes_ask_dollars": "0.4000",
+    "yes_ask_size_fp": "51.00",
+    "yes_bid_dollars": "0.0500",
     "yes_bid_size_fp": "1.00"
   }
 }
