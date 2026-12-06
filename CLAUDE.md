@@ -1,0 +1,49 @@
+# Kalshi longshot bot: notes for Claude
+
+Owner: Joan. He wants very short answers (about 2 sentences), plain words, no dashes in writing, step by step for anything he has to do himself, and to be told when he is wrong.
+
+## What this is
+
+An automated Kalshi betting bot. It buys NO on overpriced longshots (mostly weather) using resting maker orders.
+
+* `engine.py`: scans, picks, places and cancels orders, tracks settlements. Settings live at the top of the file.
+* `rules.py`: which market types and price ranges are allowed.
+* `edges.py`: per-type checks (weather data, sports odds and so on).
+* `server.py`: runs the engine on the server; `remote_run.py` syncs data with GitHub every 30 minutes.
+* `backtest.py`: replays history; trade-checked mode uses the real trade tape. Runs on GitHub Actions (`.github/workflows/backtest.yml`).
+* Data and logs live in `data/`; research scripts in `data/analysis/`, results in `data/research/`.
+
+## Production (live, real money)
+
+* Runs on Joan's free Oracle Cloud server **kapp-main** (Ashburn, E2.1.Micro), not on his PC. The services are `kalshi-engine` and `kalshi-sync.timer`; settings are in `/etc/kapp/kalshi.env`.
+* Access: Oracle Cloud Shell, then `~/kapp-ssh.sh` (goes through the OCI Bastion). Direct SSH is blocked by design.
+* The lease (`data/lease.json`) says which host may trade: `oracle-kapp-main`. Render (`srv-dc6ur5m7bikc738en2k0`) is suspended and kept only as a rollback.
+* Live config since Dec 5 2026:
+  * Only weather tails are bought (`rules.WEATHER_TAILS_ONLY = True`); add-ons are off.
+  * At most 70% of equity can be at risk (`MAX_AT_RISK = 0.70`).
+  * The 30% drawdown pause is measured from the peak since `DD_PEAK_SINCE` (equity was about $196 then).
+  * `DRY_RUN=false`.
+* The server pulls `main` on every sync. Code changes only take effect after `kalshi-engine` restarts.
+* Kalshi's API location check expires every 7 days, and Joan re-verifies it himself on the Kalshi API keys page. It cannot be automated: do not fake a location.
+
+## Hard rules
+
+* Never change strategy, risk limits, the lease, `DRY_RUN` or the pause, and never enable new strategies, without Joan's explicit approval of that specific change.
+* Push to `main` only right after an "engine run" sync commit, so you don't race the server's data pushes.
+* Never print, cat, screenshot or paste key files or secrets (`/etc/kapp/kalshi-key.pem`, `/etc/kapp/*.env`). Never ask Joan for passwords, keys or credentials. He enters them himself through hidden prompts (`sudo kapp-set-key.sh` for the Kalshi key).
+* Do not touch the separate Alpaca server or project, and do not suspend or resume Render.
+* No Oracle billing changes and no payment cards. Do not add artificial load to dodge idle reclamation.
+* Do not claim something was tested or verified unless it actually was.
+
+## Tests
+
+`python tests/test_<name>.py` for each file in `tests/` (offline; set `ENGINE_DATA_DIR` to a temp folder). All must pass before any merge.
+
+## Research status (Dec 5 2026, full report in `data/research/strategy_report_2026-12.md`)
+
+* Kalshi prices are well calibrated; taker strategies lose after fees.
+* Rejected: sports favorites, Kalshi vs Pinnacle, forecast models, weather middles, the cheap NO band and stop losses.
+* Two candidates are waiting for Joan's approval:
+  1. A 2 week **shadow test** (log only, no orders) of late near-certain favorites: YES 94 to 98c, 1 to 6h before the end, non-sports, spread 2c or less.
+  2. A **split test** of weather tail orders placed 2c cheaper and left up longer.
+* Clean backtest files are the `*_trades*` outputs written after Dec 4 2026 (bt-v2 cache). Older files have a bug that dropped losing favorites.
