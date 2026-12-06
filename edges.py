@@ -1327,15 +1327,16 @@ def high_so_far(series, state, get=None):
     st_ = station_for(series)
     if not icao or not st_:
         return None
-    cache = state.setdefault("metar", {})
-    hit = cache.get(icao)
-    if hit and time.time() - hit["t"] < 600:
-        return hit["high"]
-    get = get or (lambda url, params: requests.get(url, params=params, headers=UA, timeout=15).json())
-    obs = get(METAR_URL, {"ids": icao, "format": "json", "hours": 30})
     off = _std_offset_hours(st_[2])
     now_std = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=off)
     day0 = dt.datetime(now_std.year, now_std.month, now_std.day, tzinfo=dt.timezone.utc) - dt.timedelta(hours=off)
+    cache = state.setdefault("metar", {})
+    hit = cache.get(icao)
+    # a reading cached before local midnight is yesterday's high: never reuse it for the new day
+    if hit and time.time() - hit["t"] < 600 and hit.get("day0") == day0.isoformat():
+        return hit["high"]
+    get = get or (lambda url, params: requests.get(url, params=params, headers=UA, timeout=15).json())
+    obs = get(METAR_URL, {"ids": icao, "format": "json", "hours": 30})
     temps = []
     for o in obs if isinstance(obs, list) else []:
         try:
@@ -1346,7 +1347,7 @@ def high_so_far(series, state, get=None):
         if t >= day0:
             temps.append(c * 9 / 5 + 32)
     high = round(max(temps), 1) if temps else None
-    cache[icao] = {"t": time.time(), "high": high}
+    cache[icao] = {"t": time.time(), "high": high, "day0": day0.isoformat()}
     return high
 
 
