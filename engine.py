@@ -94,6 +94,15 @@ LOG_FILE = os.path.join(DATA_DIR, "engine_log.csv")
 EQUITY_FILE = os.path.join(DATA_DIR, "equity.csv")
 STATE_FILE = os.path.join(DATA_DIR, "state.json")
 PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
+# Kalshi refused a new order because of where we are (HTTP 403 on order create). Its docs say not
+# to retry these, so the engine stops opening positions until a person checks the account and
+# deletes this file. Monitoring, settlements, cancels and reduce only orders keep working.
+LOCATION_FLAG = os.path.join(DATA_DIR, "LOCATION_BLOCKED.flag")
+# optional: a folder where a location block also drops an alert file at once (the Oracle outbox),
+# instead of waiting for the next 30 minute sync. Unset: the sync sends the alert.
+ALERT_OUTBOX = os.environ.get("KAPP_ALERT_OUTBOX", "")
+FORBIDDEN_SKIP_H = 24            # a market whose order got a non location 403 is skipped this long
+FORBIDDEN_ESCALATE = 3           # this many different markets with such 403s in a day: block like a location refusal
 SETTLE_FILE = os.path.join(DATA_DIR, "settlements.csv")
 FILL_FILE = os.path.join(DATA_DIR, "fill_quality.csv")
 FEATURE_FILE = os.path.join(DATA_DIR, "pick_features.csv")
@@ -211,6 +220,77 @@ def submit_order(k, body):
     return k.req("POST", "/portfolio/events/orders", body=body)
 
 
+class ComplianceBlock(RuntimeError):
+    """Kalshi refused a new order because of location or account region (HTTP 403), or a block from
+    an earlier refusal is still in place. Never retried. A RuntimeError, so every caller that already
+    logs order errors keeps working."""
+
+
+class OrderForbidden(RuntimeError):
+    """Kalshi refused a new order with a 403 whose code is not a location refusal (Kalshi: "other 403
+    causes keep their own codes"). Not retried; that market is skipped for a day."""
+
+
+class OrderUncertain(RuntimeError):
+    """A new order got no clear answer (timeout, dropped connection, 408 or 5xx): Kalshi may or may not
+    have created it. Never resent; the market is treated as held until any such order has expired."""
+
+
+# Words Kalshi's location refusals use. Their code is "a sentence describing the restriction, with
+# underscores in place of spaces" and can change, so the shape of the code counts too (see classify_403).
+LOCATION_WORDS = ("not_currently_allowed", "not currently allowed", "not allowed in", "not available in",
+                  "location", "region", "jurisdiction", "geoloc", "geofenc", "geo_", "restricted_in",
+                  "restricted in")
+
+
+def classify_403(text):
+    """'location' or 'other' for a 403 on a new order. Location when the code or message uses location
+    words, when the code reads like a sentence (capital letter, spaces or a full stop: Kalshi's location
+    style), or when the answer can't be read at all (fail closed). 'other' only for an ordinary
+    lower case code such as forbidden or insufficient_permissions."""
+    try:
+        err = (json.loads(text or "{}") or {}).get("error") or {}
+        code, message = str(err.get("code") or ""), str(err.get("message") or "")
+    except (ValueError, AttributeError):
+        return "location"
+    blob = (code + " " + message).lower()
+    if any(w in blob for w in LOCATION_WORDS):
+        return "location"
+    if not code:
+        return "location"
+    if code[:1].isupper() or code.endswith(".") or " " in code or code.count("_") >= 5:
+        return "location"
+    return "other"
+
+
+def location_blocked():
+    return os.path.exists(LOCATION_FLAG)
+
+
+def is_order_create(method, path):
+    return method == "POST" and path.startswith("/portfolio") and "orders" in path
+
+
+def set_location_block(reason):
+    """Record a location refusal: the flag file, one LOCATION_BLOCK log row (alerted at the next
+    sync) and, when KAPP_ALERT_OUTBOX is set and writable, an alert file right away."""
+    if location_blocked():
+        return False
+    stamp = now().isoformat(timespec="seconds")
+    with open(LOCATION_FLAG, "w") as f:
+        f.write(f"{stamp} {reason[:300]}\n")
+    log(["LOCATION_BLOCK", "", "", "", "", "", reason[:200]])
+    if ALERT_OUTBOX:
+        try:
+            with open(os.path.join(ALERT_OUTBOX, f"location-{int(time.time())}.md"), "w") as f:
+                f.write("Kapp engine alert: Kalshi refused an order because of location\n\n"
+                        f"{stamp} UTC. New orders are blocked until LOCATION_BLOCKED.flag is deleted.\n\n"
+                        f"Kalshi said: {reason[:300]}\n")
+        except OSError:
+            pass                       # the sync alert still goes out
+    return True
+
+
 class Kapp:
     def __init__(self, key_id, key_path):
         self.key_id = key_id
@@ -243,11 +323,36 @@ class Kapp:
     def req(self, method, path, params=None, body=None):
         if method in ("POST", "PUT") and path.startswith("/portfolio") and "orders" in path and not lease_ok():
             raise RuntimeError(f"production lease not held by {HOST_ID or '?'}: order not sent")
+        new_order = is_order_create(method, path)
+        reduce_only = bool((body or {}).get("reduce_only"))     # Kalshi exempts these from location checks
+        if new_order and not reduce_only and location_blocked():
+            raise ComplianceBlock("location block in place: order not sent "
+                                  "(check Kalshi, then delete LOCATION_BLOCKED.flag)")
         full = API + path
+        ticker = (body or {}).get("ticker", "")
         for attempt in range(4):
-            r = self.s.request(method, BASE + full, params=params,
-                               data=json.dumps(body) if body else None,
-                               headers=self._headers(method, full), timeout=20)
+            try:
+                r = self.s.request(method, BASE + full, params=params,
+                                   data=json.dumps(body) if body else None,
+                                   headers=self._headers(method, full), timeout=20)
+            except requests.RequestException as e:
+                if not new_order:
+                    raise
+                # timeout or dropped connection: Kalshi may have created the order. Never resend it.
+                log(["ORDER_UNCERTAIN", ticker, "", "", "", "", f"{path}: {type(e).__name__}: {str(e)[:120]}"])
+                raise OrderUncertain(f"{method} {path}: no answer ({type(e).__name__}), not resent")
+            if new_order and r.status_code == 403 and not reduce_only:
+                msg = f"{method} {path} -> 403: {r.text[:300]}"
+                if classify_403(r.text) == "location":
+                    set_location_block(msg)
+                    raise ComplianceBlock(msg)
+                log(["ORDER_FORBIDDEN", ticker, "", "", "", "", msg[:200]])
+                raise OrderForbidden(msg)
+            if new_order and (r.status_code == 408 or r.status_code >= 500):
+                # Kalshi: a 408 or 5xx doesn't say whether the order was created (a 503 can also mean
+                # its location check could not finish). Never resend it blindly.
+                log(["ORDER_UNCERTAIN", ticker, "", "", "", "", f"{path} -> {r.status_code}: {r.text[:120]}"])
+                raise OrderUncertain(f"{method} {path} -> {r.status_code} (not resent): {r.text[:300]}")
             if r.status_code == 429 or r.status_code >= 500:
                 time.sleep(2 ** attempt)
                 continue
@@ -1397,6 +1502,10 @@ def run_once(k):
     save_state(st)
 
     resting = manage_existing(k, st, resting)
+    if location_blocked():
+        print("Location block: no new entries until LOCATION_BLOCKED.flag is deleted. Still tracking the account.")
+        save_state(st)
+        return
     if not day_stop and not rules.WEATHER_TAILS_ONLY:   # add ons are off while only tails run
         try:
             spent = add_on_spikes(k, st, positions, resting, cash, equity)
@@ -1454,9 +1563,17 @@ def run_once(k):
         print("Skipping losing series:", ", ".join(sorted(blocked)))
     candidates = find_candidates(k, st, blocked)
     save_state(st)                       # keeps the odds and forecast cache
+    unsure = st.setdefault("uncertain_orders", {})
+    forbidden = st.setdefault("forbidden_orders", {})
+    hold_s = (ORDER_LIFETIME_MIN + 5) * 60      # any order Kalshi may have created has expired by then
+    for d, keep_s in ((unsure, hold_s), (forbidden, FORBIDDEN_SKIP_H * 3600)):
+        for t in [t for t, ts in d.items() if time.time() - ts > keep_s]:
+            d.pop(t, None)
     for c in candidates:
         if placed >= MAX_NEW_ORDERS_PER_RUN:
             break
+        if c["ticker"] in unsure or c["ticker"] in forbidden:
+            continue                     # unclear earlier order, or Kalshi refused this market
         tag = event_tag(c["ticker"], c.get("yes_mid") or 0)
         if (c["ticker"] in held_tickers or c["event"] + tag in held_events
                 or c["game"] + tag in held_events):
@@ -1573,10 +1690,31 @@ def run_once(k):
                      + (f" | model gap {c['gap']:.0f}" if c.get("gap") is not None else "")])
             except RuntimeError as e:
                 log(["error", c["ticker"], c["price"], count, "", "", str(e)[:200]])
+                if isinstance(e, ComplianceBlock):
+                    break                  # location refusal: no more orders this run (or until cleared)
+                if isinstance(e, OrderForbidden):
+                    forbidden[c["ticker"]] = time.time()
+                    if len(forbidden) >= FORBIDDEN_ESCALATE:
+                        set_location_block(f"{len(forbidden)} markets refused with 403 in {FORBIDDEN_SKIP_H}h: "
+                                           + str(e)[:200])
+                        break
                 errors += 1
-                if errors >= 2:            # same problem twice: stop, don't spam
-                    break
-                continue
+                if isinstance(e, OrderUncertain):
+                    # it may exist: hold the market like a placed order (budget, limits, guard) and
+                    # don't post there again until any such order has expired
+                    unsure[c["ticker"]] = time.time()
+                    st.setdefault("placed_mid", {})[c["ticker"]] = c.get("yes_mid")
+                    bt = st.setdefault("engine_tickers", [])
+                    if c["ticker"] not in bt:
+                        bt.append(c["ticker"])
+                        del bt[:-500]
+                    save_state(st)
+                    if errors >= 2:
+                        break
+                else:
+                    if errors >= 2:        # same problem twice: stop, don't spam
+                        break
+                    continue
         spendable -= cost
         shard_cash[c["shard"]] = shard_cash.get(c["shard"], 0) - cost
         held_events.add(c["event"] + tag)

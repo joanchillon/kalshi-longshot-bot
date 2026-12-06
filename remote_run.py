@@ -21,6 +21,7 @@ os.makedirs(DATA, exist_ok=True)
 
 STATE = os.path.join(DATA, "state.json")
 PAUSE = os.path.join(DATA, "PAUSED.flag")
+LOCATION = os.path.join(DATA, "LOCATION_BLOCKED.flag")
 LOG = os.path.join(DATA, "engine_log.csv")
 EQUITY = os.path.join(DATA, "equity.csv")
 HEADER = "time,action,ticker,no_price_c,count,cost_usd,net_return,note"
@@ -39,6 +40,9 @@ ALERT_ACTIONS = {
     "FEES": "Kapp charged fees on our orders: the edge assumes free maker orders, check which markets",
     "RENDER_HOURS": "Render free hours running low: the engine now sleeps between syncs until next month",
     "HEALTH": "Health check found a problem (details in data/health.md)",
+    "LOCATION_BLOCK": "Kalshi refused an order because of location: NEW ORDERS BLOCKED until you check Kalshi and delete data/LOCATION_BLOCKED.flag",
+    "ORDER_UNCERTAIN": "A new order got no clear answer from Kalshi (timeout or 5xx; a 503 can mean its location check could not finish). Not resent; that market is held until any such order has expired",
+    "ORDER_FORBIDDEN": "Kalshi refused an order with a 403 that is not a location refusal: that market is skipped for a day",
 }
 
 # Render's free plan gives 750 instance hours a month. One service awake all month
@@ -284,6 +288,7 @@ def main():
         open(PAUSE, "w").write("stop rule")
     before = settled_count()
     payload = {"state": state, "paused": os.path.exists(PAUSE), "dry_run": dry,
+               "location_blocked": os.path.exists(LOCATION),
                "equity_marks": equity_marks(),
                "blocked": blocked, "type_stats": type_stats, "engine_tickers": sorted(engine_tickers),
                "keepalive": keepalive_ok(), "ack": read_ack()}
@@ -327,6 +332,11 @@ def main():
         open(PAUSE, "w").write("paused")
     elif os.path.exists(PAUSE):
         os.remove(PAUSE)
+    if out.get("location_blocked"):
+        if not os.path.exists(LOCATION):
+            open(LOCATION, "w").write("location block reported by the engine\n")
+    elif os.path.exists(LOCATION) and "location_blocked" in out:
+        os.remove(LOCATION)
     print("Server status:", out.get("status"))
     try:
         import health

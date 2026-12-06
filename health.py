@@ -54,6 +54,11 @@ def check(out, state, now=None):
         issues["state_not_restored"] = ("Server restarted and could not load its saved memory from GitHub; "
                                         "it will merge at this sync, check the next health report")
 
+    # a location refusal blocks new orders until a person clears it: remind every 12 hours
+    if out.get("location_blocked"):
+        issues["location_block"] = ("New orders blocked: Kalshi refused an order because of location. "
+                                    "Check the account on Kalshi, then delete data/LOCATION_BLOCKED.flag")
+
     # errors in the log since the last sync
     errs = [r for r in out.get("log_rows", []) if ",error," in r or ",crash," in r]
     if len(errs) >= 3:
