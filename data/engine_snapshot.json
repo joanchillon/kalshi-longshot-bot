@@ -1,8 +1,8 @@
 {
  "host": "oracle-kapp-main",
- "time": "2026-12-06T17:00:40Z",
- "state_sha256": "4a1a1dc91eb916d34a9d7aa6be9bfa33ffff7fcd5e462c23aa84bfb24871a677",
- "engine_tickers": 189,
+ "time": "2026-12-06T18:01:03Z",
+ "state_sha256": "6e6092b6076f339d306a00dff6c4dbb70bc9b7d2dee1982373412ad8cf889f36",
+ "engine_tickers": 191,
  "engine_ticker_names": [
   "KXAAAGASD-26DEC05-3.4800",
   "KXAAAGASW-26DEC07-3.4600",
@@ -69,6 +69,7 @@
   "KXHIGHDEN-26DEC04-T44",
   "KXHIGHDEN-26DEC04-T51",
   "KXHIGHDEN-26DEC06-B35.5",
+  "KXHIGHDEN-26DEC07-T37",
   "KXHIGHLAX-26DEC02-B67.5",
   "KXHIGHLAX-26DEC02-T67",
   "KXHIGHLAX-26DEC03-B67.5",
@@ -173,6 +174,7 @@
   "KXRAIN-26DEC06-ORL",
   "KXRAIN-26DEC06-TPA",
   "KXRAIN-26DEC07-ORL",
+  "KXRAIN-26DEC07-SAN",
   "KXRAIN-26NOV30-MIA",
   "KXRAINLAXM-26NOV-3",
   "KXRAINWKND-26DEC05-MIA",
@@ -235,6 +237,10 @@
    "-2.06"
   ],
   [
+   "KXHIGHDEN-26DEC07-T37",
+   "-6.00"
+  ],
+  [
    "KXHIGHLAX-26DEC06-B65.5",
    "-6.00"
   ],
@@ -253,6 +259,10 @@
   [
    "KXOPENSHARE-26DEC07-17.5",
    "-0.34"
+  ],
+  [
+   "KXRAIN-26DEC07-SAN",
+   "-6.00"
   ]
  ],
  "resting_orders": []
