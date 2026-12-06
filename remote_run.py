@@ -41,7 +41,8 @@ ALERT_ACTIONS = {
     "RENDER_HOURS": "Render free hours running low: the engine now sleeps between syncs until next month",
     "HEALTH": "Health check found a problem (details in data/health.md)",
     "LOCATION_BLOCK": "Kalshi refused an order because of location: NEW ORDERS BLOCKED until you check Kalshi and delete data/LOCATION_BLOCKED.flag",
-    "ORDER_503": "Kalshi answered 503 on a new order (its location check could not finish, or the exchange was busy); not retried",
+    "ORDER_UNCERTAIN": "A new order got no clear answer from Kalshi (timeout or 5xx; a 503 can mean its location check could not finish). Not resent; that market is held until any such order has expired",
+    "ORDER_FORBIDDEN": "Kalshi refused an order with a 403 that is not a location refusal: that market is skipped for a day",
 }
 
 # Render's free plan gives 750 instance hours a month. One service awake all month

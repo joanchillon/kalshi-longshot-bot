@@ -112,7 +112,7 @@ for args in (("POST", "/portfolio/events/orders", None, dict(ORDER, reduce_only=
         pass
 check("403 on reduce only or a read: no location block", not os.path.exists(kb.LOCATION_FLAG))
 
-# 4. 503 on a new order: reported, not resent, no block; 503 on a read is still retried as before
+# 4. 503 on a new order: uncertain, reported, never resent, no block; 503 on a read is still retried as before
 fresh()
 k = client(lambda m, u, d: Resp(503, '{"error":{"code":"service_unavailable"}}'))
 try:
@@ -121,15 +121,75 @@ try:
 except Exception as e:
     e503 = e
 check("503 on order create: sent once", sum(1 for m, _ in k.s.calls if m == "POST") == 1, k.s.calls)
-check("503 on order create: plain error, not a block",
-      isinstance(e503, RuntimeError) and not isinstance(e503, kb.ComplianceBlock) and not os.path.exists(kb.LOCATION_FLAG))
-check("503 on order create: ORDER_503 logged", ",ORDER_503,KXHIGHNY-26DEC07-T50," in log_text())
+check("503 on order create: OrderUncertain, not a block",
+      isinstance(e503, kb.OrderUncertain) and not os.path.exists(kb.LOCATION_FLAG))
+check("503 on order create: ORDER_UNCERTAIN logged", ",ORDER_UNCERTAIN,KXHIGHNY-26DEC07-T50," in log_text())
 k.s.calls.clear()
 try:
     k.req("GET", "/portfolio/balance")
 except RuntimeError:
     pass
 check("503 on a read: still retried 4 times (unchanged)", len(k.s.calls) == 4, k.s.calls)
+for code in (500, 502, 504, 408):
+    k = client(lambda m, u, d, c=code: Resp(c, "{}"))
+    try:
+        kb.submit_order(k, ORDER)
+        got = None
+    except Exception as e:
+        got = e
+    check(f"{code} on order create: uncertain, sent once", isinstance(got, kb.OrderUncertain) and len(k.s.calls) == 1)
+
+
+def timeout_answer(m, u, d):
+    raise _rq.Timeout("read timed out")
+
+
+k = client(timeout_answer)
+try:
+    kb.submit_order(k, ORDER)
+    got = None
+except Exception as e:
+    got = e
+check("timeout on order create: uncertain, sent once", isinstance(got, kb.OrderUncertain) and len(k.s.calls) == 1)
+try:
+    k.req("GET", "/portfolio/balance")
+    got = None
+except Exception as e:
+    got = e
+check("timeout on a read: raised as before (not uncertain)", isinstance(got, _rq.Timeout))
+n = [0]
+
+
+def busy_then_ok(m, u, d):
+    n[0] += 1
+    return Resp(429, "{}") if n[0] == 1 else Resp(200, '{"order_id": "x"}')
+
+
+k = client(busy_then_ok)
+check("429 on order create: retried as before (Kalshi did not take it)", kb.submit_order(k, ORDER) == {"order_id": "x"}
+      and len(k.s.calls) == 2)
+
+# 4b. which 403s are location refusals
+C = kb.classify_403
+check("classify: Washington refusal is location", C(WA) == "location")
+check("classify: sentence style code is location",
+      C('{"error":{"code":"Trading_is_paused_for_your_area","message":"x"}}') == "location")
+check("classify: location word in message is location",
+      C('{"error":{"code":"forbidden","message":"Not available in your region"}}') == "location")
+check("classify: unreadable body fails closed to location", C("<html>Access denied</html>") == "location")
+check("classify: empty code fails closed to location", C('{"error":{"message":"denied"}}') == "location")
+check("classify: plain lower case code is other", C('{"error":{"code":"insufficient_permissions","message":"API key cannot trade"}}') == "other")
+check("classify: plain forbidden is other", C('{"error":{"code":"forbidden","message":"forbidden"}}') == "other")
+fresh()
+k = client(lambda m, u, d: Resp(403, '{"error":{"code":"insufficient_permissions","message":"no"}}'))
+try:
+    kb.submit_order(k, ORDER)
+    got = None
+except Exception as e:
+    got = e
+check("other 403: OrderForbidden, sent once, no block, logged",
+      isinstance(got, kb.OrderForbidden) and not isinstance(got, kb.ComplianceBlock) and len(k.s.calls) == 1
+      and not os.path.exists(kb.LOCATION_FLAG) and ",ORDER_FORBIDDEN," in log_text())
 
 # 5. other order errors are unchanged: a 400 post only cross is a normal error, no block
 fresh()
@@ -244,6 +304,56 @@ check("403 in the order loop: block set", os.path.exists(kb.LOCATION_FLAG))
 kb.run_once(ex)
 check("next run: still no new order attempts", posts == ["KXAAA-1"], posts)
 
+# 8b. an uncertain order: never resent, the market is held, other markets continue, freed after expiry
+fresh()
+posts = []
+
+
+def first_uncertain(body):
+    posts.append(body["ticker"])
+    if body["ticker"] == "KXAAA-1":
+        kb.log(["ORDER_UNCERTAIN", body["ticker"], "", "", "", "", "-> 503"])
+        raise kb.OrderUncertain("503")
+    return {"order_id": "o" + body["ticker"]}
+
+
+ex = Exchange(on_post=first_uncertain)
+ex.orders.clear()
+kb.run_once(ex)
+check("uncertain: other markets still ordered in the same run", posts == ["KXAAA-1", "KXBBB-1", "KXCCC-1"], posts)
+st = kb.load_state()
+check("uncertain: market recorded as held, guard can watch it",
+      "KXAAA-1" in st.get("uncertain_orders", {}) and "KXAAA-1" in st.get("placed_mid", {}))
+posts.clear()
+kb.run_once(ex)
+check("uncertain: not ordered again on the next run", "KXAAA-1" not in posts, posts)
+st = kb.load_state()
+st["uncertain_orders"]["KXAAA-1"] -= (kb.ORDER_LIFETIME_MIN + 6) * 60
+kb.save_state(st)
+posts.clear()
+kb.run_once(ex)
+check("uncertain: allowed again once any such order has expired", "KXAAA-1" in posts, posts)
+
+# 8c. a non location 403: that market skipped for a day; 3 such markets in a day block new orders
+fresh()
+posts = []
+
+
+def refuse_other(body):
+    posts.append(body["ticker"])
+    raise kb.OrderForbidden("403 insufficient_permissions")
+
+
+ex = Exchange(on_post=refuse_other)
+ex.orders.clear()
+kb.run_once(ex)
+check("other 403: no block after the first refusals", not os.path.exists(kb.LOCATION_FLAG))
+check("other 403: stops after 2 errors as before", posts == ["KXAAA-1", "KXBBB-1"], posts)
+kb.run_once(ex)
+check("other 403: refused markets skipped, third market tried", posts == ["KXAAA-1", "KXBBB-1", "KXCCC-1"], posts)
+check("other 403: three markets in a day block new orders", os.path.exists(kb.LOCATION_FLAG)
+      and "markets refused with 403" in open(kb.LOCATION_FLAG).read())
+
 # 9. without a block the order loop is unchanged (control)
 fresh()
 sent = []
@@ -277,8 +387,10 @@ os.environ.setdefault("ENGINE_URL", "http://127.0.0.1:1")
 rr = importlib.import_module("remote_run")
 alert = os.path.join(tempfile.mkdtemp(), "alert.md")
 rr.ALERT_FILE = alert
-rr.write_alerts(["2026-12-06T07:00:00,LOCATION_BLOCK,,,,,,POST -> 403"])
+rr.write_alerts(["2026-12-06T07:00:00,LOCATION_BLOCK,,,,,,POST -> 403",
+                 "2026-12-06T07:00:01,ORDER_UNCERTAIN,KXA-1,,,,,-> 503"])
 check("sync alert names the location block", os.path.exists(alert) and "NEW ORDERS BLOCKED" in open(alert).read())
+check("sync alert names the uncertain order", "no clear answer" in open(alert).read())
 import health  # noqa: E402
 issues = health.check({"location_blocked": True, "status": {}}, {})
 check("health check reports the block (repeats every 12 h)", "location_block" in issues)
