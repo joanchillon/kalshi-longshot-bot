@@ -94,6 +94,13 @@ LOG_FILE = os.path.join(DATA_DIR, "engine_log.csv")
 EQUITY_FILE = os.path.join(DATA_DIR, "equity.csv")
 STATE_FILE = os.path.join(DATA_DIR, "state.json")
 PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
+# Kalshi refused a new order because of where we are (HTTP 403 on order create). Its docs say not
+# to retry these, so the engine stops opening positions until a person checks the account and
+# deletes this file. Monitoring, settlements, cancels and reduce only orders keep working.
+LOCATION_FLAG = os.path.join(DATA_DIR, "LOCATION_BLOCKED.flag")
+# optional: a folder where a location block also drops an alert file at once (the Oracle outbox),
+# instead of waiting for the next 30 minute sync. Unset: the sync sends the alert.
+ALERT_OUTBOX = os.environ.get("KAPP_ALERT_OUTBOX", "")
 SETTLE_FILE = os.path.join(DATA_DIR, "settlements.csv")
 FILL_FILE = os.path.join(DATA_DIR, "fill_quality.csv")
 FEATURE_FILE = os.path.join(DATA_DIR, "pick_features.csv")
@@ -211,6 +218,40 @@ def submit_order(k, body):
     return k.req("POST", "/portfolio/events/orders", body=body)
 
 
+class ComplianceBlock(RuntimeError):
+    """Kalshi refused a new order because of location or account region (HTTP 403), or a block from
+    an earlier refusal is still in place. Never retried. A RuntimeError, so every caller that already
+    logs order errors keeps working."""
+
+
+def location_blocked():
+    return os.path.exists(LOCATION_FLAG)
+
+
+def is_order_create(method, path):
+    return method == "POST" and path.startswith("/portfolio") and "orders" in path
+
+
+def set_location_block(reason):
+    """Record a location refusal: the flag file, one LOCATION_BLOCK log row (alerted at the next
+    sync) and, when KAPP_ALERT_OUTBOX is set and writable, an alert file right away."""
+    if location_blocked():
+        return False
+    stamp = now().isoformat(timespec="seconds")
+    with open(LOCATION_FLAG, "w") as f:
+        f.write(f"{stamp} {reason[:300]}\n")
+    log(["LOCATION_BLOCK", "", "", "", "", "", reason[:200]])
+    if ALERT_OUTBOX:
+        try:
+            with open(os.path.join(ALERT_OUTBOX, f"location-{int(time.time())}.md"), "w") as f:
+                f.write("Kapp engine alert: Kalshi refused an order because of location\n\n"
+                        f"{stamp} UTC. New orders are blocked until LOCATION_BLOCKED.flag is deleted.\n\n"
+                        f"Kalshi said: {reason[:300]}\n")
+        except OSError:
+            pass                       # the sync alert still goes out
+    return True
+
+
 class Kapp:
     def __init__(self, key_id, key_path):
         self.key_id = key_id
@@ -243,11 +284,26 @@ class Kapp:
     def req(self, method, path, params=None, body=None):
         if method in ("POST", "PUT") and path.startswith("/portfolio") and "orders" in path and not lease_ok():
             raise RuntimeError(f"production lease not held by {HOST_ID or '?'}: order not sent")
+        new_order = is_order_create(method, path)
+        reduce_only = bool((body or {}).get("reduce_only"))     # Kalshi exempts these from location checks
+        if new_order and not reduce_only and location_blocked():
+            raise ComplianceBlock("location block in place: order not sent "
+                                  "(check Kalshi, then delete LOCATION_BLOCKED.flag)")
         full = API + path
         for attempt in range(4):
             r = self.s.request(method, BASE + full, params=params,
                                data=json.dumps(body) if body else None,
                                headers=self._headers(method, full), timeout=20)
+            if new_order and r.status_code == 403 and not reduce_only:
+                msg = f"{method} {path} -> 403: {r.text[:300]}"
+                set_location_block(msg)
+                raise ComplianceBlock(msg)
+            if new_order and r.status_code == 503:
+                # Kalshi: the location check could not finish; the order's fate may be unknown.
+                # Don't resend it blindly: report it and let the next scan decide again.
+                log(["ORDER_503", (body or {}).get("ticker", ""), "", "", "", "",
+                     f"{path} -> 503: {r.text[:150]}"])
+                raise RuntimeError(f"{method} {path} -> 503 (not retried): {r.text[:300]}")
             if r.status_code == 429 or r.status_code >= 500:
                 time.sleep(2 ** attempt)
                 continue
@@ -1397,6 +1453,10 @@ def run_once(k):
     save_state(st)
 
     resting = manage_existing(k, st, resting)
+    if location_blocked():
+        print("Location block: no new entries until LOCATION_BLOCKED.flag is deleted. Still tracking the account.")
+        save_state(st)
+        return
     if not day_stop and not rules.WEATHER_TAILS_ONLY:   # add ons are off while only tails run
         try:
             spent = add_on_spikes(k, st, positions, resting, cash, equity)
@@ -1573,6 +1633,8 @@ def run_once(k):
                      + (f" | model gap {c['gap']:.0f}" if c.get("gap") is not None else "")])
             except RuntimeError as e:
                 log(["error", c["ticker"], c["price"], count, "", "", str(e)[:200]])
+                if isinstance(e, ComplianceBlock):
+                    break                  # location refusal: no more orders this run (or until cleared)
                 errors += 1
                 if errors >= 2:            # same problem twice: stop, don't spam
                     break
