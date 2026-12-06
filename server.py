@@ -225,6 +225,8 @@ def merge_state(saved, live):
             out[key] = {**old, **val}
         elif key in ("fills_ts", "peak_equity_c", "dd_peak_c") and old:
             out[key] = max(old, val)
+        elif key in ("shadow_lf_started", "shadow_lf_ended") and old:
+            out[key] = min(old, val)     # the shadow test's clock never restarts after a restart
         elif key in ("day_start_equity_c", "day_stopped") and old is not None \
                 and saved.get("day") == (live or {}).get("day"):
             out[key] = old if key == "day_start_equity_c" else (old or val)

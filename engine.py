@@ -117,7 +117,11 @@ CERTAIN_FIELDS = ["time", "ticker", "yes_bid_c", "yes_ask_c", "no_ask_c", "volum
 # its first row, then stops by itself. Research: data/research/late_favorites.md.
 SHADOW_LF_FILE = os.path.join(DATA_DIR, "shadow_late_favorites.csv")
 SHADOW_LF_FIELDS = ["time", "ticker", "series", "category", "yes_bid_c", "yes_ask_c", "yes_mid",
-                    "hours_left", "volume_24h", "would_pay_c", "ends"]
+                    "hours_left", "volume_24h", "would_pay_c", "ends",
+                    # liquidity, from the same market row (no extra calls): contracts offered at the YES
+                    # ask (what we could have bought at would_pay_c), the bid side, that ask in dollars,
+                    # all time volume and open interest
+                    "yes_ask_size", "yes_bid_size", "ask_depth_usd", "volume_total", "open_interest"]
 SHADOW_LF_ON = True
 SHADOW_LF_DAYS = 14
 SHADOW_LF_YES = (94, 98)          # YES mid, cents: 94 <= mid < 98
@@ -668,8 +672,11 @@ def shadow_late_favorite(m, st, t0=None):
     if not SHADOW_LF_ON:
         return False
     t0 = t0 or now()
-    started = st.get("shadow_lf_started")
-    if started and t0.timestamp() - started > SHADOW_LF_DAYS * 86400:
+    started = st.setdefault("shadow_lf_started", t0.timestamp())   # clock starts at the first scan
+    if t0.timestamp() - started > SHADOW_LF_DAYS * 86400:
+        if not st.get("shadow_lf_ended"):
+            st["shadow_lf_ended"] = t0.timestamp()
+            log(["note", "", "", "", "", "", f"shadow test of late favorites ended after {SHADOW_LF_DAYS} days"])
         return False                                     # two weeks done: stops by itself
     t = m.get("ticker", "")
     seen = st.setdefault("shadow_lf_seen", {})
@@ -701,12 +708,15 @@ def shadow_late_favorite(m, st, t0=None):
     seen[t] = int(t0.timestamp())
     for old in list(seen)[:-1500]:
         seen.pop(old, None)
-    st.setdefault("shadow_lf_started", t0.timestamp())
+    ask_size = num(m, "yes_ask_size")
     append_rows(SHADOW_LF_FILE, SHADOW_LF_FIELDS, [{
         "time": t0.isoformat(timespec="seconds"), "ticker": t, "series": series, "category": cat,
         "yes_bid_c": yb, "yes_ask_c": ya, "yes_mid": mid, "hours_left": round(hours_left, 2),
         "volume_24h": int(num(m, "volume_24h")), "would_pay_c": ya,
-        "ends": min(ends).isoformat(timespec="seconds")}])
+        "ends": min(ends).isoformat(timespec="seconds"),
+        "yes_ask_size": ask_size, "yes_bid_size": num(m, "yes_bid_size"),
+        "ask_depth_usd": round(ask_size * ya / 100, 2), "volume_total": num(m, "volume"),
+        "open_interest": num(m, "open_interest")}])
     return True
 
 
