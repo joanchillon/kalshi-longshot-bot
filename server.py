@@ -37,7 +37,7 @@ STOP_LOSS_MINUTES = int(os.environ.get("STOP_LOSS_MINUTES", "5"))
 GUARD_MINUTES = int(os.environ.get("GUARD_MINUTES", "1"))
 
 LOCK = threading.Lock()
-STATUS = {"synced": False, "pause_reported": False, "last_scan": 0.0,
+STATUS = {"synced": False, "pause_reported": False, "location_reported": False, "last_scan": 0.0,
           "last_stop_loss": 0.0, "last_guard": 0.0, "last_error": None, "started": time.time()}
 
 TMP = tempfile.mkdtemp()
@@ -46,6 +46,7 @@ kb.LOG_FILE = os.path.join(TMP, "engine_log.csv")
 kb.EQUITY_FILE = os.path.join(TMP, "equity.csv")
 kb.STATE_FILE = os.path.join(TMP, "state.json")
 kb.PAUSE_FLAG = os.path.join(TMP, "PAUSED.flag")
+kb.LOCATION_FLAG = os.path.join(TMP, "LOCATION_BLOCKED.flag")
 kb.SETTLE_FILE = os.path.join(TMP, "settlements.csv")
 kb.FILL_FILE = os.path.join(TMP, "fill_quality.csv")
 kb.FEATURE_FILE = os.path.join(TMP, "pick_features.csv")
@@ -135,6 +136,12 @@ def restore_from_github():
         r = requests.get(base + "PAUSED.flag", timeout=15)
         if r.status_code == 200:
             open(kb.PAUSE_FLAG, "w").write("paused (restored from GitHub)")
+    except Exception:
+        pass
+    try:
+        r = requests.get(base + "LOCATION_BLOCKED.flag", timeout=15)
+        if r.status_code == 200:
+            open(kb.LOCATION_FLAG, "w").write("location block (restored from GitHub)")
     except Exception:
         pass
     try:
@@ -274,6 +281,18 @@ def sync(payload):
         if paused:
             STATUS["pause_reported"] = True
 
+        # location block: same hand over as the pause. A block the engine found is reported to the
+        # repo; deleting data/LOCATION_BLOCKED.flag there (after checking Kalshi) clears it here.
+        if payload.get("location_blocked"):
+            if not os.path.exists(kb.LOCATION_FLAG):
+                open(kb.LOCATION_FLAG, "w").write("location block (from GitHub)")
+        elif STATUS["location_reported"] and os.path.exists(kb.LOCATION_FLAG):
+            os.remove(kb.LOCATION_FLAG)
+            STATUS["location_reported"] = False
+            kb.log(["note", "", "", "", "", "", "location block cleared: flag deleted in the repo"])
+        location_blocked = os.path.exists(kb.LOCATION_FLAG)
+        STATUS["location_reported"] = location_blocked
+
         log_rows = read(kb.LOG_FILE).splitlines()[1:]
         equity_rows = read(kb.EQUITY_FILE).splitlines()
         settlements = []
@@ -315,6 +334,7 @@ def sync(payload):
         "state": state,
         "snapshot": snapshot(state),
         "paused": paused,
+        "location_blocked": location_blocked,
         "scan": json.loads(scan) if scan else None,
         "settlements": settlements,
         "fill_rows": extra["fill_rows"],
