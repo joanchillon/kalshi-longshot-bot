@@ -366,7 +366,8 @@ def main():
                               ("metar.csv", kb2.METAR_FIELDS, "metar_rows"),
                               ("predictions.csv", kb2.PRED_FIELDS, "pred_rows"),
                               ("order_books.csv", kb2.BOOK_FIELDS, "book_rows"),
-                              ("queue_positions.csv", kb2.QUEUE_FIELDS, "queue_rows")):
+                              ("queue_positions.csv", kb2.QUEUE_FIELDS, "queue_rows"),
+                              ("shadow_late_favorites.csv", kb2.SHADOW_LF_FIELDS, "shadow_lf_rows")):
         append_new(os.path.join(DATA, name), fields, out.get(key) or [])
     (append_new if out.get("resent") else kb2.append_rows)(os.path.join(DATA, "scan_log.csv"), kb2.SCANLOG_FIELDS, out.get("scan_rows") or [])
     try:                                   # how good are the engine's own estimates? (data/scorecard.md)
