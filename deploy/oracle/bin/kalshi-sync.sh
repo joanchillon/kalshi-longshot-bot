@@ -6,6 +6,13 @@ set -u
 cd /srv/kalshi/app || exit 1
 git config user.name "kapp-engine"; git config user.email "kapp-engine@users.noreply.github.com"
 git pull -q --rebase -X theirs || { git rebase --abort 2>/dev/null; exit 1; }
+# K2 heartbeat: after a sync that reached GitHub, ping healthchecks.io, which alerts Joan when pings stop
+# (VM down, engine hung, push failing). HC_PING_URL comes from /etc/kapp/heartbeat.env (drop-in); no URL, no ping.
+# The URL goes to curl on stdin (-K -), so it never shows in ps; 10 s cap and "|| true": never fails or holds up the sync.
+heartbeat() {
+  [ -n "${HC_PING_URL:-}" ] || return 0
+  printf 'url = "%s"\n' "$HC_PING_URL" | curl -fsS -m 10 -o /dev/null -K - || true
+}
 export ALERT_FILE=/tmp/engine_alert.md REPORT_TITLE_FILE=/tmp/title.txt REPORT_BODY_FILE=/tmp/body.md
 ok=0; /srv/kalshi/venv/bin/python remote_run.py || ok=$?
 if [ -f "$ALERT_FILE" ]; then
@@ -23,7 +30,7 @@ git add data/
 if ! git diff --cached --quiet; then
   git commit -qm "engine run $(date -u +%Y-%m-%dT%H:%MZ)"
   for i in 1 2 3 4 5; do
-    if git pull --rebase -X theirs -q && git push -q; then exit $ok; fi
+    if git pull --rebase -X theirs -q && git push -q; then heartbeat; exit $ok; fi
     git rebase --abort 2>/dev/null || true; sleep $((i * 5))
   done
   echo "could not push data after 5 tries"; exit 1

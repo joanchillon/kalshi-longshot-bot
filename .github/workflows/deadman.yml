@@ -1,0 +1,40 @@
+name: Dead man check
+
+# K2 second layer: read-only look at the repo (last "engine run" commit, engine snapshot host, lease and age).
+# The main dead man alert is the healthchecks.io heartbeat from the Oracle sync (deploy/oracle/README.md):
+# GitHub's own schedules hardly ever fire in this repo, so the schedule below is a best effort extra only.
+on:
+  schedule:
+    - cron: "15,45 * * * *"     # between syncs (:00 and :30); may not fire, see above
+  workflow_dispatch:            # "Run workflow" button, also in the GitHub phone app
+    inputs:
+      simulate_age_min:
+        description: "Test the alert: pretend the last sync is this many minutes old (0 = real check)"
+        type: number
+        default: 0
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: deadman
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Check syncs, open or close the dead man issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SIMULATE_AGE_MIN: ${{ github.event.inputs.simulate_age_min || 0 }}
+        # exit 1 means "problem found" (the issue is the alert, so the run stays green); 3 means the check itself broke
+        run: |
+          rc=0; python3 tools/deadman_check.py --issues --simulate-age-min "$SIMULATE_AGE_MIN" || rc=$?
+          [ "$rc" -le 1 ]

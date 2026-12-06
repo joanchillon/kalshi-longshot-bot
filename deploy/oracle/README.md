@@ -55,6 +55,29 @@ The private key goes in its own file, not in kalshi.env (a multi-line key does n
 (paste the whole PEM, BEGIN to END lines). Demo testing uses the same two files with the demo key.
 Alerts: `sudo nano /etc/kapp/alerts.env`, ALERT_GH_TOKEN = a fine-grained token for this repo with Issues read/write only.
 
+### Outside heartbeat (K2: alert when syncs stop)
+After every sync that reaches GitHub, `kalshi-sync.sh` pings a private healthchecks.io URL. If no ping arrives for
+90 min (check period 30 min, grace 60 min, set on healthchecks.io), healthchecks.io alerts Joan. That covers a dead VM,
+a hung engine and pushes that keep failing. GitHub's own schedules hardly ever fire in this repo, so this check lives
+outside GitHub. The URL is a secret (whoever has it can fake pings): it lives only in `/etc/kapp/heartbeat.env`
+(600 root:root; systemd reads it as root for `kalshi-sync.service` through the drop-in
+`systemd-dropins/kalshi-sync.service.d/heartbeat.conf`). With no file, there is no ping and the sync runs as before.
+
+One-time setup on the VM, right after a sync commit (no engine restart; the sync is a oneshot and the next run picks it up):
+```
+sudo install -m 755 /srv/kalshi/app/deploy/oracle/bin/kalshi-sync.sh /usr/local/bin/
+sudo install -D -m 644 /srv/kalshi/app/deploy/oracle/systemd-dropins/kalshi-sync.service.d/heartbeat.conf \
+     /etc/systemd/system/kalshi-sync.service.d/heartbeat.conf
+sudo install -m 600 -o root -g root /dev/null /etc/kapp/heartbeat.env
+read -rsp "healthchecks.io ping URL (hidden): " u; echo; [[ $u == https://hc-ping.com/* ]] && echo "HC_PING_URL=$u" | sudo tee /etc/kapp/heartbeat.env >/dev/null && echo saved || echo "not a hc-ping.com URL; nothing saved"; unset u
+sudo systemctl daemon-reload
+systemctl cat kalshi-sync.service | grep heartbeat.env     # the drop-in is loaded
+```
+Then wait for the next sync and check that healthchecks.io shows the ping. To pause alerts during planned work
+(a cutover, a long maintenance), pause the check on healthchecks.io first. A second, read-only check of the repo
+(last `engine run` commit, engine snapshot host, lease and age) is `python tools/deadman_check.py`, also runnable
+by hand from the Actions tab (`deadman.yml`).
+
 ## 3. Separation
 Alpaca column: for a later move only; not installed now.
 
