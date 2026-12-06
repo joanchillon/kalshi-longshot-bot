@@ -568,8 +568,10 @@ def load_state():
 
 
 def save_state(st):
-    with open(STATE_FILE, "w") as f:
+    tmp = STATE_FILE + ".tmp"              # atomic: a crash mid write never leaves half a state
+    with open(tmp, "w") as f:
         json.dump(st, f)
+    os.replace(tmp, STATE_FILE)
 
 
 # ---------------------------------------------------------------- core logic
