@@ -40,7 +40,27 @@ LOCK = threading.Lock()
 STATUS = {"synced": False, "pause_reported": False, "location_reported": False, "last_scan": 0.0,
           "last_stop_loss": 0.0, "last_guard": 0.0, "last_error": None, "started": time.time()}
 
-TMP = tempfile.mkdtemp()
+# Where the engine keeps its rows between syncs. Default: a fresh temp folder (Render's disk is wiped
+# anyway), so a restart loses every row since the last sync. ENGINE_PERSIST=1 (Oracle) keeps them in
+# ENGINE_DATA_DIR instead, which must be an absolute path outside the repo's own data/ folder (the
+# sync deletes the engine's files after handing them over).
+PERSIST = os.environ.get("ENGINE_PERSIST", "").strip().lower() in ("1", "true", "yes")
+REPO_DATA = os.path.join(kb.HERE, "data")
+
+
+def work_dir():
+    if not PERSIST:
+        return tempfile.mkdtemp()
+    d = __import__("endpoints").env("ENGINE_DATA_DIR", "DATA_DIR", "")
+    if not d or not os.path.isabs(d) or os.path.realpath(d) == os.path.realpath(REPO_DATA):
+        print(f"refusing to start: ENGINE_PERSIST needs ENGINE_DATA_DIR as an absolute path outside "
+              f"{REPO_DATA} (got {d!r})", file=sys.stderr)
+        raise SystemExit(2)
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+TMP = work_dir()
 kb.DATA_DIR = TMP
 kb.LOG_FILE = os.path.join(TMP, "engine_log.csv")
 kb.EQUITY_FILE = os.path.join(TMP, "equity.csv")
@@ -61,6 +81,7 @@ kb.PRED_FILE = os.path.join(TMP, "predictions.csv")
 kb.BOOK_FILE = os.path.join(TMP, "order_books.csv")
 kb.QUEUE_FILE = os.path.join(TMP, "queue_positions.csv")
 SCAN_FILE = os.path.join(TMP, "last_scan.json")
+PENDING_FILE = os.path.join(TMP, "pending_batch.json")   # used only with ENGINE_PERSIST
 
 kb.load_config()
 kb.load_env()
@@ -123,13 +144,42 @@ def read(path):
 PENDING = {}                       # last batch handed to GitHub, kept until GitHub confirms it saved it
 
 
+def save_pending():
+    """With ENGINE_PERSIST the unconfirmed batch also survives a restart (written atomically)."""
+    if not PERSIST:
+        return
+    tmp = PENDING_FILE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(PENDING, f)
+    os.replace(tmp, PENDING_FILE)
+
+
+def load_pending():
+    if not PERSIST:
+        return
+    try:
+        with open(PENDING_FILE) as f:
+            data = json.load(f)
+        if data.get("id"):
+            PENDING.update(data)
+    except (OSError, ValueError):
+        pass
+
+
+load_pending()
+
+
 REPO = os.environ.get("RENDER_GIT_REPO_SLUG") or __import__("endpoints").REPO
 
 
 def restore_from_github():
     """Right after a restart, before trading on our own: pull the last saved state and the
     pause flag straight from the repo, so a restart never forgets the peak, the add-ons
-    done, or a pause. Works while the repo is public; if it can't, the first sync merges."""
+    done, or a pause. With ENGINE_PERSIST (Oracle) it reads the synced repo checkout on this machine,
+    which keeps working when the repo is private. Otherwise it reads the public repo; if it can't,
+    the first sync merges."""
+    if PERSIST:
+        return restore_from_local()
     import requests
     base = f"https://raw.githubusercontent.com/{REPO}/main/data/"
     try:
@@ -153,6 +203,24 @@ def restore_from_github():
     except Exception:
         pass
     return False
+
+
+def restore_from_local():
+    """Same as restore_from_github, from this machine's repo checkout (pulled every sync)."""
+    for name, flag, text in (("PAUSED.flag", kb.PAUSE_FLAG, "paused (restored from the repo copy)"),
+                             ("LOCATION_BLOCKED.flag", kb.LOCATION_FLAG,
+                              "location block (restored from the repo copy)")):
+        if os.path.exists(os.path.join(REPO_DATA, name)):
+            with open(flag, "w") as f:
+                f.write(text)
+    try:
+        with open(os.path.join(REPO_DATA, "state.json")) as f:
+            saved = json.load(f)
+    except (OSError, ValueError):
+        return False
+    with LOCK:
+        kb.save_state(merge_state(saved, kb.load_state()))
+    return True
 
 
 # ---------------------------------------------------------------- the loop
@@ -316,6 +384,7 @@ def sync(payload):
         import uuid
         PENDING.clear()
         PENDING.update(id=uuid.uuid4().hex, log_rows=log_rows, equity_rows=equity_rows, extra=extra)
+        save_pending()                     # before the files go: a restart now still resends them
         for path in (kb.LOG_FILE, kb.EQUITY_FILE, kb.FILL_FILE, kb.CLV_FILE, kb.FEATURE_FILE, kb.PICK_FILE, kb.CERTAIN_FILE, kb.SCANLOG_FILE, kb.ORDERS_FILE, kb.METAR_FILE, kb.PRED_FILE, kb.BOOK_FILE, kb.QUEUE_FILE, kb.SHADOW_LF_FILE):
             if os.path.exists(path):
                 os.remove(path)
