@@ -240,4 +240,54 @@ open(os.path.join(d, "flag_sync.json"), "w").write("not json")
 o = engine(d, repo_copy(), 'x = server.sync({}); out([x["resent"], x["paused"], x["location_blocked"]])')
 ok(o[0] == [False, False, False], o)
 
+# 18. malformed recovery files: never crash startup or a sync, never invent an ack, never clear a flag
+BAD_PENDING = [None, [], "text", 5, True, {}, {"id": ""}, {"id": 5, "log_rows": [], "equity_rows": [], "extra": {}},
+               {"id": "x"}, {"id": "x", "log_rows": "r", "equity_rows": [], "extra": {}},
+               {"id": "x", "log_rows": [1], "equity_rows": [], "extra": {}},
+               {"id": "x", "log_rows": [], "equity_rows": None, "extra": {}},
+               {"id": "x", "log_rows": [], "equity_rows": [], "extra": []},
+               {"id": "x", "log_rows": [], "equity_rows": [], "extra": {"fill_rows": "r"}},
+               {"id": "x", "log_rows": [], "equity_rows": [], "extra": {"fill_rows": [1, 2]}},
+               {"id": ["x"], "log_rows": [], "equity_rows": [], "extra": {}}]
+for bad in BAD_PENDING:
+    d = tempfile.mkdtemp()
+    json.dump(bad, open(os.path.join(d, "pending_batch.json"), "w"))
+    o = engine(d, repo_copy(), """
+open(kb.LOG_FILE, "w").write("h\\nnow\\n")
+x = server.sync({"ack": "x"}); out([x["log_rows"], x["resent"]])""")
+    ok(o[0] == [["now"], False], ("bad pending ignored", bad, o))
+
+# a well formed saved batch still loads and is resent
+d = tempfile.mkdtemp()
+json.dump({"id": "b0", "log_rows": ["old"], "equity_rows": [], "extra": {"fill_rows": [{"a": "1"}]}},
+          open(os.path.join(d, "pending_batch.json"), "w"))
+o = engine(d, repo_copy(), 'x = server.sync({"ack": "other"}); out([x["log_rows"], x["resent"], x["fill_rows"]])')
+ok(o[0] == [["old"], True, [{"a": "1"}]], ("good pending resent", o))
+
+BAD_FLAGS = [None, [], "text", 7, {"pause": None, "location": []},
+             {"pause": {"confirmed": "yes"}, "location": {"confirmed": 1}},
+             {"pause": {"sent_in": 5, "sent_mtime": 1, "confirmed": True},
+              "location": {"sent_in": "b", "sent_mtime": "1", "confirmed": True}},
+             {"pause": {"confirmed": True}, "location": {"sent_in": "b", "confirmed": True}},
+             {"pause": {"sent_in": "", "sent_mtime": None, "confirmed": True},
+              "location": {"sent_in": "b", "sent_mtime": True, "confirmed": True}}]
+for bad in BAD_FLAGS:
+    d = tempfile.mkdtemp()
+    open(os.path.join(d, "PAUSED.flag"), "w").write("paused")
+    open(os.path.join(d, "LOCATION_BLOCKED.flag"), "w").write("blocked")
+    json.dump(bad, open(os.path.join(d, "flag_sync.json"), "w"))
+    o = engine(d, repo_copy(ack="b"), """
+out(server.restore_from_github()); out(flags())
+x = server.sync({"ack": "b"}); out([x["paused"], x["location_blocked"]]); out(flags())""")
+    ok(o == [True, [True, True], [True, True], [True, True]], ("bad flag record never clears a flag", bad, o))
+
+# a state.json with the wrong root type: restore refuses it (no self start), sync still works
+for bad in ([], None, "x", 3):
+    rd = repo_copy()
+    json.dump(bad, open(os.path.join(rd, "state.json"), "w"))
+    d = tempfile.mkdtemp()
+    json.dump(bad, open(os.path.join(d, "state.json"), "w"))
+    o = engine(d, rd, 'out(server.restore_from_github()); x = server.sync({}); out(x["state"].get("peak_equity_c"))')
+    ok(o[0] is False and o[1] == 0, ("bad state.json", bad, o))
+
 print(f"All {checks} persistence checks passed.")

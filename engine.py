@@ -562,9 +562,12 @@ def log(row):
 def load_state():
     try:
         with open(STATE_FILE) as f:
-            return json.load(f)
+            st = json.load(f)
+        if isinstance(st, dict):
+            return st
     except Exception:
-        return {"peak_equity_c": 0}
+        pass
+    return {"peak_equity_c": 0}
 
 
 def save_state(st):

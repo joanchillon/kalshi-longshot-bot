@@ -167,16 +167,34 @@ def save_pending():
     os.replace(tmp, PENDING_FILE)
 
 
+def _rows_ok(x, kind):
+    return isinstance(x, list) and all(isinstance(r, kind) for r in x)
+
+
+def pending_ok(data):
+    """A saved batch is used only if every part has the shape sync() wrote. Anything else is
+    ignored: those rows were already handed over once, and nothing is invented."""
+    if not isinstance(data, dict) or not isinstance(data.get("id"), str) or not data["id"]:
+        return False
+    if not _rows_ok(data.get("log_rows"), str) or not _rows_ok(data.get("equity_rows"), str):
+        return False
+    extra = data.get("extra")
+    return isinstance(extra, dict) and all(isinstance(k, str) and _rows_ok(v, dict) for k, v in extra.items())
+
+
 def load_pending():
     if not PERSIST:
         return
     try:
         with open(PENDING_FILE) as f:
             data = json.load(f)
-        if data.get("id"):
-            PENDING.update(data)
     except (OSError, ValueError):
-        pass
+        return
+    if pending_ok(data):
+        PENDING.update(id=data["id"], log_rows=data["log_rows"], equity_rows=data["equity_rows"],
+                      extra=data["extra"])
+    else:
+        print("pending_batch.json ignored: not a batch this server wrote", file=sys.stderr)
 
 
 load_pending()
@@ -203,14 +221,29 @@ def _mtime(path):
         return None
 
 
+def _flag_record(rec):
+    """One flag's record, or the safe default (not confirmed: never clears a flag) if any field is
+    missing or has the wrong type."""
+    default = {"sent_in": None, "sent_mtime": None, "confirmed": False}
+    if not isinstance(rec, dict):
+        return default
+    sent_in, mtime, conf = rec.get("sent_in"), rec.get("sent_mtime"), rec.get("confirmed")
+    if not (sent_in is None or (isinstance(sent_in, str) and sent_in)) \
+            or not (mtime is None or (isinstance(mtime, int) and not isinstance(mtime, bool))) \
+            or not isinstance(conf, bool):
+        return default
+    return {"sent_in": sent_in, "sent_mtime": mtime, "confirmed": conf}
+
+
 def load_flags():
     try:
         with open(FLAGS_FILE) as f:
             data = json.load(f)
     except (OSError, ValueError):
         data = {}
-    return {k: {"sent_in": None, "sent_mtime": None, "confirmed": False, **(data.get(k) or {})}
-            for k in FLAG_NAMES}
+    if not isinstance(data, dict):
+        data = {}
+    return {k: _flag_record(data.get(k)) for k in FLAG_NAMES}
 
 
 def save_flags(flags):
@@ -301,6 +334,8 @@ def restore_from_local():
         with open(os.path.join(REPO_DATA, "state.json")) as f:
             saved = json.load(f)
     except (OSError, ValueError):
+        return False
+    if not isinstance(saved, dict):
         return False
     with LOCK:
         kb.save_state(merge_state(saved, kb.load_state()))
