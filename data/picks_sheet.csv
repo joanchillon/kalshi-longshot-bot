@@ -1,4 +1,5 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
+2026-12-06 20:01,KXHIGHCHI-26DEC07-B39.5,"Will the maximum temperature be 39-40° on Dec 7, 2",Weather,6.0,97.0,5.82,Open,,,
 2026-12-06 19:03,KXLOWTSAN-26DEC07-B44.5,"Will the minimum temperature be 44-45° on Dec 7, 2",Weather,6.0,94.0,5.64,Open,,,
 2026-12-06 17:40,KXRAIN-26DEC07-SAN,"Will it rain in San Diego on Dec 7, 2026?",Weather,6.0,95.0,5.7,Open,,,
 2026-12-06 17:40,KXHIGHDEN-26DEC07-T37,"Will the maximum temperature be <37° on Dec 7, 202",Weather,6.0,97.0,5.82,Open,,,
