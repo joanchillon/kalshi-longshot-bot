@@ -9,8 +9,10 @@ Rules, over the engine's weather tails first bought at or after TAILS_FROM, in s
 (a loss is profit_c < 0 in settlements.csv, fees and partial settlements included):
   a  one ticker loses more than BIG_LOSS_FRAC (2 x 3%) of the current equity
   b  the tails' total P&L is below -$12 (CUM_LOSS_C)
-  c  3 or more losses among the first 50 tails
-  d  6 or more losses among the first 100 tails, and from then on in the last 100
+  c  4 or more losses among the first 50 tails
+  d  9 or more losses among the first 100 tails, and from then on in the last 100
+(c and d recalibrated by the Validator on Dec 6 2026, before any trip: watched continuously,
+3-in-50 and 6-in-100 would have paused by mistake in about 19% and 67% of normal 3 month runs)
 Each rule trips once for the same facts: a again only for another ticker; b and d again only after
 Joan's ack and a new loss; c never again. Missing or unreadable data never pauses: it alerts
 (at most every 12 h) and the other limits (daily stop, 30% drawdown, 300 pick stop rule) still hold.
@@ -23,8 +25,8 @@ import time
 TAILS_FROM = "2026-12-01T16:00"     # same start as remote_run.JUDGE_FROM; move it only with Joan
 BIG_LOSS_FRAC = 0.06                # rule a: 2 x the 3% pick size; fixed on purpose, not tied to SIZE_MAX
 CUM_LOSS_C = 1200                   # rule b: below -$12 (Validator's adjustment of "below $0", Dec 6)
-FIRST_N, FIRST_LOSSES = 50, 3       # rule c
-WINDOW_N, WINDOW_LOSSES = 100, 6    # rule d
+FIRST_N, FIRST_LOSSES = 50, 4       # rule c (was 3: ~19% false pauses in 3 months)
+WINDOW_N, WINDOW_LOSSES = 100, 9    # rule d (was 6: ~67% false pauses in 3 months)
 NODATA_REPEAT_S = 12 * 3600
 
 STATE_NAME = "tails_brake.json"
