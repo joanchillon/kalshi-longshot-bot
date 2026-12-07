@@ -160,6 +160,7 @@ jobs:
         if: always()
         run: |
           python tools/run_manifest.py --kind backtest --label "d${BT_DAYS}-t${BT_TO}" --dest runs --changed-only \
+            --result-type BACKTEST --data-days-ago "$BT_DAYS" "$BT_TO" \
             --output 'data/backtest*.md' --output 'data/backtest_picks*.csv' \
             --output data/research/report.md --output 'data/research/fill_calibration.*'
       - uses: actions/upload-artifact@v4

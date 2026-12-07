@@ -46,7 +46,7 @@ jobs:
       - name: Pack results with manifest
         if: always()
         run: |
-          python tools/run_manifest.py --kind analysis --label "$(basename "$SCRIPT" .py)" --dest runs --changed-only \
+          python tools/run_manifest.py --kind analysis --label "$(basename "$SCRIPT" .py)" --dest runs --changed-only --result-type RESEARCH \
             --input data/backtest_picks.csv \
             --output data/world_analysis.md --output data/forecast_test.md \
             --output data/selfcheck.md --output data/sell_test.md --output data/research

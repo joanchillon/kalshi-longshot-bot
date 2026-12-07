@@ -5,11 +5,15 @@ artifact, and on the PC the same layout is used under D:\\Research\\kalshi\\resu
 
 Folder name: <UTC date and time>_<sha7>_<kind>_<label>, e.g. 20261206T2300Z_dc44096_backtest_d180-t0.
 manifest.json: code SHA and ref, run id, kind, label, settings (BT_* and the analysis
-inputs), Python and package versions, SHA-256 of each input file and of each output.
+inputs), Python and package versions, SHA-256 of each input file and of each output, and
+result_type (BACKTEST, OOS, PAPER, LIVE, SHADOW, RESEARCH: never mix types in one figure),
+asof_utc, data_range_utc (the window the run covers, so OOS can be checked) and environment
+(actions or pc).
 
 Usage:
     python tools/run_manifest.py --kind backtest --label d180-t0 --dest runs \\
-        --input data/backtest_picks.csv --output data/backtest*.md --output data/research --changed-only
+        --input data/backtest_picks.csv --output data/backtest*.md --output data/research --changed-only \\
+        --result-type BACKTEST --data-days-ago 180 0
 Prints the folder it wrote. Standard library only.
 """
 import argparse
@@ -27,6 +31,25 @@ import time
 SETTING_PREFIXES = ("BT_",)
 SETTING_NAMES = ("SCRIPT", "PIP")
 LABEL_RE = re.compile(r"[^A-Za-z0-9_.-]+")
+# what kind of number the run produces; never mix types in one figure (research standard)
+RESULT_TYPES = ("BACKTEST", "OOS", "PAPER", "LIVE", "SHADOW", "RESEARCH")
+ISO_FMT = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def iso(t):
+    return time.strftime(ISO_FMT, time.gmtime(t))
+
+
+def days_ago_range(from_days, to_days, asof):
+    """Data window of a replay that covers from_days ago to to_days ago, counted from asof."""
+    f, t = int(from_days), int(to_days)
+    if f < t or t < 0:
+        raise ValueError(f"bad window: from {f} days ago to {t} days ago")
+    return {"from": iso(asof - f * 86400), "to": iso(asof - t * 86400)}
+
+
+def environment(env):
+    return "actions" if env.get("GITHUB_ACTIONS") == "true" else "pc"
 
 
 def sha256(path):
@@ -105,9 +128,15 @@ def folder_name(kind, label, env, now):
     return "_".join(parts)
 
 
-def build(kind, label, dest, inputs, outputs, env=None, now=None, root=".", changed_only=False):
+def build(kind, label, dest, inputs, outputs, env=None, now=None, root=".", changed_only=False,
+          result_type=None, asof=None, data_range=None):
+    """asof: the moment the data was taken (epoch, default now). data_range: {"from", "to"} UTC
+    strings of the window the run covers, or None when the run has no time window."""
+    if result_type not in RESULT_TYPES:
+        raise ValueError(f"result_type must be one of {', '.join(RESULT_TYPES)}, got {result_type!r}")
     env = os.environ if env is None else env
     now = time.time() if now is None else now
+    asof = now if asof is None else asof
     name = folder_name(kind, label, env, now)
     run_dir = os.path.join(dest, name)
     os.makedirs(run_dir, exist_ok=True)
@@ -125,7 +154,11 @@ def build(kind, label, dest, inputs, outputs, env=None, now=None, root=".", chan
         "kind": kind,
         "label": label,
         "folder": name,
-        "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)),
+        "created_utc": iso(now),
+        "result_type": result_type,
+        "asof_utc": iso(asof),
+        "data_range_utc": data_range,
+        "environment": environment(env),
         "code": {"sha": env.get("GITHUB_SHA", ""), "ref": env.get("GITHUB_REF", ""),
                  "repo": env.get("GITHUB_REPOSITORY", "")},
         "github_run": {"id": env.get("GITHUB_RUN_ID", ""), "attempt": env.get("GITHUB_RUN_ATTEMPT", "")},
@@ -151,8 +184,28 @@ def main(argv=None):
     ap.add_argument("--output", action="append", default=[])
     ap.add_argument("--changed-only", action="store_true",
                     help="keep only outputs that git sees as new or changed")
+    ap.add_argument("--result-type", required=True, choices=RESULT_TYPES)
+    ap.add_argument("--data-days-ago", nargs=2, metavar=("FROM", "TO"),
+                    help="the run covers FROM days ago to TO days ago (backtest windows)")
+    ap.add_argument("--data-from", help="start of the data window, UTC (YYYY-MM-DDTHH:MM:SSZ)")
+    ap.add_argument("--data-to", help="end of the data window, UTC")
     a = ap.parse_args(argv)
-    run_dir, m = build(a.kind, a.label, a.dest, a.input, a.output, changed_only=a.changed_only)
+    now = time.time()
+    if a.data_days_ago and (a.data_from or a.data_to):
+        ap.error("use --data-days-ago or --data-from/--data-to, not both")
+    if bool(a.data_from) != bool(a.data_to):
+        ap.error("--data-from and --data-to go together")
+    rng = None
+    if a.data_days_ago:
+        rng = days_ago_range(a.data_days_ago[0], a.data_days_ago[1], now)
+    elif a.data_from:
+        for v in (a.data_from, a.data_to):
+            time.strptime(v, ISO_FMT)          # refuse anything that is not a UTC timestamp
+        if a.data_from > a.data_to:
+            ap.error("--data-from is after --data-to")
+        rng = {"from": a.data_from, "to": a.data_to}
+    run_dir, m = build(a.kind, a.label, a.dest, a.input, a.output, now=now, changed_only=a.changed_only,
+                       result_type=a.result_type, data_range=rng)
     print(run_dir)
     print(len(m["outputs"]), "output files")
     return 0

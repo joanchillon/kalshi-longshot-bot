@@ -53,6 +53,9 @@ assert "needs: [check, slice]" in TEXT["backtest"] and "needs.check.result == 's
 a = TEXT["analysis"]
 assert a.index("tools/research_inputs.py analysis") < a.index("pip install") < a.index('python "$SCRIPT"')
 assert "BT_RULES='" not in TEXT["backtest"]          # the old quoted paste is gone
+# every manifest says what kind of result it is; a backtest also records its data window
+assert '--result-type BACKTEST --data-days-ago "$BT_DAYS" "$BT_TO"' in TEXT["backtest"]
+assert "--result-type RESEARCH" in TEXT["analysis"]
 
 # 3. input checks: what the workflows accept and refuse
 good = {"BT_DAYS": "180", "BT_TO": "0", "BT_ALL": "0", "BT_LONG": "1", "BT_MVE": "0", "BT_MAKERFEE": "0",
@@ -107,11 +110,47 @@ with tempfile.TemporaryDirectory() as root:
     try:
         run_dir, m = rm.build("backtest", "d180-t0", "runs", ["data/backtest_picks.csv"],
                               ["data/backtest*.md", "data/research"], env=env, now=1796601600,
-                              changed_only=True)
+                              changed_only=True, result_type="BACKTEST",
+                              data_range=rm.days_ago_range("180", "0", 1796601600))
         _, m_all = rm.build("backtest", "all", "runs2", [], ["data/backtest*.md", "data/research"],
-                            env=env, now=1796601600)
+                            env=dict(env, GITHUB_ACTIONS="true"), now=1796601600, result_type="RESEARCH",
+                            asof=1796515200)
+        # result_type is required and from the closed list; nothing is written without it
+        for bad in (None, "backtest", "MIXED"):
+            try:
+                rm.build("backtest", "x", "runs3", [], [], env=env, now=1796601600, result_type=bad)
+                raise AssertionError(f"result_type {bad!r} accepted")
+            except ValueError:
+                pass
+        assert not os.path.exists("runs3")
+        # command line: --data-days-ago, or --data-from/--data-to as UTC timestamps; bad combos refused
+        for args in (["--data-days-ago", "0", "180"], ["--data-from", "2026-12-01"],
+                     ["--data-from", "2026-12-01", "--data-to", "2026-12-02"],
+                     ["--data-from", "2026-12-02T00:00:00Z", "--data-to", "2026-12-01T00:00:00Z"],
+                     ["--data-days-ago", "9", "0", "--data-from", "2026-12-01T00:00:00Z",
+                      "--data-to", "2026-12-02T00:00:00Z"], ["--result-type", "MIXED"], []):
+            argv = ["--kind", "k", "--dest", "runs4"] + (args if args and args[0] == "--result-type"
+                                                         else ["--result-type", "OOS"] + args)
+            if not args:
+                argv = ["--kind", "k", "--dest", "runs4"]           # no --result-type at all
+            try:
+                rm.main(argv)
+                raise AssertionError(f"accepted {argv}")
+            except (SystemExit, ValueError):
+                pass
+        assert rm.main(["--kind", "oos", "--dest", "runs5", "--result-type", "OOS",
+                        "--data-from", "2025-12-01T00:00:00Z", "--data-to", "2026-06-01T00:00:00Z"]) == 0
+        m_cli = json.load(open(os.path.join("runs5", os.listdir("runs5")[0], "manifest.json"), encoding="utf-8"))
     finally:
         os.chdir(cwd)
+    assert m["result_type"] == "BACKTEST" and m_all["result_type"] == "RESEARCH"
+    assert m["data_range_utc"] == {"from": "2026-06-10T00:00:00Z", "to": "2026-12-07T00:00:00Z"}
+    assert m["asof_utc"] == "2026-12-07T00:00:00Z" and m_all["asof_utc"] == "2026-12-06T00:00:00Z"
+    assert m_all["data_range_utc"] is None
+    assert m["environment"] == "pc" and m_all["environment"] == "actions"
+    assert m_cli["result_type"] == "OOS"
+    assert m_cli["data_range_utc"] == {"from": "2025-12-01T00:00:00Z", "to": "2026-06-01T00:00:00Z"}
+    assert rm.days_ago_range(30, 30, 1796601600)["from"] == "2026-11-07T00:00:00Z"
     assert sorted(m["outputs"]) == ["data/backtest.md", "data/research/new.md"], m["outputs"]
     assert sorted(m_all["outputs"]) == ["data/backtest.md", "data/research/kept.md", "data/research/new.md"]
     assert m["outputs_filter"].startswith("changed") and m_all["outputs_filter"] == "all"
