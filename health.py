@@ -35,6 +35,25 @@ def _equity():
     return out
 
 
+LOCATION_FILE = "location_check.json"
+LOCATION_WARN_DAYS = 6
+
+
+def location_check_age_days(now):
+    """Days since data/location_check.json's last_verified_utc; None when unknown or unreadable."""
+    try:
+        with open(os.path.join(DATA, LOCATION_FILE)) as f:
+            when = json.load(f).get("last_verified_utc")
+        if not when:
+            return None
+        t = dt.datetime.fromisoformat(when.replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=dt.timezone.utc)
+        return (now - t.timestamp()) / 86400
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+
+
 def check(out, state, now=None):
     """Problems as {key: message}. `out` is the server's sync answer, `state` the saved state."""
     now = now or time.time()
@@ -53,6 +72,20 @@ def check(out, state, now=None):
             now - st.get("started", now) < 3600:
         issues["state_not_restored"] = ("Server restarted and could not load its saved memory from GitHub; "
                                         "it will merge at this sync, check the next health report")
+
+    # the lease: a live engine that does not hold it sends no orders (fail closed), so someone must look
+    snap = out.get("snapshot") or {}
+    if snap.get("lease_held") is False and snap.get("dry_run") is False:
+        issues["lease_lost"] = (f"Lease not held: the live engine on {snap.get('host') or '?'} sends no new orders. "
+                                "Check data/lease.json and LEASE_FILE on the server. If the lease was set to none on purpose "
+                                "(emergency stop), ignore this")
+
+    # Kalshi's location verification expires every 7 days and only Joan renews it (API keys page on Kalshi).
+    # data/location_check.json records the last renewal (updated by PR when Joan says it is done).
+    days = location_check_age_days(now)
+    if days is not None and days >= LOCATION_WARN_DAYS:
+        issues["location_check"] = (f"Kalshi location check is {days:.1f} days old (expires at 7): renew it on "
+                                    "the Kalshi API keys page, then update data/location_check.json")
 
     # a location refusal blocks new orders until a person clears it: remind every 12 hours
     if out.get("location_blocked"):

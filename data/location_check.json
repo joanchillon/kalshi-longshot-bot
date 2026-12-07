@@ -1,0 +1,4 @@
+{
+ "last_verified_utc": null,
+ "how": "Joan renews the Kalshi location check on the Kalshi API keys page every 7 days; then this date is set by PR (UTC). health.py alerts with a mention from 6 days on. null = not known yet: no alert."
+}
