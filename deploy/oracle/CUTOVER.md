@@ -9,7 +9,7 @@ No multi-week parallel period. The safety comes from three layers, not from wait
 - The lease is the file data/lease.json on main. "Nobody" is `{"owner": "none"}`; Oracle is `{"owner": "oracle-kapp-main"}`. Each change is one small commit to that file on main (by me or Joan, from GitHub's web editor or git).
 - Render auto-deploys main, but its build filter ignores `data/**` and `**/*.md` (checked in Render's service settings, Dec 4 2026), the same reason the 30-minute data syncs never restart it. So a lease commit does NOT redeploy or restart Render, and its unsynced rows stay in memory until the next sync.
 - Never commit a lease change together with code (any .py or .github change restarts Render). Check the commit touches only data/lease.json.
-- Both engines read the lease from the public raw.githubusercontent.com URL (or LEASE_FILE when set). If the repo is made private later, those reads fail, which blocks all orders (fail closed). Before going private the lease must move: Oracle reads it from its own synced copy via LEASE_FILE, or from a token-authenticated read. Listed in oracle-migration-plan.md.
+- Without LEASE_FILE an engine reads the lease from the public raw.githubusercontent.com URL; with the repo private those reads fail and every order is blocked (fail closed). Oracle reads it from its own synced copy via LEASE_FILE since Dec 6 2026 (K19), so a lease change reaches it at the next sync (up to 30 min). Render has no LEASE_FILE: with the repo private it can never hold the lease, and the Render rollback below (R1-R5) would need it added first.
 
 ## Before cutover (must be done)
 | # | What | Who | Time |
