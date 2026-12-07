@@ -141,6 +141,11 @@ SHADOW_LF_MIN_VOLUME = 100        # contracts traded in the last day (research: 
 SHADOW_LF_SPORT_WORDS = ("GAME", "MATCH", "SPREAD", "BTTS", "FIGHT", "ADVANCE")   # series not yet categorized
 PICK_FILE = os.path.join(DATA_DIR, "picks.csv")          # every fill the engine gets, for the Picks sheet
 PICK_FIELDS = ["fill_time", "ticker", "contracts", "no_price_c", "cost_usd"]
+# Tax records (K-fiscal, CONTEXTO 8): EVERY fill Kalshi reports, buys and sells, any side, with its ids
+# and fee, so each row can be matched with Kalshi's own P&L report. picks.csv stays as it is.
+ALL_FILL_FILE = os.path.join(DATA_DIR, "fills.csv")
+ALL_FILL_FIELDS = ["created_time", "trade_id", "order_id", "ticker", "side", "action", "count",
+                   "yes_price_c", "no_price_c", "fee_c", "is_taker"]
 FEATURE_FIELDS = ["time", "ticker", "mtype", "yes_mid", "spread", "hours_left", "vol24",
                   "yes_move_24h", "yes_move_open", "book_yes_top3", "book_no_top3", "book_ratio",
                   "yes_taker_1h", "no_taker_1h", "yes_trades_1h", "biggest_yes_1h", "temp_margin_f",
@@ -1255,6 +1260,32 @@ def append_rows(path, fields, rows):
             w.writerow({k2: r.get(k2, "") for k2 in fields})
 
 
+def fill_record(f):
+    """One fills.csv row from a Kalshi fill, in old or new field names. Prices and fee in cents."""
+    def c(*names):
+        for n in names:
+            v = f.get(n)
+            if v not in (None, ""):
+                if n.endswith("_dollars") or isinstance(v, str) and "." in v:
+                    x = round(float(v) * 100, 4)        # keep fractions of a cent (fees)
+                    return int(x) if x == int(x) else x
+                x = float(v)                            # never truncate a non whole number
+                return int(x) if x == int(x) else x
+        return ""
+    taker = f.get("is_taker")
+    return {"created_time": f.get("created_time") or "",
+            "trade_id": str(f.get("trade_id") or f.get("fill_id") or ""),
+            "order_id": str(f.get("order_id") or ""),
+            "ticker": f.get("ticker") or f.get("market_ticker") or "",
+            "side": str(f.get("side") or f.get("outcome_side") or "").lower(),
+            "action": str(f.get("action") or "").lower(),
+            "count": num(f, "count"),
+            "yes_price_c": c("yes_price", "yes_price_dollars"),
+            "no_price_c": c("no_price", "no_price_dollars"),
+            "fee_c": c("fee_cost", "fee", "fees"),
+            "is_taker": "" if taker is None else bool(taker)}
+
+
 def _is_no_buy(f):
     """True for a fill that bought NO (what the engine does), in old or new field names."""
     side = str(f.get("side") or f.get("outcome_side") or "").lower()
@@ -1274,8 +1305,14 @@ def track_fills(k, st):
     pend = st.setdefault("fills_pending", {})
     since = int(st.get("fills_ts") or (time.time() - 86400))
     newest = since
+    all_rows = []
+    seen = st.setdefault("all_fills_done", [])
     for f in k.paged("/portfolio/fills", "fills", {"limit": 200, "min_ts": since}):
         t = f.get("ticker") or f.get("market_ticker") or ""
+        row = fill_record(f)
+        if row["trade_id"] and row["trade_id"] not in seen:     # every fill, once, for the tax records
+            seen.append(row["trade_id"])
+            all_rows.append(row)
         if not _is_no_buy(f):            # every NO buy is logged: the owner doesn't trade by hand,
             continue                     # and a restart can briefly forget which tickers are ours
         key = str(f.get("fill_id") or f.get("trade_id") or f"{t}:{f.get('created_time')}")
@@ -1317,6 +1354,8 @@ def track_fills(k, st):
         done.append(key)
         del done[:-500]
     append_rows(FILL_FILE, FILL_FIELDS, rows)
+    append_rows(ALL_FILL_FILE, ALL_FILL_FIELDS, all_rows)
+    del seen[:-300]                  # only to skip re-sends between syncs; the sync dedupes by trade_id
     return len(rows)
 
 

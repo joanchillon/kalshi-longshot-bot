@@ -146,6 +146,23 @@ def equity_marks():
     return out
 
 
+EQUITY_V2 = os.path.join(DATA, "equity_v2.csv")
+EQUITY_V2_HEADER = "time,equity_usd,cash_usd"
+
+
+def write_equity_v2(rows):
+    """The same balance rows as equity.csv, in a file with a header (tax records).
+    equity.csv itself is raw data with no header and is never rewritten."""
+    new = not os.path.exists(EQUITY_V2)
+    rows = new_lines(EQUITY_V2, rows) if not new else rows
+    if not rows:
+        return
+    with open(EQUITY_V2, "a") as f:
+        if new:
+            f.write(EQUITY_V2_HEADER + "\n")
+        f.write("\n".join(rows) + "\n")
+
+
 def render_hours():
     """(hours awake so far this month, hours left in the month), counted from the
     balance rows the engine writes every scan: each half hour with a row = awake."""
@@ -341,6 +358,7 @@ def main():
     if out["equity_rows"]:
         with open(EQUITY, "a") as f:
             f.write("\n".join(out["equity_rows"]) + "\n")
+        write_equity_v2(out["equity_rows"])
     with open(STATE, "w") as f:
         json.dump(out["state"], f)
     if out.get("snapshot"):                                 # positions, resting orders and state digest
@@ -377,6 +395,8 @@ def main():
     import engine as kb2
     append_new(os.path.join(DATA, "fill_quality.csv"), kb2.FILL_FIELDS, out.get("fill_rows") or [],
                key_fields=["fill_time", "ticker", "no_paid_c"])
+    append_new(os.path.join(DATA, "fills.csv"), kb2.ALL_FILL_FIELDS, out.get("all_fill_rows") or [],
+               key_fields=["trade_id"])        # one row per trade, whatever format it is resent in
     for name, fields, key in (("pick_features.csv", kb2.FEATURE_FIELDS, "feature_rows"),
                               ("picks.csv", kb2.PICK_FIELDS, "pick_rows"),
                               ("certain_no.csv", kb2.CERTAIN_FIELDS, "certain_rows"),
