@@ -99,7 +99,7 @@ for dirpath, _, files in os.walk(ROOT):
                     if args and args[0] in ("POST", "PUT") and fnode.name not in ("submit_order", "req"):
                         offenders.append(f"{fn}:{fnode.name}:{c.lineno} {args}")
 assert not offenders, offenders
-assert {"add_on_spikes", "stop_loss", "run_once"} <= users, users       # add-ons, stop losses, new picks
+assert {"add_on_spikes", "stop_loss", "_scan"} <= users, users          # add-ons, stop losses, new picks (run_once -> _scan, K18)
 
 # 4b. K7: inside submit_order the lease is checked first, then the risk gate, and only then the POST;
 #     the gate really consults risk.reasons and can raise RiskBlocked; risk.py itself sends nothing

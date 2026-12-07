@@ -94,6 +94,10 @@ os.makedirs(DATA_DIR, exist_ok=True)
 LOG_FILE = os.path.join(DATA_DIR, "engine_log.csv")
 EQUITY_FILE = os.path.join(DATA_DIR, "equity.csv")
 STATE_FILE = os.path.join(DATA_DIR, "state.json")
+# Caches the engine rebuilds by itself (K18): kept next to the state on the server, never
+# synced to GitHub, so state.json stays small and is written fast.
+CACHE_FILE = os.path.join(DATA_DIR, "cache.json")
+CACHE_KEYS = ("scanlog", "wx_normals")
 PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
 # Kalshi refused a new order because of where we are (HTTP 403 on order create). Its docs say not
 # to retry these, so the engine stops opening positions until a person checks the account and
@@ -627,22 +631,54 @@ def log(row):
     print(" | ".join(str(x) for x in row))
 
 
-def load_state():
+def _read_json(path):
     try:
-        with open(STATE_FILE) as f:
-            st = json.load(f)
-        if isinstance(st, dict):
-            return st
+        with open(path) as f:
+            d = json.load(f)
+        if isinstance(d, dict):
+            return d
     except Exception:
         pass
-    return {"peak_equity_c": 0}
+    return None
 
 
-def save_state(st):
-    tmp = STATE_FILE + ".tmp"              # atomic: a crash mid write never leaves half a state
+def _write_json(path, d):
+    tmp = path + ".tmp"                    # atomic: a crash mid write never leaves half a file
     with open(tmp, "w") as f:
-        json.dump(st, f)
-    os.replace(tmp, STATE_FILE)
+        json.dump(d, f)
+    os.replace(tmp, path)
+
+
+def load_state(with_cache=False):
+    """The engine's state. with_cache (the scan only) adds the caches from CACHE_FILE; a cache
+    still inside an old state.json wins, so nothing is lost the first time after an update."""
+    st = _read_json(STATE_FILE) or {"peak_equity_c": 0}
+    if with_cache:
+        cache = _read_json(CACHE_FILE) or {}
+        for key in CACHE_KEYS:
+            if key not in st and isinstance(cache.get(key), dict):
+                st[key] = cache[key]
+    return st
+
+
+def save_state(st, cache=False):
+    """Write the state without the caches (they never go to GitHub). cache=True, once per scan,
+    also writes the caches to CACHE_FILE."""
+    _write_json(STATE_FILE, {k: v for k, v in st.items() if k not in CACHE_KEYS})
+    if cache and any(k in st for k in CACHE_KEYS):
+        _write_json(CACHE_FILE, {k: st[k] for k in CACHE_KEYS if k in st})
+
+
+def _snap(st, keys):
+    """A cheap fingerprint of some state keys, to write the state only when they changed."""
+    return json.dumps([st.get(k) for k in keys], sort_keys=True, default=str)
+
+
+# Written at once when they change (K18), not only at the end of the scan, so a killed process
+# (SIGKILL, out of memory) can't lower the base of the 30% pause or of the daily stop.
+PEAK_KEYS = ("peak_equity_c", "dd_peak_c", "dd_peak_since")
+DAY_KEYS = ("day", "day_start_equity_c", "day_stopped")
+FILL_KEYS = ("fills_ts", "fills_pending", "fills_done")
 
 
 # ---------------------------------------------------------------- core logic
@@ -1612,8 +1648,7 @@ def manage_existing(k, st, resting, cancel_old=True):
     try:
         started = time.time()
         added = merge_settlements(SETTLE_FILE, fetch_settlements(k, settle_days(st)))
-        st["settled_through"] = started    # everything settled before this is saved
-        save_state(st)
+        st["settled_through"] = started    # everything settled before this is saved (state written at the scan's end)
         if added:
             print(f"Saved {added} newly settled picks.")
     except Exception as e:
@@ -1621,13 +1656,15 @@ def manage_existing(k, st, resting, cancel_old=True):
 
     if not DRY_RUN:
         try:
-            track_clv(st)
-            save_state(st)
+            if track_clv(st):              # clv.csv rows written: save now, or a crash would repeat them
+                save_state(st)
         except Exception as e:
             log(["warn", "", "", "", "", "", f"closing line: {str(e)[:150]}"])
         try:
+            before = _snap(st, FILL_KEYS)
             track_fills(k, st)
-            save_state(st)
+            if _snap(st, FILL_KEYS) != before:     # picks.csv rows written: save now, or a crash would repeat them
+                save_state(st)
         except Exception as e:
             log(["warn", "", "", "", "", "", f"fill tracking: {str(e)[:150]}"])
 
@@ -1680,14 +1717,26 @@ def _clears_scan_ctx(fn):
 @_clears_scan_ctx
 def run_once(k):
     """One scan. The account reading and manage_existing run every time; PAUSED.flag (or a
-    new drawdown pause) only stops new entries: add ons and new picks."""
+    new drawdown pause) only stops new entries: add ons and new picks.
+    The state is written once, at the end (K18), plus at once where losing it would cost:
+    a new peak or day, a day stop, fill and closing line rows, every order sent or in doubt."""
     global _scan_ctx
     _scan_ctx = None                      # a new scan never reuses the last one's context
-    st = load_state()
+    st = load_state(with_cache=True)
+    try:
+        return _scan(k, st)
+    finally:
+        save_state(st, cache=True)
+
+
+def _scan(k, st):
+    global _scan_ctx
     cash, equity, positions, resting = account_snapshot(k)
+    before = _snap(st, PEAK_KEYS)
     st["peak_equity_c"] = max(st.get("peak_equity_c", 0), equity)
     dd_peak = drawdown_peak(st, equity)
-    save_state(st)
+    if _snap(st, PEAK_KEYS) != before:
+        save_state(st)
     with open(EQUITY_FILE, "a") as f:
         f.write(f"{now().isoformat(timespec='seconds')},{equity / 100:.2f},{cash / 100:.2f}\n")
     print(f"Equity ${equity / 100:.2f}  cash ${cash / 100:.2f}  "
@@ -1710,11 +1759,11 @@ def run_once(k):
                                 | set(EXTRA_BLOCKED))
             except Exception as e:
                 log(["warn", "", "", "", "", "", f"shadow scan while paused: {str(e)[:150]}"])
-        save_state(st)
         return
 
     # daily loss limit, measured from the first reading of the day (US Eastern)
     day = now().astimezone(ET).date().isoformat()
+    before = _snap(st, DAY_KEYS)
     if st.get("day") != day:
         st["day"], st["day_start_equity_c"], st["day_stopped"] = day, equity, False
     day_stop = equity <= st["day_start_equity_c"] * (1 - DAILY_LOSS_LIMIT)
@@ -1722,12 +1771,12 @@ def run_once(k):
         log(["DAY_STOP", "", "", "", "", "",
              f"down {1 - equity / st['day_start_equity_c']:.0%} today, no new picks until tomorrow"])
         st["day_stopped"] = True
-    save_state(st)
+    if _snap(st, DAY_KEYS) != before:     # a new day or a day stop: written at once
+        save_state(st)
 
     resting = manage_existing(k, st, resting)
     if location_blocked():
         print("Location block: no new entries until LOCATION_BLOCKED.flag is deleted. Still tracking the account.")
-        save_state(st)
         return
     # risk gate context: after manage_existing, so orders it cancelled are not counted
     _scan_ctx = risk.ScanContext(
@@ -1791,7 +1840,6 @@ def run_once(k):
     if blocked:
         print("Skipping losing series:", ", ".join(sorted(blocked)))
     candidates = find_candidates(k, st, blocked)
-    save_state(st)                       # keeps the odds and forecast cache
     _scan_ctx.created = time.time()      # the candidate search can be slow; the account numbers are the scan's own
     unsure = st.setdefault("uncertain_orders", {})
     forbidden = st.setdefault("forbidden_orders", {})
@@ -1918,6 +1966,7 @@ def run_once(k):
                     break                  # location refusal: no more orders this run (or until cleared)
                 if isinstance(e, OrderForbidden):
                     forbidden[c["ticker"]] = time.time()
+                    save_state(st)       # a 403 is never retried, even after a crash
                     if len(forbidden) >= FORBIDDEN_ESCALATE:
                         set_location_block(f"{len(forbidden)} markets refused with 403 in {FORBIDDEN_SKIP_H}h: "
                                            + str(e)[:200])
@@ -1950,8 +1999,8 @@ def run_once(k):
             region_count[rk] = region_count.get(rk, 0) + 1
         cat_count[cat] = cat_count.get(cat, 0) + 1
         placed += 1
+        save_state(st)                   # the order is ours from now on (guard, stop loss), even after a crash
 
-    save_state(st)
     if placed == 0:
         print("Nothing worth placing this run.")
 

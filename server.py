@@ -77,6 +77,7 @@ kb.DATA_DIR = TMP
 kb.LOG_FILE = os.path.join(TMP, "engine_log.csv")
 kb.EQUITY_FILE = os.path.join(TMP, "equity.csv")
 kb.STATE_FILE = os.path.join(TMP, "state.json")
+kb.CACHE_FILE = os.path.join(TMP, "cache.json")     # caches stay on the server, never synced (K18)
 kb.PAUSE_FLAG = os.path.join(TMP, "PAUSED.flag")
 kb.LOCATION_FLAG = os.path.join(TMP, "LOCATION_BLOCKED.flag")
 kb.SETTLE_FILE = os.path.join(TMP, "settlements.csv")
