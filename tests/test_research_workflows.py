@@ -186,3 +186,14 @@ for wf in ("backtest.yml", "analysis.yml"):
 assert "RUN_START: ${{ needs.check.outputs.start }}" in open(os.path.join(ROOT, ".github", "workflows", "backtest.yml")).read()
 
 print("research workflows ok")
+
+# K-PRIV: while the repo is private, research workflows refuse to run (Actions quota) unless the repository
+# variable KALSHI_RESEARCH_ON_ACTIONS is yes; the guard job fails loudly instead of skipping in silence.
+GUARD_OK = "if: ${{ !github.event.repository.private || vars.KALSHI_RESEARCH_ON_ACTIONS == 'yes' }}"
+GUARD_NO = "if: ${{ github.event.repository.private && vars.KALSHI_RESEARCH_ON_ACTIONS != 'yes' }}"
+for name, first in (("backtest", "  check:\n"), ("analysis", "  analyze:\n")):
+    t = TEXT[name]
+    assert t.count(GUARD_OK) == 1 and t.count(GUARD_NO) == 1, name
+    assert first + "    " + GUARD_OK + "\n" in t, name
+    assert "  private-repo-guard:\n" in t and "exit 1" in t.split("  private-repo-guard:\n")[1].split("\n\n")[0], name
+print("private repo guard ok")

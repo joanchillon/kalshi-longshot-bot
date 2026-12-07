@@ -5,7 +5,8 @@ name: Dead man check
 # GitHub's own schedules hardly ever fire in this repo, so the schedule below is a best effort extra only.
 on:
   schedule:
-    - cron: "15,45 * * * *"     # between syncs (:00 and :30); may not fire, see above
+    - cron: "45 * * * *"        # hourly, between syncs; may not fire, see above. Was :15 and :45: hourly halves
+                                # the worst case to about 720 billed min a month once the repo is private (K-PRIV)
   workflow_dispatch:            # "Run workflow" button, also in the GitHub phone app
     inputs:
       simulate_age_min:
