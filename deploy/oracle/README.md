@@ -25,7 +25,7 @@ opens a 3 hour port forwarding session; each command makes its own connection th
 
 ## 2. Get this package onto the VM and run it (in Cloud Shell)
 ```
-# The repo is private (K-PRIV), so Cloud Shell needs a read-only token to clone it: a fine-grained token with only
+# Once the repo is private (K-PRIV), Cloud Shell needs a read-only token to clone it: a fine-grained token with only
 # this repo and Contents: Read-only (the Kapp sheet's token works). Typed at a hidden prompt, never stored.
 read -rsp "GitHub read-only token (hidden): " t; echo; [[ $t == github_pat_* ]] && git clone -q "https://x-access-token:$t@github.com/joanchillon/kalshi-longshot-bot.git" ~/kalshi-src && git -C ~/kalshi-src remote set-url origin https://github.com/joanchillon/kalshi-longshot-bot.git && echo cloned || echo "not cloned (check the token)"; unset t
 cp ~/kalshi-src/deploy/oracle/cloudshell/kapp-ssh.sh ~/ && chmod +x ~/kapp-ssh.sh
