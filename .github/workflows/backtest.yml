@@ -56,7 +56,21 @@ env:
   BT_PARTS: "8"
 
 jobs:
+  private-repo-guard:
+    # K-PRIV: with the repo private every minute counts against the plan's quota (Pro: about 3,000 a month);
+    # one backtest run takes hundreds. Research runs on the PC (D:\Research\kalshi). To allow a run here anyway,
+    # set the repository variable KALSHI_RESEARCH_ON_ACTIONS to yes (Joan's decision), and remove it afterwards.
+    if: ${{ github.event.repository.private && vars.KALSHI_RESEARCH_ON_ACTIONS != 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Refuse to run while the repo is private
+        run: |
+          echo "::error::The repo is private: a backtest runs on the PC (D:/Research/kalshi), not on Actions. Override: repository variable KALSHI_RESEARCH_ON_ACTIONS=yes."
+          exit 1
+
   check:
+    if: ${{ !github.event.repository.private || vars.KALSHI_RESEARCH_ON_ACTIONS == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
