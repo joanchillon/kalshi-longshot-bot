@@ -502,9 +502,65 @@ def replay(m, mtype, series, fee_rate):
     return None, "never_qualified"
 
 
+# Maker fill models, always reported side by side (never one number alone). Calibrated on the live
+# orders in data/order_outcomes.csv (Kalshi research, K-SANITY, 7 Dec 2026): the engine filled 88 of
+# 489 orders, while "a trade went through our price" alone filled only 37 (all also filled live), and
+# 51% of the orders touched without being traded through filled (42% of tails, NO >= 90c).
+#   conservative: fills only if a trade goes through our price within the order's life (end of the queue)
+#   calibrated:   through = 1; touched only = W_TOUCH (W_TOUCH_TAILS when NO >= 90c); else 0  (central)
+#   optimistic:   every order fills at our price (upper bound)
+# Needs the trade tape (BT_TRADES=1: f0_touch / f0_through); without it only optimistic and taker exist.
+FILL_LIFE_H = kb.ORDER_LIFETIME_MIN / 60
+W_TOUCH, W_TOUCH_TAILS = 0.51, 0.42
+FILL_MODELS = ("conservative", "calibrated", "optimistic")
+
+
+def _num(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def fill_weight(r, model):
+    """Share of the order counted as filled under a fill model; None when the trade tape is missing."""
+    if model == "optimistic":
+        return 1.0
+    if r.get("n_trades") in (None, ""):
+        return None
+    th, tc = _num(r.get("f0_through")), _num(r.get("f0_touch"))
+    if th is not None and th <= FILL_LIFE_H:
+        return 1.0
+    if model == "calibrated" and tc is not None and tc <= FILL_LIFE_H:
+        return W_TOUCH_TAILS if r["no_price"] >= 90 else W_TOUCH
+    return 0.0
+
+
+def maker_stats(rows, model):
+    """ROI per $1, share filled and break-even extra cost (cents per filled contract) for one fill model."""
+    ws = [fill_weight(r, model) for r in rows]
+    if not rows or any(w is None for w in ws):
+        return None
+    filled = sum(ws)
+    if filled <= 0:
+        return dict(roi=None, fill=0.0, breakeven=None)
+    stake = sum(w * (r["no_price"] + r["fee"]) for w, r in zip(ws, rows))
+    pnl = sum(w * ((100 if r["result"] == "no" else 0) - r["no_price"] - r["fee"]) for w, r in zip(ws, rows))
+    return dict(roi=pnl / stake, fill=filled / len(rows), breakeven=pnl / filled)
+
+
+def _pct(x):
+    return "n/a" if x is None else f"{x:+.1%}"
+
+
 def summarize(picks, label):
-    lines = [f"\n### {label}\n", "| type | picks | NO won | avg NO price | profit per $1 staked (maker) | if paid the ask |",
-             "|---|---|---|---|---|---|"]
+    lines = [f"\n### {label}\n",
+             "Maker profit per $1 staked under three fill models (calibrated is the central figure), "
+             "and paying the ask. Break-even = extra cost per filled contract (cents) that takes the "
+             "calibrated result to zero.\n",
+             "| type | picks | NO won | avg NO price | maker conservative | maker calibrated | maker optimistic | "
+             "if paid the ask | filled (cons / cal) | break-even (cal) |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     by = {}
     for b in picks:
         by.setdefault(b["type"], []).append(b)
@@ -513,12 +569,15 @@ def summarize(picks, label):
             continue
         n = len(rows)
         wins = sum(r["result"] == "no" for r in rows)
-        stake = sum(r["no_price"] + r["fee"] for r in rows)
-        pnl = sum((100 if r["result"] == "no" else 0) - r["no_price"] - r["fee"] for r in rows)
         stake2 = sum(r["no_ask"] + r["taker_fee"] for r in rows)
         pnl2 = sum((100 if r["result"] == "no" else 0) - r["no_ask"] - r["taker_fee"] for r in rows)
         avg = sum(r["no_price"] for r in rows) / n
-        lines.append(f"| {t} | {n} | {wins / n:.0%} | {avg:.0f}c | {pnl / stake:+.1%} | {pnl2 / stake2:+.1%} |")
+        s = {m: maker_stats(rows, m) for m in FILL_MODELS}
+        roi = {m: (s[m] or {}).get("roi") for m in FILL_MODELS}
+        fill = " / ".join("n/a" if s[m] is None else f"{s[m]['fill']:.0%}" for m in ("conservative", "calibrated"))
+        be = (s["calibrated"] or {}).get("breakeven")
+        lines.append(f"| {t} | {n} | {wins / n:.0%} | {avg:.0f}c | {_pct(roi['conservative'])} | {_pct(roi['calibrated'])} | "
+                     f"{_pct(roi['optimistic'])} | {pnl2 / stake2:+.1%} | {fill} | {'n/a' if be is None else f'{be:+.1f}c'} |")
     return "\n".join(lines)
 
 
@@ -710,6 +769,17 @@ def main():
         combine([os.path.join(OUT, "bt_part_all.csv")])
 
 
+# Columns that measure what happened AFTER the entry (outcome data, never a filter or a model input,
+# or the test looks into the future): vol_total, peak_yes, stop*, tp*_h, fill_h, n_trades,
+# f*_touch, f*_through, fy_touch, mid_p*h. Everything else is known at the entry (pre_*, mid_m*h,
+# vol_1h/6h/prev_6h are from before it). result is the settlement.
+FUTURE_FIELDS = ("vol_total", "peak_yes", "fill_h", "n_trades", "fy_touch")
+FUTURE_PREFIXES = ("stop", "tp", "f0_", "f1_", "f2_", "mid_p")
+
+
+def is_future_field(name):
+    """True for a backtest_picks column that is only known after the entry."""
+    return name in FUTURE_FIELDS or name.startswith(FUTURE_PREFIXES)
 FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "no_ask", "fee",
           "days_left",
           "taker_fee", "model", "result", "cat", "vol24", "vol_total", "mid_24h_ago", "mid_first",
@@ -824,20 +894,23 @@ def combine(paths, title=None):
     months = {}
     for b in live:
         months.setdefault(b["entry"][:7], []).append(b)
-    month_lines = ["\n### Month by month (live rules)\n", "| month | picks | NO won | profit per $1 (maker) | if paid the ask |", "|---|---|---|---|---|"]
+    month_lines = ["\n### Month by month (live rules)\n",
+                   "| month | picks | NO won | maker conservative | maker calibrated | maker optimistic | if paid the ask |",
+                   "|---|---|---|---|---|---|---|"]
     for mo in sorted(months):
         r = months[mo]
-        st_ = sum(x["no_price"] + x["fee"] for x in r)
-        pl = sum((100 if x["result"] == "no" else 0) - x["no_price"] - x["fee"] for x in r)
         st2 = sum(x["no_ask"] + x["taker_fee"] for x in r)
         pl2 = sum((100 if x["result"] == "no" else 0) - x["no_ask"] - x["taker_fee"] for x in r)
         wins = sum(x["result"] == "no" for x in r)
-        month_lines.append(f"| {mo} | {len(r)} | {wins / len(r):.0%} | {pl / st_:+.1%} | {pl2 / st2:+.1%} |")
+        roi = [_pct((maker_stats(r, m) or {}).get("roi")) for m in FILL_MODELS]
+        month_lines.append(f"| {mo} | {len(r)} | {wins / len(r):.0%} | {' | '.join(roi)} | {pl2 / st2:+.1%} |")
     crypto = [b for b in kept if b["type"] == "crypto"]
     md = [title or f"# Backtest (run {kb.now():%Y-%m-%d %H:%M} UTC)\n",
-          "Assumes every resting NO order filled at our price (optimistic) and also shows "
-          "paying the ask (pessimistic). Weather and sports show the plain rule; the live engine "
-          "adds forecast and sharp odds checks on top.\n",
+          "Maker results under three fill models: conservative (a trade went through our price within "
+          f"{kb.ORDER_LIFETIME_MIN} min), calibrated on live orders (central figure) and optimistic (every "
+          "order fills, an upper bound), plus paying the ask. Conservative and calibrated need the trade "
+          "tape (trades=1). Weather and sports show the plain rule; the live engine adds forecast and "
+          "sharp odds checks on top.\n",
           f"Coverage: {len(paths)} part(s); markets not replayed because a slice ran out of time: "
           f"{stats.get('out_of_time', 0)}, replay errors: {stats.get('replay_error', 0)}.\n",
           run_id_line(len(kept), len(live)),
