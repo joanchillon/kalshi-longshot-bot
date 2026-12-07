@@ -20,7 +20,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-04 21:59,KXCS2GAME-26DEC041700LOWMEI-LOW,Low Cortisol wins,Sports,15.0,40.0,6.0,Won,2026-12-04 22:42,0.15,0.025
 2026-12-04 21:49,KXVALORANTGAME-26DEC041930OAFSSR-SR,Shopify Rebellion wins,Sports,8.0,32.0,2.56,Lost,2026-12-05 05:32,-2.56,-1.0
 2026-12-04 20:56,KXNCAAHGAME-26DEC04DARUNI-DAR,Dartmouth wins,Sports,10.0,38.0,3.8,Lost,2026-12-05 02:43,-3.8,-1.0
-2026-12-04 20:33,KXOPENSHARE-26DEC07-17.5,OpenAI market share this week?,Tech,0.34,11.8,0.04,Open,,,
+2026-12-04 20:33,KXOPENSHARE-26DEC07-17.5,OpenAI market share this week?,Tech,0.34,11.8,0.04,Lost,2026-12-07 17:45,-0.04,-1.0
 2026-12-04 20:33,KXCS2GAME-26DEC041700CHAMAALKAA-ALKAA,ALKA wins,Sports,15.0,34.0,5.1,Lost,2026-12-05 01:02,-5.1,-1.0
 2026-12-04 20:14,KXCS2GAME-26DEC041700PAINGLS-PAIN,paiN wins,Sports,3.0,39.0,1.17,Lost,2026-12-05 01:52,-1.17,-1.0
 2026-12-04 19:47,KXVALORANTGAME-26DEC0415002GAMEELE-2GAME,2GAME Esports wins,Sports,10.0,32.0,3.2,Lost,2026-12-05 00:22,-3.2,-1.0
@@ -63,7 +63,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-04 02:21,KXHIGHTSATX-26DEC04-B82.5,"Will the maximum temperature be 82-83° on Dec 4, 2 | model gap 53",Weather middle,1.0,36.0,0.36,Lost,2026-12-05 13:08,-0.36,-1.0
 2026-12-04 02:02,KXHORMUZPEAK-26DEC06-T3,Will the highest single-day number of transit call,Politics,2.0,18.0,0.36,Open,,,
 2026-12-04 00:31,KXHIGHNY-26DEC04-B58.5,"Will the maximum temperature be 58-59° on Dec 4, 2 | model gap 46",Weather middle,1.0,43.0,0.43,Lost,2026-12-05 13:07,-0.43,-1.0
-2026-12-04 00:29,KXANTHSHARE-26DEC07-6.1,Anthropic market share this week?,Tech,25.0,26.0,6.5,Open,,,
+2026-12-04 00:29,KXANTHSHARE-26DEC07-6.1,Anthropic market share this week?,Tech,25.0,26.0,6.5,Lost,2026-12-07 17:45,-6.5,-1.0
 2026-12-03 23:39,KXHIGHCHI-26DEC04-B58.5,"Will the maximum temperature be 58-59° on Dec 4, 2 | model gap 39",Weather middle,5.0,49.0,2.45,Won,2026-12-05 13:07,2.55,1.0408
 2026-12-03 23:35,KXHIGHTDAL-26DEC04-B76.5,"Will the maximum temperature be 76-77° on Dec 4, 2 | model gap 35",Weather middle,1.0,56.0,0.56,Won,2026-12-05 13:08,0.44,0.7857
 2026-12-03 23:30,KXFAOFPI-26DEC04-T131.0,Will the FAO Food Price Index for November 2026 be,econ_release,0.67,28.4,0.19,Lost,2026-12-04 14:22,-0.19,-1.0
@@ -126,7 +126,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-01 15:52,KXINX-26DEC01H1600-B7362,,Stocks,5.0,85.0,4.25,Won,2026-12-02 00:01,0.75,0.1765
 2026-12-01 15:45,KXINXU-26DEC01H1600-T7439.9999,,Stocks,10.0,90.5,9.05,Won,2026-12-02 00:01,1.3,0.1436
 2026-12-01 15:29,KXINXU-26DEC01H1600-T7404.9999,"Will the S&P 500 be above 7404.9999 on Dec 1, 2026",Stocks,5.0,83.0,4.15,Won,2026-12-02 00:01,0.85,0.2048
-2026-12-01 14:27,KXGOOGSHARE-26DEC07-18.3,Google market share this week?,Tech,5.0,83.0,4.15,Open,,,
+2026-12-01 14:27,KXGOOGSHARE-26DEC07-18.3,Google market share this week?,Tech,5.0,83.0,4.15,Won,2026-12-07 17:45,0.85,0.2048
 2026-12-01 12:42,KXOPENSOURCESHARE-26DEC03-T63.4,Will Open vs. Closed Token Volume (open weights sh,Tech,1.0,91.0,0.91,Won,2026-12-03 16:45,0.09,0.0989
 2026-12-01 11:50,KXRAIN-26DEC02-AUS,"Will it rain in Austin on Dec 2, 2026?",Weather,30.0,92.0,27.6,Won,2026-12-03 13:30,2.4,0.087
 2026-12-01 05:00,KXDIESELW-26DEC07-T5.52,"Will Diesel Price on December 7, 2026 be above $5.",Gas/diesel weekly,6.0,86.0,5.16,Won,2026-12-07 14:55,0.84,0.1628
