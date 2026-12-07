@@ -3,7 +3,6 @@ Description=Post alerts and reports the bots leave in /var/spool/kapp
 
 [Path]
 DirectoryNotEmpty=/var/spool/kapp/kalshi
-DirectoryNotEmpty=/var/spool/kapp/alpaca
 
 [Install]
 WantedBy=paths.target

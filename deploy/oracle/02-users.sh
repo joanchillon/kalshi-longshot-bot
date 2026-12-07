@@ -58,5 +58,4 @@ fetch() {  # bot repo; -H and cd / so git and ssh use the bot's own home (its ss
   fi
 }
 fetch kalshi "$KALSHI_REPO"
-case " $BOTS " in *" alpaca "*) fetch alpaca "$ALPACA_REPO";; esac
 echo "users: done"

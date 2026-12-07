@@ -6,8 +6,7 @@
 # Kalshi recovery state (from the code): ENGINE_DATA_DIR=/srv/kalshi/data holds state.json (peak equity, our
 # tickers, add-ons, open orders, fills done), engine_log, picks, scan and fill logs between syncs; the repo
 # checkout /srv/kalshi/app/data holds the committed copy plus sync_ack.txt and lease.json. Positions and orders
-# themselves live on the exchange. Alpaca's server keeps no local state (orders tagged by client id, positions
-# and heartbeat on Alpaca); its bot data lives in its repo.
+# themselves live on the exchange.
 set -euo pipefail
 # Publication is one atomic step: each run is built in /var/backups/kapp/.tmp-<stamp>/ (archives + SHA256SUMS,
 # both verified), then that directory is renamed to /var/backups/kapp/<stamp>/. A directory without the leading
@@ -24,7 +23,6 @@ archive() {  # name, then paths relative to /srv
   tar -tzf "$work/$name.tgz" >/dev/null || fail "$name unreadable"
 }
 archive kalshi kalshi/data kalshi/app/data
-archive alpaca alpaca/data alpaca/app/data
 ls "$work"/*.tgz >/dev/null 2>&1 || fail "nothing to back up"
 (cd "$work" && sha256sum *.tgz > SHA256SUMS && sha256sum -c --quiet SHA256SUMS) || fail "checksum"
 sync -f "$work" 2>/dev/null || sync
