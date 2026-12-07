@@ -167,18 +167,18 @@ kb.merge_settlements(repo, saved_settlements())
 kb.merge_settlements(repo, saved_settlements())
 check("merging the same rows twice adds no duplicates", len(list(csv.DictReader(open(repo)))) == 2)
 
-# 5. long outage: lookback reaches back past 14 days to the last complete fetch
+# 5. long outage: lookback reaches back past 60 days to the last complete fetch
 fresh_dir()
 ex = Exchange()
-ex.settle("KXOLDGAP-1", 20, 1000, 500)        # settled 20 days ago, after our last fetch
-st = {"peak_equity_c": 28749, "series_cat": {}, "settled_through": time.time() - 25 * 86400}
+ex.settle("KXOLDGAP-1", 65, 1000, 500)        # settled 65 days ago, after our last fetch
+st = {"peak_equity_c": 28749, "series_cat": {}, "settled_through": time.time() - 70 * 86400}
 kb.save_state(st)
 open(kb.PAUSE_FLAG, "w").write("paused")
 kb.run_once(ex)
-check("after a 25 day gap the 20 day old settlement is recovered",
+check("after a 70 day gap the 65 day old settlement is recovered",
       [r["ticker"] for r in saved_settlements()] == ["KXOLDGAP-1"])
-check("lookback after the gap is about 26 days", kb.settle_days(st) == 26, kb.settle_days(st))
-check("lookback is 14 days normally", kb.settle_days({"settled_through": time.time() - 600}) == 14)
+check("lookback after the gap is about 71 days", kb.settle_days(st) == 71, kb.settle_days(st))
+check("lookback is 60 days normally", kb.settle_days({"settled_through": time.time() - 600}) == 60)
 check("lookback is capped at 90 days", kb.settle_days({"settled_through": time.time() - 400 * 86400}) == 90)
 check("settled_through advances after a good fetch", kb.load_state()["settled_through"] > time.time() - 60)
 
