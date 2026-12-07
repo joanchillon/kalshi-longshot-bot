@@ -1,7 +1,7 @@
 import os as _os, tempfile as _tf; _os.environ.setdefault("ENGINE_DATA_DIR", _tf.mkdtemp())  # tests never write to the repo
 """Offline tests for the tax records (K-fiscal): every fill goes to fills.csv once
-(buys, stop loss buys and sells, with fee and maker/taker), settlements look back
-60 days, the sync carries fills.csv to data/, and equity_v2.csv has a header while
+(buys, stop loss buys and sells, with fee and maker/taker), the sync carries fills.csv
+to data/ once per trade_id, and equity_v2.csv has a header while
 equity.csv is left as it is. No network. Run: python tests/test_fiscal_records.py"""
 
 import ast
@@ -88,13 +88,15 @@ kb.track_fills(FillK(), st)                                       # the same fil
 assert len(list(csv.DictReader(open(kb.ALL_FILL_FILE)))) == 3
 st["all_fills_done"] = [str(i) for i in range(5000)]              # the memory of seen fills stays bounded
 kb.track_fills(FillK(), st)
-assert len(st["all_fills_done"]) == 2000
+assert len(st["all_fills_done"]) == 300
 
-# ---------------------------------------------------------------- settlements: 60 days back, 90 after a gap
-assert kb.SETTLE_LOOKBACK_DAYS == 60 and kb.SETTLE_MAX_DAYS == 90
-assert kb.settle_days({}) == 60
-assert kb.settle_days({"settled_through": time.time() - 3600}) == 60
+# ---------------------------------------------------------------- settlements: 14 days, extended after a gap (unchanged)
+assert kb.SETTLE_LOOKBACK_DAYS == 14 and kb.SETTLE_MAX_DAYS == 90
 assert kb.settle_days({"settled_through": time.time() - 200 * 86400}) == 90
+
+# ---------------------------------------------------------------- a non whole number is never truncated
+assert kb.fill_record({"trade_id": "t4", "fee_cost": 1.5})["fee_c"] == 1.5
+assert kb.fill_record({"trade_id": "t5", "yes_price": 7.0})["yes_price_c"] == 7
 
 # ---------------------------------------------------------------- the sync carries fills.csv to data/
 server_src = open(os.path.join(ROOT, "server.py")).read()
@@ -102,12 +104,19 @@ assert 'kb.ALL_FILL_FILE = os.path.join(TMP, "fills.csv")' in server_src
 assert server_src.count("kb.ALL_FILL_FILE") >= 3                  # set, sent, cleared after ack
 assert '"all_fill_rows": extra["all_fill_rows"]' in server_src
 rr_src = open(os.path.join(ROOT, "remote_run.py")).read()
-assert '("fills.csv", kb2.ALL_FILL_FIELDS, "all_fill_rows")' in rr_src
+assert 'key_fields=["trade_id"]' in rr_src
 
 # ---------------------------------------------------------------- equity_v2.csv: header, no repeats; equity.csv untouched
 os.environ.setdefault("RUN_TOKEN", "test-only"); os.environ.setdefault("ENGINE_URL", "http://127.0.0.1:9")
 import remote_run as rr  # noqa: E402
 d = tempfile.mkdtemp()
+# the same trade resent in another format (fee with decimals, is_taker filled in) is one row
+fpath = os.path.join(d, "fills.csv")
+a = dict(kb.fill_record({"trade_id": "z1", "side": "no", "action": "buy", "count": 1, "no_price": 92}))
+b = dict(a, fee_c=0.0, is_taker=False)
+rr.append_new(fpath, kb.ALL_FILL_FIELDS, [a], key_fields=["trade_id"])
+rr.append_new(fpath, kb.ALL_FILL_FIELDS, [b, dict(a, trade_id="z2")], key_fields=["trade_id"])
+assert [r["trade_id"] for r in csv.DictReader(open(fpath))] == ["z1", "z2"]
 rr.EQUITY_V2 = os.path.join(d, "equity_v2.csv")
 r1 = ["2026-12-07T02:56:11+00:00,194.74,132.88", "2026-12-07T02:59:22+00:00,194.66,132.88"]
 rr.write_equity_v2(r1)

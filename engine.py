@@ -1269,7 +1269,8 @@ def fill_record(f):
                 if n.endswith("_dollars") or isinstance(v, str) and "." in v:
                     x = round(float(v) * 100, 4)        # keep fractions of a cent (fees)
                     return int(x) if x == int(x) else x
-                return int(v)
+                x = float(v)                            # never truncate a non whole number
+                return int(x) if x == int(x) else x
         return ""
     taker = f.get("is_taker")
     return {"created_time": f.get("created_time") or "",
@@ -1354,7 +1355,7 @@ def track_fills(k, st):
         del done[:-500]
     append_rows(FILL_FILE, FILL_FIELDS, rows)
     append_rows(ALL_FILL_FILE, ALL_FILL_FIELDS, all_rows)
-    del seen[:-2000]
+    del seen[:-300]                  # only to skip re-sends between syncs; the sync dedupes by trade_id
     return len(rows)
 
 
@@ -1539,11 +1540,11 @@ def make_room(k, st, resting, cand, need_c):
     return freed
 
 
-SETTLE_LOOKBACK_DAYS, SETTLE_MAX_DAYS = 60, 90       # 60: tax records (K-fiscal); was 14
+SETTLE_LOOKBACK_DAYS, SETTLE_MAX_DAYS = 14, 90
 
 
 def settle_days(st):
-    """How far back to ask Kalshi for settlements: 60 days (tax records), or further after a long gap
+    """How far back to ask Kalshi for settlements: 14 days, or further after a long gap
     (back to the last complete fetch plus a day, at most 90), so an outage loses nothing."""
     last = st.get("settled_through")
     if not last:

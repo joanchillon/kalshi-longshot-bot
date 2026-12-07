@@ -391,9 +391,10 @@ def main():
     import engine as kb2
     append_new(os.path.join(DATA, "fill_quality.csv"), kb2.FILL_FIELDS, out.get("fill_rows") or [],
                key_fields=["fill_time", "ticker", "no_paid_c"])
+    append_new(os.path.join(DATA, "fills.csv"), kb2.ALL_FILL_FIELDS, out.get("all_fill_rows") or [],
+               key_fields=["trade_id"])        # one row per trade, whatever format it is resent in
     for name, fields, key in (("pick_features.csv", kb2.FEATURE_FIELDS, "feature_rows"),
                               ("picks.csv", kb2.PICK_FIELDS, "pick_rows"),
-                              ("fills.csv", kb2.ALL_FILL_FIELDS, "all_fill_rows"),
                               ("certain_no.csv", kb2.CERTAIN_FIELDS, "certain_rows"),
                               ("order_outcomes.csv", kb2.ORDERS_FIELDS, "order_rows"),
                               ("metar.csv", kb2.METAR_FIELDS, "metar_rows"),

@@ -13,7 +13,7 @@ An automated Kalshi betting bot. It buys NO on overpriced longshots (mostly weat
 * `backtest.py`: replays history; trade-checked mode uses the real trade tape. Runs on Joan's PC (`D:\Research\kalshi`, no credentials).
 * Research results never go into the repo (decision, Dec 6 2026). `backtest.yml` and `analysis.yml` are a backup only: read-only, inputs checked by `tools/research_inputs.py`, results uploaded as an artifact with a `manifest.json` (`tools/run_manifest.py`).
 * Data and logs live in `data/`; research scripts in `data/analysis/`, results in `data/research/`.
-* Tax records (Dec 2026): `data/fills.csv` has every fill once (buys, stop losses, sales, with fee and maker or taker), `data/equity_v2.csv` is the balance history with a header, and settlements are fetched 60 days back. `equity.csv` stays as it is (raw data, never rewritten).
+* Tax records (Dec 2026): `data/fills.csv` has every fill once (buys, stop losses, sales, with fee and maker or taker), and `data/equity_v2.csv` is the balance history with a header (settlements: 14 days, extended up to 90 after a gap). `equity.csv` stays as it is (raw data, never rewritten).
 
 ## Production (live, real money)
 
