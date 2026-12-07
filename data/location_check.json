@@ -1,4 +1,6 @@
 {
- "last_verified_utc": null,
- "how": "Joan renews the Kalshi location check on the Kalshi API keys page every 7 days; then this date is set by PR (UTC). health.py alerts with a mention from 6 days on. null = not known yet: no alert."
+ "last_verified_utc": "2026-12-06T00:34:00Z",
+ "expires_utc": "2026-12-13T00:34:00Z",
+ "source": "Kalshi account page, read on 2026-12-07: API location verification expires Dec 12 2026, 4:34 PM PST",
+ "how": "Joan renews the Kalshi location check on the Kalshi API keys page every 7 days; then both dates are set by PR (UTC). health.py alerts with a mention when 1 day or less is left (expires_utc wins; otherwise 6 days after last_verified_utc). null = unknown: no alert."
 }

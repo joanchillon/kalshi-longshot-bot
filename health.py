@@ -39,17 +39,22 @@ LOCATION_FILE = "location_check.json"
 LOCATION_WARN_DAYS = 6
 
 
+def _utc(s):
+    t = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    return (t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)).timestamp()
+
+
 def location_check_age_days(now):
-    """Days since data/location_check.json's last_verified_utc; None when unknown or unreadable."""
+    """Days since the last Kalshi location check, from data/location_check.json. The exact expiry shown by
+    Kalshi (expires_utc) wins when set: age = 7 days minus the time left. None when unknown or unreadable."""
     try:
         with open(os.path.join(DATA, LOCATION_FILE)) as f:
-            when = json.load(f).get("last_verified_utc")
-        if not when:
-            return None
-        t = dt.datetime.fromisoformat(when.replace("Z", "+00:00"))
-        if t.tzinfo is None:
-            t = t.replace(tzinfo=dt.timezone.utc)
-        return (now - t.timestamp()) / 86400
+            d = json.load(f)
+        if d.get("expires_utc"):
+            return 7 - (_utc(d["expires_utc"]) - now) / 86400
+        if d.get("last_verified_utc"):
+            return (now - _utc(d["last_verified_utc"])) / 86400
+        return None
     except (OSError, ValueError, AttributeError, TypeError):
         return None
 
