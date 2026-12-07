@@ -1,0 +1,2 @@
+created_time,trade_id,order_id,ticker,side,action,count,yes_price_c,no_price_c,fee_c,is_taker
+2026-12-07T03:07:06.526945Z,072b7782-1599-b416-c0b0-5408f88e1b18,01a24e62-9bd8-704c-ac91-b5dee4303af4,KXHIGHTNOLA-26DEC07-B65.5,no,sell,6.0,6,94,0,False
