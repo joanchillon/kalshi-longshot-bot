@@ -8,10 +8,9 @@ cd "$(dirname "$0")"; source config/settings.env
 install -m 755 bin/*.sh /usr/local/bin/
 for f in systemd/*; do
   [ -f "$f" ] || continue   # unit files only; drop-in folders live in systemd-dropins/ (installed below)
-  case "$(basename "$f")" in alpaca-*) case " $BOTS " in *" alpaca "*) ;; *) continue;; esac;; esac   # only bots in BOTS
   case "$(basename "$f")" in kalshi-backtest.*|kapp-backtest.*) [ "${BACKTEST_ON_VM:-yes}" = yes ] || continue;; esac
   sed -e "s/@LIVE_MEMORY_LOW@/$LIVE_MEMORY_LOW/" -e "s/@KALSHI_MEMORY_MAX@/$KALSHI_MEMORY_MAX/" \
-      -e "s/@ALPACA_MEMORY_MAX@/$ALPACA_MEMORY_MAX/" -e "s/@BACKTEST_MEMORY_MAX@/$BACKTEST_MEMORY_MAX/" \
+      -e "s/@BACKTEST_MEMORY_MAX@/$BACKTEST_MEMORY_MAX/" \
       -e "s/@BACKTEST_CPU_QUOTA@/$BACKTEST_CPU_QUOTA/" "$f" > "/etc/systemd/system/$(basename "$f")"
 done
 # K2: drop-in that gives kalshi-sync the heartbeat URL file (/etc/kapp/heartbeat.env, optional)
@@ -19,9 +18,9 @@ install -D -m 644 systemd-dropins/kalshi-sync.service.d/heartbeat.conf /etc/syst
 systemctl daemon-reload
 # monitoring and backups run from day one; the bots don't
 # validate every unit; any error stops the install before anything is enabled
-shopt -s nullglob   # missing patterns (no alpaca units, no backtest units) must not stop the script
+shopt -s nullglob   # missing patterns (no backtest units) must not stop the script
 units=()
-for f in /etc/systemd/system/{kapp-,kalshi-,alpaca-}*.{service,timer,slice,path}; do
+for f in /etc/systemd/system/{kapp-,kalshi-}*.{service,timer,slice,path}; do
   [[ $f == *@.service ]] || units+=("$f")
 done
 shopt -u nullglob

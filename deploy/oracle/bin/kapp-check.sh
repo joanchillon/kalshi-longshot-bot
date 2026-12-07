@@ -26,7 +26,7 @@ grep -h Automatic-Reboot /etc/apt/apt.conf.d/* 2>/dev/null
 systemctl show kapp-reboot.timer -p TimersCalendar -p NextElapseUSecRealtime 2>/dev/null
 systemd-analyze calendar 'Sun *-*-* 12:30:00 UTC' 2>/dev/null | grep -E 'Next|Normalized'
 [ -f /var/run/reboot-required ] && echo "reboot pending" || echo "no reboot pending"
-for bot in kalshi alpaca; do
+for bot in kalshi; do
   id "$bot" >/dev/null 2>&1 || continue
   section "$bot"
   id "$bot" 2>/dev/null; stat -c '%a %U:%G %n' /srv/$bot /etc/kapp/$bot.env /var/spool/kapp/$bot 2>/dev/null
@@ -40,7 +40,7 @@ for bot in kalshi alpaca; do
   [ -x /srv/$bot/venv/bin/python ] && sudo -u $bot /srv/$bot/venv/bin/pip list 2>/dev/null | grep -iE '^(requests|cryptography|websocket-client|cffi) '
 done
 section "services: state, restarts, limits, memory"
-for u in kalshi-engine alpaca-engine kalshi-sync kalshi-backtest kapp-health kapp-backup kapp-outbox kapp-reboot; do
+for u in kalshi-engine kalshi-sync kalshi-backtest kapp-health kapp-backup kapp-outbox kapp-reboot; do
   systemctl show "$u.service" -p Id -p ActiveState -p UnitFileState -p NRestarts -p Result -p StartLimitBurst \
     -p StartLimitIntervalUSec -p MemoryMax -p MemoryCurrent -p OnFailure 2>/dev/null | paste -sd' '
 done

@@ -3,7 +3,7 @@
 # Exits non-zero when it could not raise an alert, so its own unit fails and alerts too.
 set -u
 problems=()
-for u in kalshi-engine.service alpaca-engine.service kalshi-sync.timer kapp-backup.timer kapp-outbox.path kapp-reboot.timer; do
+for u in kalshi-engine.service kalshi-sync.timer kapp-backup.timer kapp-outbox.path kapp-reboot.timer; do
   if systemctl is-enabled --quiet "$u" 2>/dev/null; then
     systemctl is-active --quiet "$u" || problems+=("$u is enabled but $(systemctl is-active "$u" 2>/dev/null)")
     [ "$(systemctl show -p Result --value "$u")" = "start-limit-hit" ] && problems+=("$u hit its restart limit")

@@ -1,8 +1,8 @@
 # Kapp server setup (Oracle, kapp-main)
 
-Kalshi only for now (BOTS="kalshi" in config/settings.env). Alpaca stays on its own VM and is not
-installed here; the alpaca pieces stay in the package for a later move. Production stays on Render
-until the cutover. Everything is done from Oracle Cloud Shell in the browser; nothing on Joan's PC.
+Kalshi only (BOTS="kalshi" in config/settings.env). Alpaca has its own VM and its own plan; nothing of
+Alpaca is in this package (removed Dec 7 2026; the old unit is in git history). Production runs here
+since the Dec 5 2026 cutover. Everything is done from Oracle Cloud Shell in the browser; nothing on Joan's PC.
 
 ## 1. The VM (created Dec 5 2026)
 | Setting | Value |
@@ -79,17 +79,17 @@ Then wait for the next sync and check that healthchecks.io shows the ping. To pa
 by hand from the Actions tab (`deadman.yml`).
 
 ## 3. Separation
-Alpaca column: for a later move only; not installed now.
+Kalshi and Alpaca share no code, keys, users or services. This VM runs only the Kalshi bot.
 
-| | kalshi | alpaca |
-|---|---|---|
-| Linux user | kalshi (no shell, no password) | alpaca (no shell, no password) |
-| Home | /srv/kalshi (750) | /srv/alpaca (750) |
-| Python | /srv/kalshi/venv | /srv/alpaca/venv |
-| Secrets | /etc/kapp/kalshi.env (640 root:kalshi) | /etc/kapp/alpaca.env (640 root:alpaca) |
-| Repo access | own deploy key, own repo only | own deploy key, own repo only |
-| Service | kalshi-engine (+ sync timer, backtests) | alpaca-engine (installed, off) |
-| Sandbox | writes only /srv/kalshi | writes only /srv/alpaca |
+| | kalshi |
+|---|---|
+| Linux user | kalshi (no shell, no password) |
+| Home | /srv/kalshi (750) |
+| Python | /srv/kalshi/venv |
+| Secrets | /etc/kapp/kalshi.env (640 root:kalshi) |
+| Repo access | own deploy key, own repo only |
+| Service | kalshi-engine (+ sync timer) |
+| Sandbox | writes only /srv/kalshi |
 
 Only `ubuntu` can SSH in; it runs bot commands with `sudo -u kalshi ...`. Secret files are filled by Joan over SSH with `sudo nano /etc/kapp/kalshi.env`; never in a repo, a log or a chat.
 
@@ -102,12 +102,12 @@ Only `ubuntu` can SSH in; it runs bot commands with `sudo -u kalshi ...`. Secret
 - The old A1 layout (backtest slice, 5 GB cap) is still in the files for a later move to A1.
 
 ## 5. Restart, monitoring, backups
-- Both engines: Restart=always (Kalshi after 30 s, Alpaca after 60 s), at most 10 starts an hour; on the limit systemd stops and the alert fires.
-- Every important unit has OnFailure=kapp-alert: kalshi-engine, alpaca-engine, kalshi-sync, kalshi-backtest, kapp-health, kapp-backup, kapp-outbox, kapp-reboot.
+- Engine: Restart=always after 30 s, at most 10 starts an hour; on the limit systemd stops and the alert fires.
+- Every important unit has OnFailure=kapp-alert: kalshi-engine, kalshi-sync, kalshi-backtest, kapp-health, kapp-backup, kapp-outbox, kapp-reboot.
 - kapp-alert writes a journal line at priority err and /var/log/kapp-alerts.log, and opens a GitHub issue (emails Joan) if /etc/kapp/alerts.env has an Issues-only token. If posting fails, the alert unit fails and logs "FAILED to post alert" (no alert loops).
-- Bots never hold the alert token: they drop messages in /var/spool/kapp/<bot>; a root unit posts them.
+- The bot never holds the alert token: it drops messages in /var/spool/kapp/kalshi; a root unit posts them.
 - Health every 5 min: enabled services running, restart limit hit, failed sync/backup/backtest/outbox runs, available memory under 8% of RAM (at least 100 MB), swap over 50%, disk over 80%, last backup older than 36 h.
-- Backups daily 11:10 UTC: each run built in a hidden folder (archives + SHA256SUMS, verified) and published by one rename, so a visible backup folder is always complete; of Kalshi's runtime data and repo data, Alpaca's data; 7 days kept; no secrets. Off machine: each bot's private repo (every sync) and manual boot volume backups.
+- Backups daily 11:10 UTC: each run built in a hidden folder (archives + SHA256SUMS, verified) and published by one rename, so a visible backup folder is always complete; of Kalshi's runtime data and repo data; 7 days kept; no secrets. Off machine: the bot's repo (every sync) and manual boot volume backups.
 - Security updates install daily; automatic reboots are off. kapp-reboot.timer reboots only Sundays 12:30 UTC and only if an update requires it.
 
 ## 6. Starting Kalshi
@@ -129,4 +129,4 @@ Test: do this once on a throwaway VM before cutover and time it.
 - **Location:** the VM is in Virginia; Kalshi sports contracts are available there (checked Dec 4 2026). If Virginia is ever geofenced, sports picks would stop; that would be a reason to move the VM, never to route around it.
 - **Location refusals:** a 403 from Kalshi on a new order (its location or region check) writes data/LOCATION_BLOCKED.flag and logs LOCATION_BLOCK, which the next sync emails. New orders stop until a person checks the account on Kalshi and deletes the flag (on the server: `sudo -u kalshi rm /srv/kalshi/app/data/LOCATION_BLOCKED.flag`; the next sync commits the deletion and the engine resumes). Monitoring, settlements, cancels and reduce only orders keep running. Only 403s that look like location refusals block (location words, or Kalshi's sentence style code, or an unreadable answer); another 403 code logs ORDER_FORBIDDEN and skips that market for a day (3 such markets in a day block like a location refusal). A timeout, 408 or 5xx on a new order logs ORDER_UNCERTAIN: the order is never resent and that market is treated as held until any order Kalshi may have created has expired (35 min). For an alert without waiting for the sync, the engine can also drop a file into KAPP_ALERT_OUTBOX; that needs the engine unit to allow writing to /var/spool/kapp/kalshi (not enabled).
 - **Engine rows between syncs (ENGINE_PERSIST):** by default server.py keeps its rows in a private temp folder, so a restart loses everything logged since the last sync, and the restore after a restart reads the public repo (which stops working if the repo goes private). With `ENGINE_PERSIST=1` the engine keeps rows, state and the unconfirmed batch in ENGINE_DATA_DIR (/srv/kalshi/data, which the unit already sets and the daily backup already archives) and restores from this machine's repo copy (/srv/kalshi/app/data). PAUSED.flag and LOCATION_BLOCKED.flag are then reconciled with the repo: a flag the repo acknowledged and later deleted is cleared at the next sync or at a restart, and a flag set here that the repo has not acknowledged yet is never cleared. ENGINE_DATA_DIR must be outside the repo checkout (the server refuses to start otherwise). **Enabled on kapp-main since Dec 6 2026, 18:33 UTC** (drop-in, with Joan's approval). How it was enabled: `sudo systemctl edit kalshi-engine`, add `[Service]` and `Environment=ENGINE_PERSIST=1`, save, then `sudo systemctl restart kalshi-engine` right after an "engine run" sync. To undo: remove that line the same way and restart. The lease is a separate step: it is still read from the public URL unless LEASE_FILE is set (see "Lease source" above).
-- **No artificial load:** nothing here generates load to avoid idle reclamation; the Alpaca unit sets NO_KEEP_BUSY=1 for when Alpaca moves. The documented Always Free reclaim risk is accepted and covered by the rebuild procedure and Render. The existing Alpaca VM is not changed.
+- **No artificial load:** nothing here generates load to avoid idle reclamation. The documented Always Free reclaim risk is accepted and covered by the rebuild procedure and Render. The existing Alpaca VM is not changed.
