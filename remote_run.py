@@ -26,6 +26,20 @@ LOG = os.path.join(DATA, "engine_log.csv")
 EQUITY = os.path.join(DATA, "equity.csv")
 HEADER = "time,action,ticker,no_price_c,count,cost_usd,net_return,note"
 ALERT_FILE = os.environ.get("ALERT_FILE", "")
+# Critical alerts (money at risk, or something only Joan can do) also go to data/critical_alert.md. The sync
+# commits it and .github/workflows/critical-alert.yml opens an issue that mentions Joan: that issue is written
+# by GitHub Actions, so the mention emails him. The outbox issues are written with Joan's own token, and
+# GitHub never notifies anyone of their own mentions. Only on Oracle (the sync unit sets OUTBOX), or where
+# CRITICAL_ALERT_FILE is set, so tests and local runs never write it.
+CRITICAL_FILE = os.environ.get("CRITICAL_ALERT_FILE") or \
+    (os.path.join(DATA, "critical_alert.md") if os.environ.get("OUTBOX") else "")
+MENTION = "@joanchillon"
+# Pauses that only Joan can lift, orders blocked, a loss sizing cannot explain, an order with no clear answer.
+CRITICAL_ACTIONS = ("PAUSE", "DAY_STOP", "TAILS_STOP", "RULE_KX1", "EDGE_STOP", "LOCATION_BLOCK",
+                    "ORDER_UNCERTAIN")
+# Health lines that mean the same: orders blocked, or the engine stopped scanning.
+CRITICAL_HEALTH = ("New orders blocked", "No scan for")
+_critical_this_run = False
 
 # log actions worth an email right away
 ALERT_ACTIONS = {
@@ -272,6 +286,37 @@ def write_alerts(rows):
         f.write(headline + "\n" + "\n".join(lines) + "\n\n"
                 "[Open the dashboard](https://docs.google.com/spreadsheets/d/"
                 "1ppWXMCZufVL0BE4gPo-19POPrw5xgJvzltj7lSy3Slc/edit#gid=0)\n")
+    write_critical(found, lines)
+
+
+def critical_titles(found):
+    """The alert titles that need Joan: critical actions, and critical health lines."""
+    out = [ALERT_ACTIONS[a] for a in CRITICAL_ACTIONS if a in found]
+    for line in found.get("HEALTH", []):
+        note = line.split(",", 7)[-1]
+        if note.startswith(CRITICAL_HEALTH):
+            out.append(note)
+    return out
+
+
+def write_critical(found, lines):
+    """First critical alert of a run replaces data/critical_alert.md (a new commit, so a new issue);
+    later ones in the same run are appended. First line = issue title, the rest = body with the mention."""
+    global _critical_this_run
+    titles = critical_titles(found)
+    if not CRITICAL_FILE or not titles:
+        return
+    body = "\n".join(lines) + "\n"
+    if _critical_this_run:
+        text = body
+    else:
+        stamp = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+        text = (f"Kapp CRITICAL: {titles[0][:120]}\n"
+                f"{MENTION} this needs you ({stamp}, written by the Oracle sync):\n\n"
+                + "".join(f"- **{t}**\n" for t in titles) + "\n" + body)
+    with open(CRITICAL_FILE, "a" if _critical_this_run else "w") as f:
+        f.write(text)
+    _critical_this_run = True
 
 
 def wake():

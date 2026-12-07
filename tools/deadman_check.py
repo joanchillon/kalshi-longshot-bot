@@ -89,7 +89,9 @@ def issue_action(problems, open_issue, now):
 
 
 def issue_body(problems, test=False):
-    lines = ["The outside check (K2, second layer) found a problem with the Kalshi engine syncs on Oracle:", ""]
+    # the mention emails Joan (this issue is written by GitHub Actions, not by his own token): no sync is critical
+    lines = ["@joanchillon this needs you. The outside check (K2, second layer) found a problem with the Kalshi "
+             "engine syncs on Oracle:", ""]
     lines += [f"- {p}" for p in problems]
     lines += ["", "The main heartbeat alert comes from healthchecks.io; this issue is the repo side check.",
               "What to do: see RUNBOOK_EMERGENCIA (stop first if in doubt), then check kalshi-engine and "
