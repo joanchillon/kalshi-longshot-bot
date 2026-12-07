@@ -51,6 +51,8 @@ C9. **Go live (only with Joan's explicit approval):** DRY_RUN=false in /etc/kapp
 At no point can both send orders: from C1 the lease names neither, from C4 Render isn't running, from C5 its key is dead, and the lease names Oracle only from C7. Oracle has no production key before C6 and stays in practice mode until C9.
 
 ## Rollback (about 10 minutes)
+
+**Retired (Dec 7 2026).** `bot.yml` and its Render-era secrets (`BOT_URL`, `RUN_TOKEN`, `KALSHI_API_KEY_ID`, `KALSHI_PRIVATE_KEY`) are removed, and with the repo private Render could not read the lease anyway. Render stays suspended. If Oracle is lost, rebuild it (README section 7) instead. The steps below are kept as history only.
 R1. Oracle: `sudo systemctl disable --now kalshi-engine kalshi-sync.timer`, then a final `sudo systemctl start kalshi-sync` to save its rows.
 R2. Joan deletes the Oracle key in Kalshi.
 R3. Lease to "render" on main.
