@@ -7,7 +7,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-06 17:40,KXRAIN-26DEC07-SAN,"Will it rain in San Diego on Dec 7, 2026?",Weather,6.0,95.0,5.7,Open,,,
 2026-12-06 17:40,KXHIGHDEN-26DEC07-T37,"Will the maximum temperature be <37° on Dec 7, 202",Weather,6.0,97.0,5.82,Open,,,
 2026-12-06 11:52,KXHIGHTLV-26DEC06-B58.5,"Will the maximum temperature be 58-59° on Dec 6, 2",Weather,6.0,95.0,5.7,Open,,,
-2026-12-06 02:54,KXHIGHDEN-26DEC06-B35.5,"Will the maximum temperature be 35-36° on Dec 6, 2",Weather,2.06,97.1,2.0,Open,,,
+2026-12-06 02:54,KXHIGHDEN-26DEC06-B35.5,"Will the maximum temperature be 35-36° on Dec 6, 2",Weather,2.06,97.1,2.0,Won,2026-12-07 14:06,0.06,0.03
 2026-12-05 23:22,KXHIGHAUS-26DEC06-T72,"Will the maximum temperature be <72° on Dec 6, 202",Weather,6.0,96.0,5.76,Won,2026-12-07 13:08,0.24,0.0417
 2026-12-05 22:42,KXHIGHLAX-26DEC06-B65.5,"Will the maximum temperature be 65-66° on Dec 6, 2",Weather,6.0,96.0,5.76,Open,,,
 2026-12-04 22:30,KXPERLIGA1GAME-26DEC04UNIHUA-UNI,Reg Time: Universitario wins,Sports,17.0,36.0,6.12,Lost,2026-12-05 03:28,-6.12,-1.0
@@ -128,7 +128,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-01 12:42,KXOPENSOURCESHARE-26DEC03-T63.4,Will Open vs. Closed Token Volume (open weights sh,Tech,1.0,91.0,0.91,Won,2026-12-03 16:45,0.09,0.0989
 2026-12-01 11:50,KXRAIN-26DEC02-AUS,"Will it rain in Austin on Dec 2, 2026?",Weather,30.0,92.0,27.6,Won,2026-12-03 13:30,2.4,0.087
 2026-12-01 05:00,KXDIESELW-26DEC07-T5.52,"Will Diesel Price on December 7, 2026 be above $5.",Gas/diesel weekly,6.0,86.0,5.16,Open,,,
-2026-12-01 04:47,KXAAAGASW-26DEC07-3.4600,Will average **gas prices** be above $3.4600?,Gas/diesel weekly,4.0,80.0,3.2,Open,,,
+2026-12-01 04:47,KXAAAGASW-26DEC07-3.4600,Will average **gas prices** be above $3.4600?,Gas/diesel weekly,4.0,80.0,3.2,Lost,2026-12-07 14:17,-3.2,-1.0
 2026-12-01 04:21,KXHIGHTATL-26DEC01-T63,"Will the maximum temperature be >63° on Dec 1, 202",Weather,8.0,92.0,7.36,Won,2026-12-02 13:08,0.64,0.087
 2026-12-01 02:31,KXRAINLAXM-26NOV-3,Rain in Los Angeles in Nov 2026?,Weather,24.0,94.5,22.68,Won,2026-12-01 16:13,1.32,0.0582
 2026-11-30 23:53,KXRAIN-26NOV30-MIA,"Will it rain in Miami on Nov 30, 2026?",Weather,40.0,92.2,36.9,Won,2026-12-01 12:41,3.1,0.084
