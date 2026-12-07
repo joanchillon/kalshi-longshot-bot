@@ -5,7 +5,7 @@ name: Critical alert
 # The issue is written by GitHub Actions, so the mention emails him; the outbox issues are written with
 # his own token, and GitHub never notifies anyone of their own mentions. Push triggers work in this
 # repo (only schedules are unreliable), and this runs only when that one file changes: a few minutes a month.
-# "Run workflow" by hand opens a TEST issue with the same mention, to check once that the email arrives.
+# "Run workflow" by hand opens a TEST issue WITHOUT the mention: Joan wants email only when he must act.
 on:
   push:
     branches: [main]
@@ -35,7 +35,7 @@ jobs:
         run: |
           if [ "$EVENT" = "workflow_dispatch" ]; then
             echo "Kapp TEST critical alert (no action needed)" > /tmp/title.txt
-            printf '%s\n\n%s\n' "@joanchillon TEST: if this reached your email, critical alerts will too." \
+            printf '%s\n\n%s\n' "TEST, no mention: checks only that this workflow can open an issue (no email)." \
               "Nothing is wrong. Close this issue." > /tmp/body.md
           else
             f=data/critical_alert.md

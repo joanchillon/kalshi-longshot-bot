@@ -1,5 +1,5 @@
 [Unit]
-Description=Kapp sync: engine rows to the repo (same steps as GitHub bot.yml, against the local engine)
+Description=Kapp sync: engine rows to the repo (same steps as the former GitHub bot.yml, against the local engine)
 After=kalshi-engine.service
 OnFailure=kapp-alert@%n.service
 

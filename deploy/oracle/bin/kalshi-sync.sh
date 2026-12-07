@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Oracle version of GitHub's bot.yml sync, run as user kalshi every 30 minutes against the local engine:
+# Oracle version of the former GitHub bot.yml sync, run as user kalshi every 30 minutes against the local engine:
 # pull the repo, take the engine's rows (remote_run.py, unchanged), save and push with retries,
 # and hand alerts and the Sunday report to the root outbox. Needs RUN_TOKEN in /etc/kapp/kalshi.env.
 set -u
@@ -18,7 +18,7 @@ ok=0; /srv/kalshi/venv/bin/python remote_run.py || ok=$?
 if [ -f "$ALERT_FILE" ]; then
   { echo "Kapp engine alert: $(head -n 1 "$ALERT_FILE")"; tail -n +2 "$ALERT_FILE"; } > "$OUTBOX/alert-$(date +%s).md"
 fi
-# weekly report: first sync after 6 pm Sunday Pacific, once a week (same rule as bot.yml)
+# weekly report: first sync after 6 pm Sunday Pacific, once a week (same rule as the former bot.yml)
 week=$(TZ=America/Los_Angeles date +%G-W%V); dow=$(TZ=America/Los_Angeles date +%u); hour=$(TZ=America/Los_Angeles date +%H)
 if [ "$dow" = 7 ] && [ "$hour" -ge 18 ] && [ "$(cat data/weekly_last.txt 2>/dev/null)" != "$week" ]; then
   if /srv/kalshi/venv/bin/python weekly_report.py; then
