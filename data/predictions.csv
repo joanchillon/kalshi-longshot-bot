@@ -393,3 +393,4 @@ time,ticker,mtype,kind,yes_mid,no_price_c,frac,model_yes_pct,gap
 2026-12-06T19:04:25+00:00,KXHIGHCHI-26DEC07-B39.5,weather,weather tail,2.5,97,0.03,,
 2026-12-06T19:35:47+00:00,KXHIGHCHI-26DEC07-B39.5,weather,weather tail,2.5,97,0.03,,
 2026-12-07T01:44:25+00:00,KXHIGHTOKC-26DEC07-B44.5,weather,weather tail,2.5,97,0.03,,
+2026-12-07T02:10:41+00:00,KXHIGHTNOLA-26DEC07-B65.5,weather,weather tail,4.5,94,0.03,,
