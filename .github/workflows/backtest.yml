@@ -59,7 +59,12 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      start: ${{ steps.start.outputs.utc }}
     steps:
+      - name: Note the run start (manifest asof_utc)
+        id: start
+        run: echo "utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
@@ -158,8 +163,11 @@ jobs:
           python data/analysis/report.py > /dev/null
       - name: Pack results with manifest
         if: always()
+        env:
+          RUN_START: ${{ needs.check.outputs.start }}
         run: |
           python tools/run_manifest.py --kind backtest --label "d${BT_DAYS}-t${BT_TO}" --dest runs --changed-only \
+            --result-type BACKTEST --data-days-ago "$BT_DAYS" "$BT_TO" --asof "$RUN_START" \
             --output 'data/backtest*.md' --output 'data/backtest_picks*.csv' \
             --output data/research/report.md --output 'data/research/fill_calibration.*'
       - uses: actions/upload-artifact@v4
