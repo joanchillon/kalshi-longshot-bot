@@ -1927,6 +1927,7 @@ def _scan(k, st):
                     break                  # location refusal: no more orders this run (or until cleared)
                 if isinstance(e, OrderForbidden):
                     forbidden[c["ticker"]] = time.time()
+                    save_state(st)       # a 403 is never retried, even after a crash
                     if len(forbidden) >= FORBIDDEN_ESCALATE:
                         set_location_block(f"{len(forbidden)} markets refused with 403 in {FORBIDDEN_SKIP_H}h: "
                                            + str(e)[:200])

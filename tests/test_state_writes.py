@@ -52,8 +52,9 @@ def cand(t, price=97):
 
 
 class Fake:
-    def __init__(self, uncertain=(), kill_on=()):
+    def __init__(self, uncertain=(), kill_on=(), forbidden=()):
         self.posts, self.uncertain, self.kill_on = [], set(uncertain), set(kill_on)
+        self.forbidden = set(forbidden)
 
     def req(self, method, path, params=None, body=None):
         if method == "POST":
@@ -63,6 +64,8 @@ class Fake:
             self.posts.append(body["ticker"])
             if body["ticker"] in self.uncertain:
                 raise kb.OrderUncertain("503")
+            if body["ticker"] in self.forbidden:
+                raise kb.OrderForbidden("403")
             return {"order_id": "o" + body["ticker"], "fill_count": 0}
         if path.startswith("/markets/"):
             return {"market": {"yes_bid": 25, "yes_ask": 27}}
@@ -147,6 +150,12 @@ disk = run(Fake(uncertain={"KXAAA-1"}, kill_on={"KXBBB-1"}), [cand("KXAAA-1"), c
 assert "KXAAA-1" in disk.get("uncertain_orders", {}), disk.get("uncertain_orders")
 assert "KXAAA-1" in disk.get("engine_tickers", [])
 print("ok   killed after an order in doubt: the 35 min hold survives")
+
+# 6b. a 403, then killed at the next order: the market stays skipped on disk (never retried)
+world(dict(steady))
+disk = run(Fake(forbidden={"KXAAA-1"}, kill_on={"KXBBB-1"}), [cand("KXAAA-1"), cand("KXBBB-1")])
+assert "KXAAA-1" in disk.get("forbidden_orders", {}), disk.get("forbidden_orders")
+print("ok   killed after a 403: the market is still skipped")
 
 # 7. an accepted order, then killed at the next one: the order is ours on disk (guard, stop loss)
 world(dict(steady))
