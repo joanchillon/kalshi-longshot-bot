@@ -6,10 +6,10 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-06 19:03,KXLOWTSAN-26DEC07-B44.5,"Will the minimum temperature be 44-45° on Dec 7, 2",Weather,6.0,94.0,5.64,Open,,,
 2026-12-06 17:40,KXRAIN-26DEC07-SAN,"Will it rain in San Diego on Dec 7, 2026?",Weather,6.0,95.0,5.7,Open,,,
 2026-12-06 17:40,KXHIGHDEN-26DEC07-T37,"Will the maximum temperature be <37° on Dec 7, 202",Weather,6.0,97.0,5.82,Open,,,
-2026-12-06 11:52,KXHIGHTLV-26DEC06-B58.5,"Will the maximum temperature be 58-59° on Dec 6, 2",Weather,6.0,95.0,5.7,Open,,,
+2026-12-06 11:52,KXHIGHTLV-26DEC06-B58.5,"Will the maximum temperature be 58-59° on Dec 6, 2",Weather,6.0,95.0,5.7,Won,2026-12-07 15:06,0.3,0.0526
 2026-12-06 02:54,KXHIGHDEN-26DEC06-B35.5,"Will the maximum temperature be 35-36° on Dec 6, 2",Weather,2.06,97.1,2.0,Won,2026-12-07 14:06,0.06,0.03
 2026-12-05 23:22,KXHIGHAUS-26DEC06-T72,"Will the maximum temperature be <72° on Dec 6, 202",Weather,6.0,96.0,5.76,Won,2026-12-07 13:08,0.24,0.0417
-2026-12-05 22:42,KXHIGHLAX-26DEC06-B65.5,"Will the maximum temperature be 65-66° on Dec 6, 2",Weather,6.0,96.0,5.76,Open,,,
+2026-12-05 22:42,KXHIGHLAX-26DEC06-B65.5,"Will the maximum temperature be 65-66° on Dec 6, 2",Weather,6.0,96.0,5.76,Won,2026-12-07 15:06,0.24,0.0417
 2026-12-04 22:30,KXPERLIGA1GAME-26DEC04UNIHUA-UNI,Reg Time: Universitario wins,Sports,17.0,36.0,6.12,Lost,2026-12-05 03:28,-6.12,-1.0
 2026-12-04 22:20,KXNCAAHGAME-26DEC04MINND-MIN,Minnesota wins,Sports,1.7,42.9,0.73,Won,2026-12-05 02:33,0.97,1.3288
 2026-12-04 22:17,KXAHLGAME-26DEC042200CALCOA-CAL,,Sports,2.0,44.0,0.88,Lost,2026-12-05 06:11,-0.88,-1.0
