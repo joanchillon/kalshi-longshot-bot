@@ -90,6 +90,83 @@ st["all_fills_done"] = [str(i) for i in range(5000)]              # the memory o
 kb.track_fills(FillK(), st)
 assert len(st["all_fills_done"]) == 300
 
+# ---------------------------------------------------------------- one-time backfill of older fills (S-OPT-K2)
+old = lambda i: {"trade_id": f"old{i}", "order_id": f"o{i}", "ticker": "KXHIGHNY-0", "side": "no", "action": "sell",
+                 "count": 6, "no_price": 94, "yes_price": 6, "fee_cost": 0, "is_taker": False,
+                 "created_time": "2026-12-01T10:00:00Z"}
+
+
+class BackK:
+    """Kalshi fills history in pages of 2; fail=n raises on the nth request (once)."""
+    def __init__(self, pages=4, fail=None):
+        self.pages, self.fail, self.calls = pages, fail, []
+
+    def req(self, method, path, params=None, body=None):
+        assert method == "GET" and path == "/portfolio/fills" and params["min_ts"] == kb.FILLS_BACKFILL_FROM
+        self.calls.append(params.get("cursor"))
+        if self.fail == len(self.calls):
+            self.fail = None
+            raise TimeoutError("slow API")
+        i = int(params.get("cursor") or 0)
+        nxt = str(i + 1) if i + 1 < self.pages else ""
+        return {"fills": [old(2 * i), old(2 * i + 1)], "cursor": nxt}
+
+
+def backfilled():
+    return [r["trade_id"] for r in csv.DictReader(open(kb.ALL_FILL_FILE)) if r["trade_id"].startswith("old")]
+
+
+for f in (kb.ALL_FILL_FILE, kb.PICK_FILE, kb.LOG_FILE):
+    if os.path.exists(f):
+        os.remove(f)
+_pages = kb.FILLS_BACKFILL_PAGES
+kb.FILLS_BACKFILL_PAGES = 3                                        # cap per scan
+st = {"fills_ts": 123, "fills_pending": {"x": {"t": "T", "paid": 90, "when": two_h_ago}}}
+before = {k_: (dict(v) if isinstance(v, dict) else v) for k_, v in st.items()}
+bk = BackK(pages=4)
+assert kb.backfill_all_fills(bk, st) == 6 and len(bk.calls) == 3   # 3 pages, then stops for this scan
+assert not st.get("all_fills_backfilled") and st["fills_backfill_cursor"] == "3"
+assert kb.backfill_all_fills(bk, st) == 2 and st["all_fills_backfilled"] and "fills_backfill_cursor" not in st
+assert backfilled() == [f"old{i}" for i in range(8)]
+assert kb.backfill_all_fills(bk, st) == 0 and len(bk.calls) == 4    # done: never again
+assert st["fills_ts"] == before["fills_ts"] and st["fills_pending"] == before["fills_pending"]
+assert not os.path.exists(kb.PICK_FILE)                              # picks.csv untouched
+
+# a failure halfway: rows already read are kept, the cursor resumes, the error is logged once per window
+os.remove(kb.ALL_FILL_FILE)
+st = {}
+bk = BackK(pages=4, fail=2)
+assert kb.backfill_all_fills(bk, st, now_s=1000) == 2 and st["fills_backfill_cursor"] == "1"
+assert not st.get("all_fills_backfilled")
+errs = lambda: [r for r in csv.DictReader(open(kb.LOG_FILE)) if r["action"] == "fills_backfill_error"]
+assert len(errs()) == 1 and "slow API" in errs()[0]["note"]
+bk.fail = 1 + len(bk.calls)                                          # fails again at once, 10 min later
+assert kb.backfill_all_fills(bk, st, now_s=1600) == 0 and len(errs()) == 1   # not logged again yet
+while not st.get("all_fills_backfilled"):
+    kb.backfill_all_fills(bk, st, now_s=5000)
+assert backfilled() == [f"old{i}" for i in range(8)]                # resumed: every page once, in order
+kb.FILLS_BACKFILL_PAGES = _pages
+
+# track_fills writes today's fills first, then the backfill; a broken backfill never breaks track_fills
+os.remove(kb.ALL_FILL_FILE)
+
+
+class BothK(FillK):
+    def req(self, method, path, params=None, body=None):
+        if path == "/portfolio/fills":
+            raise ConnectionError("down")
+        return FillK.req(self, method, path, params, body)
+
+
+st = {}
+kb.track_fills(BothK(), st)
+assert [r["trade_id"] for r in csv.DictReader(open(kb.ALL_FILL_FILE))] == ["a1", "a2", "a3"]
+assert not st.get("all_fills_backfilled") and st.get("fills_backfill_err_ts")
+src = open(os.path.join(ROOT, "engine.py")).read()
+tf = src[src.index("def track_fills("):]
+tf = tf[:tf.index("\ndef ")]
+assert tf.rstrip().endswith("return len(rows)") and tf.index("append_rows(ALL_FILL_FILE") < tf.index("backfill_all_fills(k, st)")
+
 # ---------------------------------------------------------------- settlements: 14 days, extended after a gap (unchanged)
 assert kb.SETTLE_LOOKBACK_DAYS == 14 and kb.SETTLE_MAX_DAYS == 90
 assert kb.settle_days({"settled_through": time.time() - 200 * 86400}) == 90

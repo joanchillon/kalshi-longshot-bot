@@ -96,8 +96,9 @@ def issue_body(problems, test=False):
     lines += ["", "The main heartbeat alert comes from healthchecks.io; this issue is the repo side check.",
               "What to do: see RUNBOOK_EMERGENCIA (stop first if in doubt), then check kalshi-engine and "
               "kalshi-sync.timer through Cloud Shell. This issue closes itself when syncs are back."]
-    if test:
-        lines = ["**TEST: simulated age, nothing is wrong.** It closes itself on the next normal run.", ""] + lines
+    if test:                         # a test never emails Joan: no mention (his decision, Dec 7 2026)
+        lines = ["**TEST: simulated age, nothing is wrong.** It closes itself on the next normal run.", ""] + \
+            [x.replace("@joanchillon this needs you. ", "") for x in lines]
     return "\n".join(lines)
 
 

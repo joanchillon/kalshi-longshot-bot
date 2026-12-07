@@ -1334,6 +1334,48 @@ def _is_no_buy(f):
     return False
 
 
+# One-time backfill of fills.csv (S-OPT-K2, Dec 2026): fills from before K-fiscal went live (Dec 7 04:01 UTC)
+# were never written. A few pages per scan at the END of track_fills, a cursor kept in the state, the flag set
+# only when the last page is read. Only fills.csv: picks, pending marks and fills_ts are never touched.
+FILLS_BACKFILL_FROM = 1793491200          # 2026-11-01 00:00 UTC, before the first live order
+FILLS_BACKFILL_PAGES = 5                  # at most this many pages of 200 per scan
+FILLS_BACKFILL_SECONDS = 20               # and at most this long per scan
+FILLS_BACKFILL_ERROR_EVERY_S = 1800       # an error is logged at most once per sync window
+
+
+def backfill_all_fills(k, st, now_s=None):
+    """Write older fills to fills.csv, a few pages per scan. Returns the rows written this call.
+    Never raises: an error is logged (throttled) and the next scan resumes from the saved cursor."""
+    if st.get("all_fills_backfilled"):
+        return 0
+    now_s = now_s or time.time()
+    start = time.monotonic()
+    rows = []
+    try:
+        for _ in range(FILLS_BACKFILL_PAGES):
+            params = {"limit": 200, "min_ts": FILLS_BACKFILL_FROM}
+            if st.get("fills_backfill_cursor"):
+                params["cursor"] = st["fills_backfill_cursor"]
+            data = k.req("GET", "/portfolio/fills", params=params) or {}
+            page = [fill_record(f) for f in data.get("fills", [])]
+            rows += [r for r in page if r["trade_id"]]
+            cur = data.get("cursor")
+            if not cur:
+                st.pop("fills_backfill_cursor", None)
+                st["all_fills_backfilled"] = True
+                break
+            st["fills_backfill_cursor"] = cur
+            if time.monotonic() - start > FILLS_BACKFILL_SECONDS:
+                break
+    except Exception as e:
+        last = st.get("fills_backfill_err_ts")
+        if last is None or now_s - float(last) >= FILLS_BACKFILL_ERROR_EVERY_S:
+            st["fills_backfill_err_ts"] = now_s
+            log(["fills_backfill_error", "", "", "", "", "", f"{type(e).__name__}: {str(e)[:150]}"])
+    append_rows(ALL_FILL_FILE, ALL_FILL_FIELDS, rows)   # same batch and ack as every other fills.csv row
+    return len(rows)
+
+
 def track_fills(k, st):
     """Fill quality: record what each NO pick the engine bought is worth one hour
     after it filled. If prices keep moving against us right after fills, the
@@ -1392,6 +1434,7 @@ def track_fills(k, st):
     append_rows(FILL_FILE, FILL_FIELDS, rows)
     append_rows(ALL_FILL_FILE, ALL_FILL_FIELDS, all_rows)
     del seen[:-300]                  # only to skip re-sends between syncs; the sync dedupes by trade_id
+    backfill_all_fills(k, st)        # last: today's fills and marks never wait for the backfill
     return len(rows)
 
 
