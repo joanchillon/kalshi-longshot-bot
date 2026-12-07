@@ -52,7 +52,7 @@ jobs:
             | tar -x --wildcards '*data/kalshi/*'
           sleep 2
           echo "sha256: $(cat archive.sha256)"
-          du -sh data/kalshi; find data/kalshi -maxdepth 3 | head -50
+          du -sh data/kalshi; find data/kalshi -maxdepth 2 -type d; echo "parquet: $(find data/kalshi -name "*.parquet" | wc -l)"   # sin "| head": con pipefail, SIGPIPE tumbaba el paso
           df -h /mnt
 
       - name: Summary tables
