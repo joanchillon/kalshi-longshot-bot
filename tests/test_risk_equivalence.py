@@ -178,9 +178,9 @@ st_tickers = ["KXHIGHNY-26DEC07-B40.5"]
 _save = kb.save_state
 
 
-def seed_state(st):
+def seed_state(st, **kw):
     st.setdefault("engine_tickers", list(st_tickers))
-    _save(st)
+    _save(st, **kw)
 
 
 kb.save_state = seed_state
