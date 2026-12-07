@@ -77,7 +77,8 @@ def check(out, state, now=None):
     snap = out.get("snapshot") or {}
     if snap.get("lease_held") is False and snap.get("dry_run") is False:
         issues["lease_lost"] = (f"Lease not held: the live engine on {snap.get('host') or '?'} sends no new orders. "
-                                "Check data/lease.json and LEASE_FILE on the server")
+                                "Check data/lease.json and LEASE_FILE on the server. If the lease was set to none on purpose "
+                                "(emergency stop), ignore this")
 
     # Kalshi's location verification expires every 7 days and only Joan renews it (API keys page on Kalshi).
     # data/location_check.json records the last renewal (updated by PR when Joan says it is done).
