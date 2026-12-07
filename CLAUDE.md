@@ -10,7 +10,8 @@ An automated Kalshi betting bot. It buys NO on overpriced longshots (mostly weat
 * `rules.py`: which market types and price ranges are allowed.
 * `edges.py`: per-type checks (weather data, sports odds and so on).
 * `server.py`: runs the engine on the server; `remote_run.py` syncs data with GitHub every 30 minutes.
-* `backtest.py`: replays history; trade-checked mode uses the real trade tape. Runs on GitHub Actions (`.github/workflows/backtest.yml`).
+* `backtest.py`: replays history; trade-checked mode uses the real trade tape. Runs on Joan's PC (`D:\Research\kalshi`, no credentials).
+* Research results never go into the repo (decision, Dec 6 2026). `backtest.yml` and `analysis.yml` are a backup only: read-only, inputs checked by `tools/research_inputs.py`, results uploaded as an artifact with a `manifest.json` (`tools/run_manifest.py`).
 * Data and logs live in `data/`; research scripts in `data/analysis/`, results in `data/research/`.
 
 ## Production (live, real money)

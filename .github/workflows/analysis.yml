@@ -1,44 +1,59 @@
 name: World analysis
 
+# Backup only: Kalshi research runs on the PC (D:\Research\kalshi). This workflow never writes
+# to the repo; its results are uploaded as an artifact with a manifest.json (tools/run_manifest.py).
+# Inputs go through env and are checked by tools/research_inputs.py, never pasted into run:.
+
 on:
   workflow_dispatch:
     inputs:
       script:
-        description: "analysis script to run"
+        description: "analysis script to run (repo path, letters/digits/_ and /, ending in .py)"
         default: "analyze_world.py"
       pip:
-        description: "extra pip packages"
+        description: "extra pip packages (names only, space separated)"
         default: ""
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   analyze:
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    env:
+      SCRIPT: ${{ github.event.inputs.script || 'analyze_world.py' }}
+      PIP: ${{ github.event.inputs.pip }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -q requests cryptography ${{ github.event.inputs.pip }}
+      - name: Check inputs
+        run: python tools/research_inputs.py analysis
+      - name: Install packages
+        run: |
+          # PIP was checked: package names only, so word splitting is safe here
+          pip install -q requests cryptography $PIP
       - name: Join picks with real-world data
         env:
           ENGINE_DATA_DIR: /tmp/btdata
         timeout-minutes: 320
         continue-on-error: true
-        run: mkdir -p /tmp/btdata && python ${{ github.event.inputs.script || 'analyze_world.py' }}
-      - name: Save
+        run: mkdir -p /tmp/btdata && python "$SCRIPT"
+      - name: Pack results with manifest
         if: always()
         run: |
-          mkdir -p /tmp/wa && cp data/world_analysis.md data/forecast_test.md data/selfcheck.md data/sell_test.md /tmp/wa/ 2>/dev/null || true
-          [ -d data/research ] && cp -r data/research /tmp/wa/ || true
-          git config user.name "kapp-engine"
-          git config user.email "kapp-engine@users.noreply.github.com"
-          git fetch -q origin main && git reset -q --hard origin/main
-          cp /tmp/wa/*.md data/ 2>/dev/null || true
-          [ -d /tmp/wa/research ] && mkdir -p data/research && cp -r /tmp/wa/research/. data/research/ || true
-          git add data/world_analysis.md data/forecast_test.md data/selfcheck.md data/sell_test.md data/research 2>/dev/null || true
-          git commit -m "Analysis results" || exit 0
-          for i in 1 2 3; do git push -q && break; git pull -q --rebase; done
+          python tools/run_manifest.py --kind analysis --label "$(basename "$SCRIPT" .py)" --dest runs --changed-only \
+            --input data/backtest_picks.csv \
+            --output data/world_analysis.md --output data/forecast_test.md \
+            --output data/selfcheck.md --output data/sell_test.md --output data/research
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: analysis-${{ github.run_id }}
+          path: runs/
+          if-no-files-found: warn
+          retention-days: 90
