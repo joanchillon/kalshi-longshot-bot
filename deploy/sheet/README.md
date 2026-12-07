@@ -31,7 +31,7 @@ Only Joan does these steps. No agent touches the sheet or the token.
 - **Refresh:** every hour, plus the menu **Kapp > Update now** for a refresh by hand.
 - **When a download fails** (expired token, GitHub down): that tab keeps its previous data, and `gh_status`
   shows `ERROR (previous data kept)` with the time and the HTTP code. A 401 means the token expired or is wrong.
-- **Values:** numbers are written as numbers. Text starting with `=`, `+` or `@` is kept as plain text, so a
+- **Values:** numbers are written as numbers. Text starting with `=`, `+`, `-` or `@` is kept as plain text, so a
   CSV cell can never become a formula.
 - **Who can see the token:** anyone with *edit* access to the sheet can open the script's properties. Keep the
   sheet unshared for editing. With a read-only, one-repo token, the worst case is someone reading the repo.

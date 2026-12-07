@@ -36,7 +36,11 @@ assert fn.index("fetchCsv_(") < fn.index("writeTab_(")
 assert "catch (e)" in fn and "previous data kept" in fn
 assert "LockService.getScriptLock()" in fn and "releaseLock" in fn
 # CSV text can never become a formula
-assert re.search(r"if \(/\^\[=\+@\]/\.test\(v\)\) return \"'\" \+ v;", code)
+assert """if (/^[=+\\-@]/.test(v)) return "'" + v;""" in code
+# writeTab_ writes the new rows before clearing anything, and never empties the whole tab
+wt = code[code.index("function writeTab_"):code.index("function writeStatus_")]
+assert "clearContents()" not in wt
+assert wt.index("setValues(rows)") < wt.index("clearContent()")
 # one hourly trigger, older copies removed
 assert "everyHours(1)" in code and "deleteTrigger" in code
 

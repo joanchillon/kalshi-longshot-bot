@@ -77,15 +77,19 @@ function fetchCsv_(name, token) {
 /** Numbers become numbers; text that would be read as a formula is kept as plain text. */
 function cell_(v) {
   if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
-  if (/^[=+@]/.test(v)) return "'" + v;
+  if (/^[=+\-@]/.test(v)) return "'" + v;     // Sheets also reads "-A1" as a formula; plain negatives were caught above
   return v;
 }
 
-/** Replaces a tab's contents in one go, only after the new rows are ready. */
+/** Writes the new rows over the old ones first, then clears only what is left beyond them,
+ *  so a failed write never leaves the tab blank. */
 function writeTab_(ss, tabName, rows) {
   var sh = ss.getSheetByName(tabName) || ss.insertSheet(tabName);
-  sh.clearContents();
-  sh.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+  var n = rows.length, w = rows[0].length;
+  sh.getRange(1, 1, n, w).setValues(rows);
+  var lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (lastRow > n) sh.getRange(n + 1, 1, lastRow - n, Math.max(lastCol, w)).clearContent();
+  if (lastCol > w) sh.getRange(1, w + 1, n, lastCol - w).clearContent();
   SpreadsheetApp.flush();
 }
 
