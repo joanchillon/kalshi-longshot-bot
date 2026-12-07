@@ -163,7 +163,7 @@ assert text.startswith(rr.ALERT_ACTIONS["TAILS_STOP"]) and "rule a" in text, tex
 assert "TAILS_BRAKE_NODATA" in rr.ALERT_ACTIONS
 main_src = ast.unparse(next(n for n in ast.parse(open(os.path.join(ROOT, "remote_run.py")).read()).body
                             if isinstance(n, ast.FunctionDef) and n.name == "main"))
-assert main_src.index("tails_brake.run(DATA)") < main_src.index("payload = "), "brake must run before the sync payload"
+assert main_src.index("rules_sync.run(DATA)") < main_src.index("payload = "), "brake must run before the sync payload"
 assert b.CUM_LOSS_C == 3500 and b.BIG_LOSS_FRAC == 0.06 and b.TAILS_FROM == rr.JUDGE_FROM
 assert (b.FIRST_N, b.FIRST_LOSSES, b.WINDOW_N, b.WINDOW_LOSSES) == (50, 4, 100, 9)   # recalibrated Dec 6
 

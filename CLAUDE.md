@@ -25,6 +25,7 @@ An automated Kalshi betting bot. It buys NO on overpriced longshots (mostly weat
   * The 30% drawdown pause is measured from the peak since `DD_PEAK_SINCE` (equity was about $196 then).
   * `DRY_RUN=false`.
   * Weather tails brake (Joan, Dec 6 2026; rules by the Validator): `tails_brake.py`, run by the sync, pauses new entries if one tail loses more than 6% of equity, the tails total falls below -$35, 4+ losses in the first 50 tails, or 9+ in the last 100. Recalibrated by the Validator and approved by Joan on Dec 6 2026, before any trip: b was -$12 (and "below $0" before that), c and d were 3 in 50 and 6 in 100, which watched continuously would have paused by mistake in ~19% and ~67% of normal 3 month runs. It only pauses; resuming is a PR that deletes `data/PAUSED.flag` and sets `ack: true` in `data/tails_brake.json`.
+  * Automatic rules in the sync (K-R1, PENDING Joan's approval of each limit): `rules_sync.py` runs the tails brake unchanged plus K-X1 (one ticker first bought since Dec 5 19:45 loses more than 2 x the pick size in force when bought, 6% of the equity then: pause), K-D5 (no settlement for 36 h while markets ended over 36 h ago: warning) and K-F2 (no fill in the last 100 tail orders: warning). Only pauses or warns; state in `data/rules_state.json`, same resume by PR.
 * The server pulls `main` on every sync. Code changes only take effect after `kalshi-engine` restarts.
 * Kalshi's API location check expires every 7 days, and Joan re-verifies it himself on the Kalshi API keys page. It cannot be automated: do not fake a location.
 
