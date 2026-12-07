@@ -58,6 +58,11 @@ assert c2.startswith(c) and c2.count(rr.MENTION) == 1 and "New orders blocked" i
 fresh()
 rr.write_alerts([f"{T},HEALTH,,,,,,No scan for 25 min (should be every 3)"])
 assert crit().startswith("Kapp CRITICAL: No scan for 25 min"), crit()
+for note in ("Lease not held: the live engine on oracle-kapp-main sends no new orders.",
+             "Kalshi location check is 6.2 days old (expires at 7): renew it"):
+    fresh()
+    rr.write_alerts([f"{T},HEALTH,,,,,,{note}"])
+    assert crit().startswith("Kapp CRITICAL: " + note[:20]), note
 for a in rr.CRITICAL_ACTIONS:
     fresh()
     rr.write_alerts([f"{T},{a},KXFOO-1,,,,,x"])

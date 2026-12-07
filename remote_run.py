@@ -37,8 +37,9 @@ MENTION = "@joanchillon"
 # Pauses that only Joan can lift, orders blocked, a loss sizing cannot explain, an order with no clear answer.
 CRITICAL_ACTIONS = ("PAUSE", "DAY_STOP", "TAILS_STOP", "RULE_KX1", "EDGE_STOP", "LOCATION_BLOCK",
                     "ORDER_UNCERTAIN")
-# Health lines that mean the same: orders blocked, or the engine stopped scanning.
-CRITICAL_HEALTH = ("New orders blocked", "No scan for")
+# Health lines that mean the same: orders blocked, the engine stopped scanning, the lease lost,
+# or the Kalshi location check about to expire (only Joan can renew it).
+CRITICAL_HEALTH = ("New orders blocked", "No scan for", "Lease not held", "Kalshi location check")
 _critical_this_run = False
 
 # log actions worth an email right away
