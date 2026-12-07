@@ -35,7 +35,7 @@ BIG_LOSS_FRAC = KX1_MULT * PICK_FRAC_SINCE[0][1]   # 0.06 today, the tails brake
 NO_SETTLE_H = 36                    # K-D5
 OVERDUE_H = 36                      # K-D5: a market counts as overdue 36 h after its day ended (UTC);
                                     # weather settles ~14-18 h after the close and Kalshi can be late
-FILL_N = 50                         # K-F2: no fill at all in the last 50 tail orders
+FILL_N = 100                        # K-F2: no fill at all in the last 100 tail orders (Validator, Dec 7)
 ORDER_LIFE_S = 35 * 60              # an order is judged once it has expired (30 min, plus a margin)
 WARN_REPEAT_S = 24 * 3600
 NODATA_REPEAT_S = 12 * 3600
@@ -281,7 +281,7 @@ def run(data_dir, prefixes=None, mid_c=None, now=None):
     except Exception as e:
         nodata("K-D5", e)
 
-    # K-F2: the last 50 tail orders all expired without a fill -> warn
+    # K-F2: the last 100 tail orders all expired without a fill -> warn
     if buys is not None:
         try:
             orders = tail_orders(buys, RULES_FROM, prefixes, mid_c, now)[-FILL_N:]
@@ -297,5 +297,8 @@ def run(data_dir, prefixes=None, mid_c=None, now=None):
             nodata("K-F2", e)
 
     if changed:
-        save_state(state_path, state)
+        try:
+            save_state(state_path, state)
+        except Exception as e:            # run() never raises: a lost state file only repeats a warning
+            notes.append(f"rules state not saved: {e}")
     return {"summary": "; ".join(notes), "alert_rows": rows}

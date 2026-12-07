@@ -48,7 +48,7 @@ state = lambda d: json.load(open(os.path.join(d, rs.STATE_NAME)))
 FRESH = ("2026-12-07T10:00:00", "KXSETTLED-26DEC06-A", 1, 50, 50)      # a recent settlement: K-D5 quiet
 
 # --- the Validator's values, and RULES_FROM = the engine's tails only start
-assert (rs.BIG_LOSS_FRAC, rs.KX1_MULT, rs.NO_SETTLE_H, rs.OVERDUE_H, rs.FILL_N) == (0.06, 2, 36, 36, 50)
+assert (rs.BIG_LOSS_FRAC, rs.KX1_MULT, rs.NO_SETTLE_H, rs.OVERDUE_H, rs.FILL_N) == (0.06, 2, 36, 36, 100)
 assert rs.PICK_FRAC_SINCE == (("2026-12-05T19:45", 0.03),)
 assert rs.BIG_LOSS_FRAC == tb.BIG_LOSS_FRAC
 dd = re.search(r'^DD_PEAK_SINCE = "([^"]+)"', open(os.path.join(ROOT, "engine.py")).read(), re.M).group(1)
@@ -114,27 +114,27 @@ assert run(d, ts("2026-12-08T11:59:00"))["alert_rows"] == []                 # q
 assert actions(run(d, ts("2026-12-08T12:01:00"))) == ["RULE_KD5"]            # 36 h after its day ended
 assert rs.market_day_end("KXFOMCDISSENTCOUNT-26DEC-0") is None and rs.market_day_end("KXX-26FOO01-A") is None
 
-# --- K-F2: none of the last 50 expired tail orders got a fill -> warn, never pause
+# --- K-F2: none of the last 100 expired tail orders got a fill -> warn, never pause
 def orders(n, start=ts("2026-12-06T00:00:00"), price=97):
     out = []
     for i in range(n):
         t = datetime.fromtimestamp(start + i * 600, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
         out.append((t, f"KXHIGHNY-26DEC07-T{i}", price))
     return out
-o50 = orders(50)
+o50 = orders(100)                                                            # the window (name kept)
 d = world(buys=o50, settles=[FRESH])
 r = run(d)
 assert actions(r) == ["RULE_KF2"] and not paused(d), r
 assert run(d, NOW + 3600)["alert_rows"] == [] and actions(run(d, NOW + 24 * 3600)) == ["RULE_KF2"]
-assert run(world(buys=o50[1:], settles=[FRESH]))["alert_rows"] == []          # 49 orders: not judged
+assert run(world(buys=o50[1:], settles=[FRESH]))["alert_rows"] == []          # 99 orders: not judged
 fill_in = (datetime.fromtimestamp(ts(o50[10][0]) + 34 * 60, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"), o50[10][1])
 assert run(world(buys=o50, settles=[FRESH], fills=[fill_in]))["alert_rows"] == []   # one fill: fine
 fill_late = (datetime.fromtimestamp(ts(o50[10][0]) + 36 * 60, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"), o50[10][1])
 assert actions(run(world(buys=o50, settles=[FRESH], fills=[fill_late]))) == ["RULE_KF2"]   # after expiry: not its fill
-assert run(world(buys=orders(50, price=60), settles=[FRESH]))["alert_rows"] == []  # not tails: not counted
-young = orders(50, start=NOW - 49 * 600 - 60)                                   # the newest are still live
+assert run(world(buys=orders(100, price=60), settles=[FRESH]))["alert_rows"] == []  # not tails: not counted
+young = orders(100, start=NOW - 99 * 600 - 60)                                   # the newest are still live
 assert run(world(buys=young, settles=[FRESH]))["alert_rows"] == []
-old = orders(50, start=ts("2026-12-05T10:00:00"))                               # before RULES_FROM
+old = orders(100, start=ts("2026-12-04T10:00:00"))                               # before RULES_FROM
 assert run(world(buys=old, settles=[FRESH]))["alert_rows"] == []
 
 # --- no data: warn (at most every 12 h), never pause; the brake still runs
@@ -196,4 +196,16 @@ main_src = ast.unparse(next(n for n in ast.parse(open(os.path.join(ROOT, "remote
                             if isinstance(n, ast.FunctionDef) and n.name == "main"))
 assert main_src.index("rules_sync.run(DATA)") < main_src.index("payload = ")
 assert "tails_brake.run(DATA)" not in main_src, "the brake runs once, inside rules_sync"
+
+# --- the state file cannot be written: run() still returns its warning, never raises
+_save = rs.save_state
+def _broken(path, state):
+    raise OSError("disk full")
+rs.save_state = _broken
+try:
+    r = run(world(buys=orders(100), settles=[FRESH]))
+finally:
+    rs.save_state = _save
+assert actions(r) == ["RULE_KF2"] and "rules state not saved" in r["summary"], r
+
 print("All rules sync checks passed.")

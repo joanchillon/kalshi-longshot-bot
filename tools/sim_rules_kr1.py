@@ -1,7 +1,7 @@
 """False trigger simulation for the K-R1 rules (rules_sync.py), watched continuously as the sync does.
 
   K-F2  Monte Carlo: tail orders fill independently with probability p (measured on LIVE orders since
-        RULES_FROM, plus 10% and 5%); the last 50 expired orders are checked after every order.
+        RULES_FROM, plus 10% and 5%); the last FILL_N (100) expired orders are checked after every order.
         Reports the share of months with a false warning, and how fast a real fault (p = 0) is seen.
   K-X1  Monte Carlo: 3 months of weather tails at 3% of equity (backtest win rate 96.7%, NO at 97c,
         about 5 settlements a day, one day to settle), with whole bad days (every pick loses). Counts
@@ -110,7 +110,7 @@ def main(data, out):
     lines = ["# K-R1 false trigger simulation", "",
              f"Seed {SEED}. Continuous monitoring (as the sync checks). RULES_FROM {rs.RULES_FROM}.", ""]
     res = {"seed": SEED}
-    lines += ["## K-F2 (0 fills in the last 50 tail orders, warning)", "",
+    lines += [f"## K-F2 (0 fills in the last {rs.FILL_N} tail orders, warning)", "",
               f"LIVE input: {n} expired weather tail orders since RULES_FROM over {span:.1f} days, {nf} filled "
               f"(p = {p_live:.3f}); about {per_month} orders a month at that pace.", "",
               "| fill rate p | false warning months (SIMULATION, 20,000 months) |", "|---|---|"]
