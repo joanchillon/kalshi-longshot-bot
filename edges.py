@@ -980,6 +980,8 @@ def weather_check(m, series, yes_mid, ticker_date, today):
         return False, "weather_hot_tail"       # backtest: hot side lowprobs earn ~0
     if not WEATHER_FORECAST_VETO:
         return True, "weather_ok"
+    # Everything below is OFF in live since 1272e3f (Dec 1 2026; see WEATHER_FORECAST_VETO above):
+    # only tests turn it on. Audits: the forecast veto vetoes nothing in production.
     if not station:
         return True, "weather_no_veto_data"    # base rule only
     state = weather_check.state
