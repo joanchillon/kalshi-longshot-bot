@@ -3,8 +3,8 @@ remote_run.py every 30 min, before the engine is told whether it is paused, so i
 engine restart. It can only pause or warn: it never deletes data/PAUSED.flag and never sets "ack".
 
   K-E (weather tails)  the tails brake, tails_brake.py, run unchanged (rules a to d, its own state file)
-  K-X1  one ticker first bought at or after RULES_FROM loses more than BIG_LOSS_FRAC (2 x the 3% pick)
-        of the current equity: PAUSE everything. Impossible with correct sizing, so it means a sizing
+  K-X1  one ticker first bought at or after RULES_FROM loses more than 2 x the pick size in force when
+        it was bought (PICK_FRAC_SINCE, 3% today) of the equity at that time: PAUSE everything. Impossible with correct sizing, so it means a sizing
         bug or duplicate orders. Trips once per ticker; a ticker the tails brake already paused for
         (its rule a) is not reported twice.
   K-D5  no new row in settlements.csv for NO_SETTLE_H hours while a position's market ended more than
@@ -27,9 +27,14 @@ from datetime import datetime, timedelta, timezone
 import tails_brake
 
 RULES_FROM = "2026-12-05T19:45"     # tails only from here (engine.DD_PEAK_SINCE); move it only with Joan
-BIG_LOSS_FRAC = 0.06                # K-X1: 2 x the 3% pick size (same limit as the tails brake rule a)
+KX1_MULT = 2                        # K-X1: 2 x the pick size in force when the ticker was first bought
+# pick size (share of equity) in force from each date on; a future change is ADDED here with its date,
+# so it never re-judges tickers bought before it (Validator, Dec 7 2026)
+PICK_FRAC_SINCE = (("2026-12-05T19:45", 0.03),)
+BIG_LOSS_FRAC = KX1_MULT * PICK_FRAC_SINCE[0][1]   # 0.06 today, the tails brake's rule a limit
 NO_SETTLE_H = 36                    # K-D5
-OVERDUE_H = 24                      # K-D5: a market counts as overdue 24 h after its day ended (UTC)
+OVERDUE_H = 36                      # K-D5: a market counts as overdue 36 h after its day ended (UTC);
+                                    # weather settles ~14-18 h after the close and Kalshi can be late
 FILL_N = 50                         # K-F2: no fill at all in the last 50 tail orders
 ORDER_LIFE_S = 35 * 60              # an order is judged once it has expired (30 min, plus a margin)
 WARN_REPEAT_S = 24 * 3600
@@ -74,6 +79,37 @@ def big_losses(settle_path, first, since):
             if t in first and first[t] >= since and float(r["profit_c"]) < 0:
                 out.append((t, -int(float(r["profit_c"])), r["settled_time"]))
     return out
+
+
+def pick_frac_at(when):
+    """The pick size in force at `when` (engine time string), from PICK_FRAC_SINCE."""
+    frac = PICK_FRAC_SINCE[0][1]
+    for since, f in PICK_FRAC_SINCE:
+        if when >= since:
+            frac = f
+    return frac
+
+
+def equity_curve(equity_path):
+    """[(seconds, equity_c)] from equity.csv (time,equity_usd,cash_usd), oldest first. Raises if empty."""
+    out = []
+    with open(equity_path) as f:
+        for line in f:
+            parts = line.strip().split(",")
+            try:
+                out.append((_ts(parts[0]), int(round(float(parts[1]) * 100))))
+            except (IndexError, ValueError):
+                continue                    # header or a broken line
+    if not out:
+        raise ValueError("no equity reading in equity.csv")
+    out.sort()
+    return out
+
+
+def equity_at(curve, t):
+    """Equity (cents) at time t: the last reading at or before t, else the first one after it."""
+    before = [e for s, e in curve if s <= t]
+    return before[-1] if before else curve[0][1]
 
 
 def last_settlement(settle_path):
@@ -203,19 +239,21 @@ def run(data_dir, prefixes=None, mid_c=None, now=None):
     trips = []
     if first is not None:
         try:
-            equity_c = tails_brake.last_equity_c(os.path.join(data_dir, "equity.csv"))
-            if not equity_c:
-                raise ValueError("no equity reading in equity.csv")
-            limit = BIG_LOSS_FRAC * equity_c
+            curve = equity_curve(os.path.join(data_dir, "equity.csv"))
             brake_state = tails_brake.load_state(os.path.join(data_dir, tails_brake.STATE_NAME))
             done = {e.get("ticker") for e in state["tripped"] if e.get("rule") == "K-X1"}
             done |= {e.get("ticker") for e in brake_state.get("tripped", []) if e.get("rule") == "a"}
+            n_checked = 0
             for t, loss, settled in big_losses(os.path.join(data_dir, "settlements.csv"), first, RULES_FROM):
+                n_checked += 1
+                frac = pick_frac_at(first[t])
+                limit = KX1_MULT * frac * equity_at(curve, _ts(first[t]))   # as in force when it was bought
                 if loss > limit and t not in done:
                     done.add(t)
                     trips.append({"rule": "K-X1", "ticker": t, "loss": round(loss / 100, 2),
-                                  "limit": round(limit / 100, 2), "settled": settled, "at": stamp, "ack": False})
-            notes.append(f"K-X1: limit ${limit / 100:.2f}, trips = {len(trips)}")
+                                  "limit": round(limit / 100, 2), "pick_frac": frac, "bought": first[t],
+                                  "settled": settled, "at": stamp, "ack": False})
+            notes.append(f"K-X1: {n_checked} losses checked, trips = {len(trips)}")
         except Exception as e:
             nodata("K-X1", e)
     if trips:
@@ -226,7 +264,7 @@ def run(data_dir, prefixes=None, mid_c=None, now=None):
         state["tripped"].extend(trips)
         changed = True
         rows += [f"{stamp},RULE_KX1,{t['ticker']},,,,,ticker lost ${t['loss']:.2f} (limit ${t['limit']:.2f}"
-                 f" = 2 x the 3% pick); to resume: PR deleting data/PAUSED.flag and setting ack true for"
+                 f" = 2 x the {t['pick_frac']:.0%} pick on the equity when bought); to resume: PR deleting data/PAUSED.flag and setting ack true for"
                  f" this ticker in data/{STATE_NAME}" for t in trips]
 
     # K-D5: settlements stopped while markets have ended -> warn

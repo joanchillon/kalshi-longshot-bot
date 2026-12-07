@@ -15,7 +15,7 @@ ts = lambda s: datetime.fromisoformat(s).replace(tzinfo=timezone.utc).timestamp(
 NOW = ts("2026-12-07T12:00:00")
 
 
-def world(buys=(), settles=(), fills=(), positions=(), equity_usd=100.0):
+def world(buys=(), settles=(), fills=(), positions=(), equity_usd=100.0, equity_rows=None):
     """buys: [(time, ticker, no_price_c)]; settles: [(time, ticker, no_count, cost_c, profit_c)];
     fills: [(time, ticker)]; positions: [ticker]."""
     d = tempfile.mkdtemp()
@@ -32,7 +32,8 @@ def world(buys=(), settles=(), fills=(), positions=(), equity_usd=100.0):
         for t, k in fills:
             f.write(f"{t}Z,{k},6.0,97,5.82\n")
     with open(os.path.join(d, "equity.csv"), "w") as f:
-        f.write(f"2026-12-07T11:30:00+00:00,{equity_usd:.2f},50.00\n")
+        for t, usd in equity_rows or [("2026-12-07T11:30:00", equity_usd)]:
+            f.write(f"{t}+00:00,{usd:.2f},50.00\n")
     json.dump({"positions": [[p, "-6.00"] for p in positions]}, open(os.path.join(d, "engine_snapshot.json"), "w"))
     return d
 
@@ -47,7 +48,8 @@ state = lambda d: json.load(open(os.path.join(d, rs.STATE_NAME)))
 FRESH = ("2026-12-07T10:00:00", "KXSETTLED-26DEC06-A", 1, 50, 50)      # a recent settlement: K-D5 quiet
 
 # --- the Validator's values, and RULES_FROM = the engine's tails only start
-assert (rs.BIG_LOSS_FRAC, rs.NO_SETTLE_H, rs.FILL_N) == (0.06, 36, 50)
+assert (rs.BIG_LOSS_FRAC, rs.KX1_MULT, rs.NO_SETTLE_H, rs.OVERDUE_H, rs.FILL_N) == (0.06, 2, 36, 36, 50)
+assert rs.PICK_FRAC_SINCE == (("2026-12-05T19:45", 0.03),)
 assert rs.BIG_LOSS_FRAC == tb.BIG_LOSS_FRAC
 dd = re.search(r'^DD_PEAK_SINCE = "([^"]+)"', open(os.path.join(ROOT, "engine.py")).read(), re.M).group(1)
 assert dd.startswith(rs.RULES_FROM), (dd, rs.RULES_FROM)
@@ -68,6 +70,27 @@ assert "lost $6.01 (limit $6.00" in r["alert_rows"][0] and r["alert_rows"][0].co
 s = state(d)
 assert s["tripped"][0]["rule"] == "K-X1" and s["tripped"][0]["ack"] is False
 assert run(d, NOW + 3600)["alert_rows"] == [], "same ticker: once"
+# the limit uses the equity WHEN BOUGHT: $200 then, $100 now -> limit $12.00, not $6.00
+EQ = [("2026-12-06T09:00:00", 200.0), ("2026-12-07T11:30:00", 100.0)]
+d = world(buys=[(B, "KXFOO-26DEC06-X", 40)], settles=[FRESH, ("2026-12-07T09:00:00", "KXFOO-26DEC06-X", 20, 1200, -1200)],
+          equity_rows=EQ)
+assert run(d)["alert_rows"] == [] and not paused(d)
+d = world(buys=[(B, "KXFOO-26DEC06-X", 40)], settles=[FRESH, ("2026-12-07T09:00:00", "KXFOO-26DEC06-X", 20, 1201, -1201)],
+          equity_rows=EQ)
+r = run(d)
+assert actions(r) == ["RULE_KX1"] and "limit $12.00" in r["alert_rows"][0], r
+assert state(d)["tripped"][0]["bought"] == B + "+00:00" and state(d)["tripped"][0]["pick_frac"] == 0.03
+# a later change of the pick size (added with its date) never re-judges tickers bought before it
+old_sched = rs.PICK_FRAC_SINCE
+rs.PICK_FRAC_SINCE = (("2026-12-05T19:45", 0.03), ("2026-12-06T12:00", 0.015))
+try:
+    d = world(buys=[(B, "KXFOO-1", 40), ("2026-12-06T13:00:00", "KXFOO-2", 40)],
+              settles=[FRESH, ("2026-12-07T09:00:00", "KXFOO-1", 10, 500, -500),
+                       ("2026-12-07T09:01:00", "KXFOO-2", 10, 301, -301)])
+    r = run(d)                                     # FOO-1: $5 < $6 (3%); FOO-2: $3.01 > $3 (1.5%)
+    assert [x.split(",")[2] for x in r["alert_rows"]] == ["KXFOO-2"], r
+finally:
+    rs.PICK_FRAC_SINCE = old_sched
 # first bought before RULES_FROM (the Dec 5 middles at 9%): never counted
 d = world(buys=[("2026-12-05T19:44:00", "KXHIGHMIA-26DEC04-B84.5", 40)],
           settles=[FRESH, ("2026-12-05T13:07:00", "KXHIGHMIA-26DEC04-B84.5", 30, 1904, -1904)])
@@ -77,18 +100,18 @@ d = world(buys=[(B, "KXHIGHNY-26DEC06-T1", 96)], settles=[FRESH, ("2026-12-07T09
 r = run(d)
 assert actions(r) == ["TAILS_STOP"] and paused(d), r
 
-# --- K-D5: 36 h without settlements AND a market that ended more than 24 h ago -> warn, never pause
-LAST = "2026-12-05T17:00:00"
-late = "KXHIGHNY-26DEC05-B40"                 # day ends Dec 6 00:00 -> overdue after Dec 7 00:00
-d = world(settles=[(LAST, "KXOLD-26DEC04-A", 1, 50, 50)], positions=[late, "KXHIGHNY-26DEC07-B40"])
-assert run(d, ts("2026-12-07T04:59:00"))["alert_rows"] == []                 # 35.98 h: no
-r = run(d, ts("2026-12-07T05:00:00"))                                        # 36 h: warn
+# --- K-D5: 36 h without settlements AND a market that ended more than 36 h ago -> warn, never pause
+LAST = "2026-12-06T00:00:00"
+late = "KXHIGHNY-26DEC04-B40"                 # day ends Dec 5 00:00 -> overdue after Dec 6 12:00
+d = world(settles=[(LAST, "KXOLD-26DEC03-A", 1, 50, 50)], positions=[late, "KXHIGHNY-26DEC07-B40"])
+assert run(d, ts("2026-12-07T11:59:00"))["alert_rows"] == []                 # 35.98 h quiet: no
+r = run(d, ts("2026-12-07T12:00:00"))                                        # 36 h: warn
 assert actions(r) == ["RULE_KD5"] and late in r["alert_rows"][0] and not paused(d), r
-assert run(d, ts("2026-12-07T06:00:00"))["alert_rows"] == [], "at most once every 24 h"
-assert actions(run(d, ts("2026-12-08T05:00:00"))) == ["RULE_KD5"]
-d = world(settles=[(LAST, "KXOLD-26DEC04-A", 1, 50, 50)], positions=["KXHIGHNY-26DEC06-B40"])
-assert run(d, ts("2026-12-07T23:59:00"))["alert_rows"] == []                 # quiet, nothing overdue yet
-assert actions(run(d, ts("2026-12-08T00:01:00"))) == ["RULE_KD5"]            # Dec 6 market 24 h after its day
+assert run(d, ts("2026-12-07T13:00:00"))["alert_rows"] == [], "at most once every 24 h"
+assert actions(run(d, ts("2026-12-08T12:00:00"))) == ["RULE_KD5"]
+d = world(settles=[("2026-12-05T17:00:00", "KXOLD-26DEC04-A", 1, 50, 50)], positions=["KXHIGHNY-26DEC06-B40"])
+assert run(d, ts("2026-12-08T11:59:00"))["alert_rows"] == []                 # quiet 67 h, Dec 6 market not overdue yet
+assert actions(run(d, ts("2026-12-08T12:01:00"))) == ["RULE_KD5"]            # 36 h after its day ended
 assert rs.market_day_end("KXFOMCDISSENTCOUNT-26DEC-0") is None and rs.market_day_end("KXX-26FOO01-A") is None
 
 # --- K-F2: none of the last 50 expired tail orders got a fill -> warn, never pause

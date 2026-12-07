@@ -7,7 +7,7 @@
         about 5 settlements a day, one day to settle), with whole bad days (every pick loses). Counts
         runs where a single loss exceeds 6% of the equity at settlement. A 2x sizing bug is the power case.
   K-D5  Replay of the LIVE history (data/): every 30 min sync tick since the first fill, the hours since
-        the last settlement and the filled tickers whose market day ended over 24 h earlier and are
+        the last settlement and the filled tickers whose market day ended over 36 h earlier and are
         still unsettled. Counts ticks that would warn.
 
 Usage: python tools/sim_rules_kr1.py <data dir> <output .md>   (seeded; standard library only)
@@ -60,13 +60,14 @@ def sim_kx1(months, rng, size=0.03, picks_per_day=5, p_win=0.967, bad_day=0.01, 
         eq, tripped = 200.0, False
         for _day in range(90):
             bad = rng.random() < bad_day
+            eq0 = eq                                  # equity when bought: K-X1's base
             costs = [size * eq for _ in range(picks_per_day)]
             pnl = []
             for c in costs:
                 win = (not bad) and rng.random() < p_win
                 pnl.append(c * (100 - price_c) / price_c if win else -c)
             eq += sum(pnl)
-            if any(-x > rs.BIG_LOSS_FRAC * eq for x in pnl):
+            if any(-x > rs.KX1_MULT * 0.03 * eq0 for x in pnl):
                 tripped = True
             if eq <= 0:
                 break
@@ -129,7 +130,7 @@ def main(data, out):
               f"{span:.1f} days of LIVE orders.", ""]
     lines += ["", f"A real fault (p = 0) is seen after {rs.FILL_N} orders, about "
               f"{rs.FILL_N / max(per_month / 30, 1e-9):.1f} days at the current pace.", ""]
-    lines += ["## K-X1 (a ticker loses more than 6% of equity, pause)", "",
+    lines += ["## K-X1 (a ticker loses more than 2 x the pick in force when bought, pause)", "",
               "Model (SIMULATION): 5 tails a day at 3% of equity, NO at 97c, win rate 96.7% (backtest), "
               "1% of days lose every pick, 3 month runs, 10,000 runs.", "",
               "| case | runs with a trip |", "|---|---|"]
@@ -138,11 +139,11 @@ def main(data, out):
         r = sim_kx1(30000, rng, **kw)
         res.setdefault("kx1", {})[name] = r
         lines.append(f"| {name} | {r:.2%} |")
-    lines += ["", "With correct sizing a single loss is at most the 3% paid at entry; to exceed 6% of equity "
-              "the equity would have to halve before that market settles.", ""]
+    lines += ["", "The limit is 2 x the pick size in force when bought, on the equity at that time: with correct "
+              "sizing a loss is at most the 3% paid, so it cannot trip by construction; it only catches a size bug.", ""]
     ticks, warn, worst, days = replay_kd5(data)
     res["kd5"] = {"ticks": ticks, "warn_ticks": warn, "worst_gap_h": round(worst, 1), "days": round(days, 1)}
-    lines += ["## K-D5 (36 h without settlements while markets ended over 24 h ago, warning)", "",
+    lines += ["## K-D5 (36 h without settlements while markets ended over 36 h ago, warning)", "",
               f"LIVE replay over {days:.1f} days ({ticks} sync ticks): {warn} ticks would warn; longest gap "
               f"between settlements {worst:.1f} h. Too short a history to give a monthly rate: it shows the rule "
               "stays quiet in normal operation, including the current gap since Dec 5 17:04.", ""]
