@@ -127,7 +127,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-01 14:27,KXGOOGSHARE-26DEC07-18.3,Google market share this week?,Tech,5.0,83.0,4.15,Open,,,
 2026-12-01 12:42,KXOPENSOURCESHARE-26DEC03-T63.4,Will Open vs. Closed Token Volume (open weights sh,Tech,1.0,91.0,0.91,Won,2026-12-03 16:45,0.09,0.0989
 2026-12-01 11:50,KXRAIN-26DEC02-AUS,"Will it rain in Austin on Dec 2, 2026?",Weather,30.0,92.0,27.6,Won,2026-12-03 13:30,2.4,0.087
-2026-12-01 05:00,KXDIESELW-26DEC07-T5.52,"Will Diesel Price on December 7, 2026 be above $5.",Gas/diesel weekly,6.0,86.0,5.16,Open,,,
+2026-12-01 05:00,KXDIESELW-26DEC07-T5.52,"Will Diesel Price on December 7, 2026 be above $5.",Gas/diesel weekly,6.0,86.0,5.16,Won,2026-12-07 14:55,0.84,0.1628
 2026-12-01 04:47,KXAAAGASW-26DEC07-3.4600,Will average **gas prices** be above $3.4600?,Gas/diesel weekly,4.0,80.0,3.2,Lost,2026-12-07 14:17,-3.2,-1.0
 2026-12-01 04:21,KXHIGHTATL-26DEC01-T63,"Will the maximum temperature be >63° on Dec 1, 202",Weather,8.0,92.0,7.36,Won,2026-12-02 13:08,0.64,0.087
 2026-12-01 02:31,KXRAINLAXM-26NOV-3,Rain in Los Angeles in Nov 2026?,Weather,24.0,94.5,22.68,Won,2026-12-01 16:13,1.32,0.0582
