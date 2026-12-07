@@ -25,6 +25,8 @@ jobs:
       SCRIPT: ${{ github.event.inputs.script || 'analyze_world.py' }}
       PIP: ${{ github.event.inputs.pip }}
     steps:
+      - name: Note the run start (manifest asof_utc)
+        run: echo "RUN_START=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
@@ -46,7 +48,7 @@ jobs:
       - name: Pack results with manifest
         if: always()
         run: |
-          python tools/run_manifest.py --kind analysis --label "$(basename "$SCRIPT" .py)" --dest runs --changed-only --result-type RESEARCH \
+          python tools/run_manifest.py --kind analysis --label "$(basename "$SCRIPT" .py)" --dest runs --changed-only --result-type RESEARCH --asof "$RUN_START" \
             --input data/backtest_picks.csv \
             --output data/world_analysis.md --output data/forecast_test.md \
             --output data/selfcheck.md --output data/sell_test.md --output data/research

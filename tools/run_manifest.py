@@ -17,6 +17,7 @@ Usage:
 Prints the folder it wrote. Standard library only.
 """
 import argparse
+import calendar
 import glob
 import hashlib
 import json
@@ -189,15 +190,21 @@ def main(argv=None):
                     help="the run covers FROM days ago to TO days ago (backtest windows)")
     ap.add_argument("--data-from", help="start of the data window, UTC (YYYY-MM-DDTHH:MM:SSZ)")
     ap.add_argument("--data-to", help="end of the data window, UTC")
+    ap.add_argument("--asof", default="", help="when the run started, UTC (YYYY-MM-DDTHH:MM:SSZ); default now")
     a = ap.parse_args(argv)
     now = time.time()
+    asof = now
+    if a.asof:                                  # the run's start, so asof and the data window match the run
+        asof = calendar.timegm(time.strptime(a.asof, ISO_FMT))
+        if asof > now + 60:
+            ap.error("--asof is in the future")
     if a.data_days_ago and (a.data_from or a.data_to):
         ap.error("use --data-days-ago or --data-from/--data-to, not both")
     if bool(a.data_from) != bool(a.data_to):
         ap.error("--data-from and --data-to go together")
     rng = None
     if a.data_days_ago:
-        rng = days_ago_range(a.data_days_ago[0], a.data_days_ago[1], now)
+        rng = days_ago_range(a.data_days_ago[0], a.data_days_ago[1], asof)
     elif a.data_from:
         for v in (a.data_from, a.data_to):
             time.strptime(v, ISO_FMT)          # refuse anything that is not a UTC timestamp
@@ -205,7 +212,7 @@ def main(argv=None):
             ap.error("--data-from is after --data-to")
         rng = {"from": a.data_from, "to": a.data_to}
     run_dir, m = build(a.kind, a.label, a.dest, a.input, a.output, now=now, changed_only=a.changed_only,
-                       result_type=a.result_type, data_range=rng)
+                       result_type=a.result_type, asof=asof, data_range=rng)
     print(run_dir)
     print(len(m["outputs"]), "output files")
     return 0

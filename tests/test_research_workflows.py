@@ -141,6 +141,17 @@ with tempfile.TemporaryDirectory() as root:
         assert rm.main(["--kind", "oos", "--dest", "runs5", "--result-type", "OOS",
                         "--data-from", "2025-12-01T00:00:00Z", "--data-to", "2026-06-01T00:00:00Z"]) == 0
         m_cli = json.load(open(os.path.join("runs5", os.listdir("runs5")[0], "manifest.json"), encoding="utf-8"))
+        # --asof: the run's start drives asof_utc and the days-ago window; empty means now; future refused
+        assert rm.main(["--kind", "bt", "--dest", "runs6", "--result-type", "BACKTEST",
+                        "--data-days-ago", "30", "0", "--asof", "2026-12-07T00:00:00Z"]) == 0
+        m_asof = json.load(open(os.path.join("runs6", os.listdir("runs6")[0], "manifest.json"), encoding="utf-8"))
+        assert rm.main(["--kind", "bt", "--dest", "runs7", "--result-type", "RESEARCH", "--asof", ""]) == 0
+        for bad in ("2026-12-07 00:00", "2999-01-01T00:00:00Z"):
+            try:
+                rm.main(["--kind", "bt", "--dest", "runs8", "--result-type", "RESEARCH", "--asof", bad])
+                raise AssertionError(f"accepted --asof {bad}")
+            except (SystemExit, ValueError):
+                pass
     finally:
         os.chdir(cwd)
     assert m["result_type"] == "BACKTEST" and m_all["result_type"] == "RESEARCH"
@@ -150,6 +161,8 @@ with tempfile.TemporaryDirectory() as root:
     assert m["environment"] == "pc" and m_all["environment"] == "actions"
     assert m_cli["result_type"] == "OOS"
     assert m_cli["data_range_utc"] == {"from": "2025-12-01T00:00:00Z", "to": "2026-06-01T00:00:00Z"}
+    assert m_asof["asof_utc"] == "2026-12-07T00:00:00Z"
+    assert m_asof["data_range_utc"] == {"from": "2026-11-07T00:00:00Z", "to": "2026-12-07T00:00:00Z"}
     assert rm.days_ago_range(30, 30, 1796601600)["from"] == "2026-11-07T00:00:00Z"
     assert sorted(m["outputs"]) == ["data/backtest.md", "data/research/new.md"], m["outputs"]
     assert sorted(m_all["outputs"]) == ["data/backtest.md", "data/research/kept.md", "data/research/new.md"]
@@ -165,5 +178,11 @@ with tempfile.TemporaryDirectory() as root:
     # the copies are in the run folder; the originals are untouched
     assert open(os.path.join(root, run_dir, "outputs", "data", "backtest.md")).read() == "new result\n"
     assert open(os.path.join(root, "data", "backtest.md")).read() == "new result\n"
+
+# both workflows stamp the manifest with the run's start, not the packing time
+for wf in ("backtest.yml", "analysis.yml"):
+    src = open(os.path.join(ROOT, ".github", "workflows", wf)).read()
+    assert '--asof "$RUN_START"' in src and "date -u +%Y-%m-%dT%H:%M:%SZ" in src, wf
+assert "RUN_START: ${{ needs.check.outputs.start }}" in open(os.path.join(ROOT, ".github", "workflows", "backtest.yml")).read()
 
 print("research workflows ok")
