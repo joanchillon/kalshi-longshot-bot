@@ -505,7 +505,11 @@ def replay(m, mtype, series, fee_rate):
 # Maker fill models, always reported side by side (never one number alone). Calibrated on the live
 # orders in data/order_outcomes.csv (Kalshi research, K-SANITY, 7 Dec 2026): the engine filled 88 of
 # 489 orders, while "a trade went through our price" alone filled only 37 (all also filled live), and
-# 51% of the orders touched without being traded through filled (42% of tails, NO >= 90c).
+# 51% of the orders touched without being traded through filled (51 of 99; 10 of 24 for tails, NO >= 90c).
+# Orders placed 2 to 7 Dec 2026: estimates with wide error (about +-10 points), not constants.
+# Assumes a touched order fills independently of the outcome (no extra adverse selection). Checked on the
+# same orders (settled, touched only, not tails): filled 14 of 22 when NO won, 24 of 38 when NO lost.
+# Tails: 4 of 4 settled, all NO won, too few to tell. Recheck as order_outcomes grows.
 #   conservative: fills only if a trade goes through our price within the order's life (end of the queue)
 #   calibrated:   through = 1; touched only = W_TOUCH (W_TOUCH_TAILS when NO >= 90c); else 0  (central)
 #   optimistic:   every order fills at our price (upper bound)
@@ -557,7 +561,9 @@ def summarize(picks, label):
     lines = [f"\n### {label}\n",
              "Maker profit per $1 staked under three fill models (calibrated is the central figure), "
              "and paying the ask. Break-even = extra cost per filled contract (cents) that takes the "
-             "calibrated result to zero.\n",
+             "calibrated result to zero. Calibrated weights (touched only: 0.51, tails 0.42) come from the "
+             "489 live orders of 2-7 Dec 2026 (99 touched only, 24 of them tails), about +-10 points of error; "
+             "they assume a touched order fills regardless of the outcome.\n",
              "| type | picks | NO won | avg NO price | maker conservative | maker calibrated | maker optimistic | "
              "if paid the ask | filled (cons / cal) | break-even (cal) |",
              "|---|---|---|---|---|---|---|---|---|---|"]
@@ -780,6 +786,8 @@ FUTURE_PREFIXES = ("stop", "tp", "f0_", "f1_", "f2_", "mid_p")
 def is_future_field(name):
     """True for a backtest_picks column that is only known after the entry."""
     return name in FUTURE_FIELDS or name.startswith(FUTURE_PREFIXES)
+
+
 FIELDS = ["ticker", "event", "series", "type", "entry", "yes_mid", "no_price", "no_ask", "fee",
           "days_left",
           "taker_fee", "model", "result", "cat", "vol24", "vol_total", "mid_24h_ago", "mid_first",

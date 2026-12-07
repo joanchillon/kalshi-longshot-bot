@@ -37,4 +37,14 @@ assert "n/a" in backtest.summarize([pick(96, "no", tape=False)], "y")
 assert backtest.is_future_field("f0_through") and backtest.is_future_field("vol_total")
 assert backtest.is_future_field("mid_p6h") and not backtest.is_future_field("mid_m6h")
 assert not backtest.is_future_field("pre_yes_6h") and not backtest.is_future_field("no_price")
+# the selection rule never reads them: scrambling every after-entry column leaves the decision unchanged
+for typ, model in (("weather", ""), ("financial", "veto"), ("financial", "ok"), ("crypto", "veto")):
+    b = {k: "" for k in backtest.FIELDS}
+    b.update(type=typ, model=model)
+    before = backtest.live_rule(dict(b))
+    for k in backtest.FIELDS:
+        if backtest.is_future_field(k):
+            b[k] = 99.0
+    assert backtest.live_rule(b) == before
+assert sum(backtest.is_future_field(k) for k in backtest.FIELDS) >= 20     # the flag covers the real columns
 print("backtest fills ok")
