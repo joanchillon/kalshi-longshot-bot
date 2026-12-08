@@ -130,6 +130,14 @@ check("model update window", edges.in_news_window("weather", "KXHIGHNY", dt.date
 check("quiet otherwise", edges.in_news_window("weather", "KXHIGHNY", dt.datetime(2026, 12, 1, 13, 0, tzinfo=dt.timezone.utc)) is None)
 check("YES pressure seen", edges.yes_pressure({"orderbook": {"yes": [[9, 300]], "no": [[90, 50]]}}))
 check("no pressure", not edges.yes_pressure({"orderbook": {"yes": [[9, 100]], "no": [[90, 500]]}}))
+fp_book = {"orderbook_fp": {"yes_dollars": [["0.0700", "100"], ["0.0900", "300"]],
+                            "no_dollars": [["0.8800", "40"], ["0.9000", "50"]]}}
+check("book features read orderbook_fp (A3)",
+      edges.book_features(fp_book) == {"book_yes_top3": 400, "book_no_top3": 90, "book_ratio": 4.44})
+check("book features old shape", edges.book_features({"orderbook": {"yes": [[9, 300]], "no": [[90, 50]]}})
+      == {"book_yes_top3": 300, "book_no_top3": 50, "book_ratio": 6.0})
+check("book features empty", edges.book_features({}) == {"book_yes_top3": "", "book_no_top3": "", "book_ratio": ""})
+check("yes_pressure unchanged on orderbook_fp (strategy change needs Joan)", not edges.yes_pressure(fp_book))
 _real = edges.high_so_far
 import zoneinfo
 today_lv = dt.datetime.now(dt.timezone.utc).astimezone(zoneinfo.ZoneInfo("America/Los_Angeles")).date()
