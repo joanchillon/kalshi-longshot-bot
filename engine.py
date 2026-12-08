@@ -80,6 +80,19 @@ MAX_AT_RISK = 0.70                 # open picks plus resting orders: at most 70%
 DD_PEAK_SINCE = "2026-12-05T19:45:00+00:00"
 STALE_ORDER_HOURS = 30 / 60        # keep our place in line; the 1-minute guard pulls orders when YES climbs
 ORDER_LIFETIME_MIN = 30            # unfilled orders expire on Kapp after this (matches STALE_ORDER_HOURS)
+# Renew by amend (plan kalshi amend_cola, Joan Dec 8 2026): for AMEND_RENEW_PCT% of tickers (stable
+# hash, the "amend" arm of K-ADV) a resting entry about to expire gets only its expiry pushed on, which
+# keeps its place in the queue; the other tickers ("control") expire and are posted again as before.
+# Off (0) unless the environment sets it; 0 behaves exactly as before.
+def _pct(v):
+    try:
+        return max(0, min(100, int(str(v).strip() or 0)))
+    except ValueError:
+        return 0
+AMEND_RENEW_PCT = _pct(os.environ.get("AMEND_RENEW_PCT", "0"))
+AMEND_RENEW_LEFT_MIN = 8           # renew when this little life is left (scans run every 3 min)
+AMEND_MAX_PER_RUN = 20             # amends per scan; past this the order just expires
+AMEND_MAX_ERRORS_DAY = 3           # this many failed amends in a UTC day: stop amending until restart
 # Stop-loss OFF: over 16,354 backtested picks, holding to the end made +1.49% per $1;
 # selling at YES 50c made +1.05%, at 30c +0.71%, at 15c -0.16%. Set a number to turn it back on.
 STOP_LOSS_YES_C = None
@@ -120,6 +133,10 @@ SCANLOG_FIELDS = ["time", "ticker", "yes_bid_c", "yes_ask_c", "volume_24h", "hou
 ORDERS_FILE = os.path.join(DATA_DIR, "order_outcomes.csv")
 ORDERS_FIELDS = ["order_id", "ticker", "placed", "ended", "no_price_c", "count", "filled", "status",
                  "touch_trades", "through_trades", "touch_contracts", "first_touch_min"]
+# Amend arm of K-ADV: one row per finished order while renewing is on, joined to order_outcomes by
+# order_id (a file of its own: order_outcomes.csv is raw data and its header is never rewritten)
+ARMS_FILE = os.path.join(DATA_DIR, "order_arms.csv")
+ARMS_FIELDS = ["order_id", "ticker", "placed", "ended", "arm", "renewals"]
 METAR_FILE = os.path.join(DATA_DIR, "metar.csv")
 METAR_FIELDS = ["station", "obs_time", "temp_c"]
 SCANLOG_TYPES = ("politics", "elections", "financial")   # live log of "result already known" markets
@@ -241,10 +258,11 @@ def check_live_config():
         raise SystemExit(2)
 
 
-def submit_order(k, body, fee_rate=None, kind="entry"):
-    """The only way this engine creates an order (new picks, add-ons, stop losses). Two checks,
-    always in this order: the production lease, then the risk gate (K7, risk.py). kind: "entry"
-    (new pick), "add_on" or "stop_loss"; only entries count toward MAX_NEW_ORDERS_PER_RUN."""
+def submit_order(k, body, fee_rate=None, kind="entry", path="/portfolio/events/orders"):
+    """The only way this engine creates an order (new picks, add-ons, stop losses) or amends one
+    (kind "amend": expiry only, path /portfolio/events/orders/{id}/amend). Two checks, always in
+    this order: the production lease, then the risk gate (K7, risk.py). kind: "entry" (new pick),
+    "add_on", "stop_loss" or "amend"; only entries count toward MAX_NEW_ORDERS_PER_RUN."""
     if not lease_ok():
         raise RuntimeError(f"production lease not held by {HOST_ID or '?'}: order not sent")
     try:
@@ -258,7 +276,7 @@ def submit_order(k, body, fee_rate=None, kind="entry"):
         cost, reducing = None, False
     ctx = _scan_ctx
     try:
-        resp = k.req("POST", "/portfolio/events/orders", body=body)
+        resp = k.req("POST", path, body=body)
     except OrderUncertain:
         if ctx is not None and not reducing:
             ctx.commit(cost or 0, kind)    # it may exist: count it like a placed order
@@ -293,7 +311,9 @@ def order_cost_c(body, fee_rate=None):
 def risk_gate(body, fee_rate=None, kind="entry"):
     """Check one order against the limits. Returns (cost in cents, reduces a position). Raises
     risk.RiskBlocked only when risk.ENFORCE is on; otherwise logs what it would have blocked."""
-    cost = risk.try_cost_c(body, MAKER_FEE_RATE if fee_rate is None else fee_rate)
+    # an amend keeps the same order, price and size: nothing new at risk (its money is already in
+    # the resting orders), but pause, location, drawdown and day stop still apply
+    cost = 0 if kind == "amend" else risk.try_cost_c(body, MAKER_FEE_RATE if fee_rate is None else fee_rate)
     ctx = _scan_ctx
     try:
         reducing = reduces_position(body, ctx.positions if ctx is not None else [])
@@ -753,10 +773,36 @@ def account_snapshot(k):
     return cash, equity, positions, resting
 
 
+def order_arm(ticker):
+    """K-ADV arm of a ticker: "amend" or "control" by a stable hash, "" while renewing is off."""
+    if AMEND_RENEW_PCT <= 0:
+        return ""
+    import hashlib
+    h = int(hashlib.sha256(str(ticker).encode()).hexdigest()[:8], 16) % 100
+    return "amend" if h < AMEND_RENEW_PCT else "control"
+
+
+def order_expiry(o):
+    """The expiry Kalshi holds for a resting order (an amend moves it; created_time stays)."""
+    v = o.get("expiration_time")
+    if v in (None, "", 0):
+        return None
+    try:
+        if isinstance(v, (int, float)) or str(v).isdigit():
+            return dt.datetime.fromtimestamp(int(v), dt.timezone.utc)
+        return parse_ts(str(v))
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
 def cancel_stale(k, resting):
     keep = []
     for o in resting:
         age_h = (now() - parse_ts(o["created_time"])).total_seconds() / 3600
+        exp = order_expiry(o) if order_arm(o.get("ticker")) == "amend" else None
+        if age_h > STALE_ORDER_HOURS and exp is not None and exp > now():
+            keep.append(o)                 # amend arm: renewed, alive until its own expiry
+            continue
         if age_h > STALE_ORDER_HOURS:
             if DRY_RUN:
                 log(["would_cancel", o["ticker"], cents(o, "no_price"), "", "", "", "stale"])
@@ -1027,7 +1073,7 @@ def track_orders(k, st, resting, limit=20):
     happened at our price while it waited? Shows how close the backtest's fill rule is."""
     open_ = st.setdefault("orders_open", {})
     live = {o.get("order_id") for o in resting}
-    rows = []
+    rows, arm_rows = [], []
     for oid in [o for o in list(open_) if o not in live][:limit]:
         info = open_.pop(oid)
         try:
@@ -1062,9 +1108,13 @@ def track_orders(k, st, resting, limit=20):
                      "filled": num(o, "fill_count") if o else "", "status": o.get("status", "unknown"),
                      "touch_trades": touch, "through_trades": through, "touch_contracts": round(tc, 2),
                      "first_touch_min": first})
+        if info.get("arm"):
+            arm_rows.append({"order_id": oid, "ticker": info["ticker"], "placed": info["placed"],
+                             "ended": ended, "arm": info["arm"], "renewals": info.get("renewals", 0)})
     for oid in list(open_)[:-400]:
         open_.pop(oid, None)
     append_rows(ORDERS_FILE, ORDERS_FIELDS, rows)
+    append_rows(ARMS_FILE, ARMS_FIELDS, arm_rows)
     log_queue(k, st, resting)
 
 
@@ -1795,6 +1845,47 @@ def drawdown_peak(st, equity):
     return st["dd_peak_c"]
 
 
+def renew_order(k, st, o):
+    """Amend arm: push a resting entry's expiry ORDER_LIFETIME_MIN on. Only the expiry: no price and
+    the same total count (filled + resting), which keeps its place in the queue (Kalshi amend v2).
+    Never resent: an unclear answer is read back from Kalshi at the next scan. True if renewed."""
+    oid = o.get("order_id")
+    errs = st.setdefault("amend_errors", {})
+    day = now().date().isoformat()
+    if errs.get(day, 0) >= AMEND_MAX_ERRORS_DAY or os.path.exists(PAUSE_FLAG) or location_blocked():
+        return False
+    total = num(o, "fill_count") + num(o, "remaining_count")
+    if not oid or total <= 0:
+        return False
+    new_exp = int(time.time() + ORDER_LIFETIME_MIN * 60)
+    body = {"ticker": o["ticker"], "side": "ask", "count": f"{total:.2f}", "expiration_time": new_exp}
+    price = cents(o, "no_price")
+    try:
+        submit_order(k, body, kind="amend", path=f"/portfolio/events/orders/{oid}/amend")
+    except OrderUncertain as e:
+        log(["amend_uncertain", o["ticker"], price, "", "", "", str(e)[:150]])
+        return False
+    except RuntimeError as e:
+        msg = str(e)
+        if "AMEND_ORDER_NO_OP" in msg:
+            log(["amend_noop", o["ticker"], price, "", "", "", msg[:150]])
+        elif "-> 404" in msg:
+            log(["amend_gone", o["ticker"], price, "", "", "", msg[:150]])
+        else:
+            errs = {day: errs.get(day, 0) + 1}
+            st["amend_errors"] = errs
+            log(["amend_error", o["ticker"], price, "", "", "", msg[:150]])
+            if errs[day] >= AMEND_MAX_ERRORS_DAY:
+                log(["amend_off", "", "", "", "", "", f"{errs[day]} failed amends today: no more until tomorrow"])
+        return False
+    info = st.setdefault("orders_open", {}).get(oid)
+    if info is not None:
+        info["renewals"] = info.get("renewals", 0) + 1
+    log(["amend", o["ticker"], price, f"{total:g}", "", "",
+         "expiry -> " + dt.datetime.fromtimestamp(new_exp, dt.timezone.utc).isoformat(timespec="seconds")])
+    return True
+
+
 def entry_body(c, count):
     """The order for a new NO pick. V2 orders are priced in YES terms: buying NO at 90c is an
     "ask" at 10c."""
@@ -1966,7 +2057,22 @@ def _scan(k, st):
     for d, keep_s in ((unsure, hold_s), (forbidden, FORBIDDEN_SKIP_H * 3600)):
         for t in [t for t, ts in d.items() if time.time() - ts > keep_s]:
             d.pop(t, None)
+    renew, amended = {}, 0
+    if AMEND_RENEW_PCT > 0 and not DRY_RUN:
+        mine = st.get("orders_open", {})
+        for o in resting:
+            exp = order_expiry(o)
+            if (o.get("order_id") in mine and order_arm(o.get("ticker")) == "amend" and exp is not None
+                    and (exp - now()).total_seconds() <= AMEND_RENEW_LEFT_MIN * 60):
+                renew[o["ticker"]] = o
     for c in candidates:
+        if c["ticker"] in renew:         # amend arm: same pick at the same price -> keep its place in line
+            o = renew.pop(c["ticker"])
+            if cents(o, "no_price") == c["price"] and amended < AMEND_MAX_PER_RUN:
+                amended += renew_order(k, st, o)
+            elif amended >= AMEND_MAX_PER_RUN:
+                log(["amend_cap", c["ticker"], c["price"], "", "", "", f"{AMEND_MAX_PER_RUN} amends this scan"])
+            continue
         if placed >= MAX_NEW_ORDERS_PER_RUN:
             break
         if c["ticker"] in unsure or c["ticker"] in forbidden:
@@ -2037,7 +2143,7 @@ def _scan(k, st):
                 if oid:
                     st.setdefault("orders_open", {})[oid] = {
                         "ticker": c["ticker"], "price": c["price"], "count": count,
-                        "placed": now().isoformat(timespec="seconds")}
+                        "placed": now().isoformat(timespec="seconds"), "arm": order_arm(c["ticker"])}
                 pm = st.setdefault("placed_mid", {})
                 pm[c["ticker"]] = c.get("yes_mid")     # what YES cost when we posted, for the guard
                 st.setdefault("order_score", {})[c["ticker"]] = c["score"]
