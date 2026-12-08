@@ -17,6 +17,7 @@ _rq.get = _rq.post = _offline
 _rq.Session.request = lambda self, *a, **k: _offline()
 import engine as kb  # noqa: E402
 kb.DD_PEAK_SINCE = ""; kb.rules.WEATHER_TAILS_ONLY = False  # these tests cover the normal rules (all time peak, every type)
+kb.MAX_PER_SETTLE_DATE = 1.0   # every fake market is on one date; the K2b cap has its own test (test_k2b_date_cap.py)
 from lease_for_tests import grant; grant(kb)   # this test engine holds the lease
 import edges  # noqa: E402
 import rules  # noqa: E402

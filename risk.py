@@ -1,7 +1,8 @@
 """K7: the one risk gate every new order passes, inside engine.submit_order().
 
 Same limits the scan already applies in run_once (no new numbers): pause flag, drawdown pause,
-daily loss stop, at risk cap, cash and reserve, new orders per scan, a per order ceiling,
+daily loss stop, at risk cap, cash and reserve, new orders per scan, a per order ceiling, the
+loss cap per date (K2b),
 DRY_RUN and the location block. Orders that can only shrink a position (reduce_only, or a fill
 that moves the position toward zero) are exempt, as they are from the pause today.
 
@@ -62,30 +63,36 @@ class ScanContext:
     manage_existing (so orders it cancelled are not counted), updated as orders go out."""
 
     def __init__(self, *, cash, equity, exposure, resting_cost, dd_peak, day_start,
-                 positions, limits, created=None):
+                 positions, limits, created=None, date_risk=None):
         self.cash, self.equity = cash, equity
         self.exposure, self.resting_cost = exposure, resting_cost
         self.dd_peak, self.day_start = dd_peak, day_start
         self.positions = positions
         self.limits = limits          # dict: drawdown_pause, daily_loss, max_at_risk, cash_reserve,
         #                               max_new_orders, max_order_frac
+        self.date_risk = dict(date_risk or {})   # K2b: cents at risk per date (positions + resting)
         self.committed = 0            # cents sent (or maybe sent) this scan
         self.new_orders = 0
         self.created = time.time() if created is None else created
 
-    def commit(self, cost_c, kind="entry"):
+    def commit(self, cost_c, kind="entry", date=None):
         """An order went out, or may have (uncertain answer): count its cost, and for a new pick
-        ("entry") the order too. Add-ons don't count toward the per scan order limit, as in run_once."""
+        ("entry") the order too. Add-ons don't count toward the per scan order limit, as in run_once.
+        date: the order's date (K2b), so later orders that day see it."""
         self.committed += cost_c
+        if date is not None:
+            self.date_risk[date] = self.date_risk.get(date, 0) + cost_c
         if kind == "entry":
             self.new_orders += 1
 
-    def release(self, cost_c):
-        """make_room cancelled one of our resting orders: that money is free again."""
+    def release(self, cost_c, date=None):
+        """make_room cancelled one of our resting orders: that money is free again (and off its date)."""
         self.resting_cost -= cost_c
+        if date is not None:
+            self.date_risk[date] = self.date_risk.get(date, 0) - cost_c
 
 
-def reasons(body, ctx, *, cost_c, now, dry_run, paused, location_blocked, reducing, kind="entry"):
+def reasons(body, ctx, *, cost_c, now, dry_run, paused, location_blocked, reducing, kind="entry", date=None):
     """Every limit this order breaks, in plain words. Empty list means it may go out.
     cost_c None means the order's size or price could not be read: blocked (fail closed)."""
     if dry_run:
@@ -121,4 +128,9 @@ def reasons(body, ctx, *, cost_c, now, dry_run, paused, location_blocked, reduci
     ceiling = int(L["max_order_frac"] * ctx.equity)
     if cost_c > ceiling:
         out.append(f"order {cost_c}c above the per order ceiling {ceiling}c")
+    date_cap = L.get("max_per_settle_date")
+    if date is not None and date_cap and cost_c > 0:
+        at_risk = ctx.date_risk.get(date, 0)
+        if at_risk + cost_c > int(date_cap * ctx.equity):
+            out.append(f"date {date}: {at_risk}c at risk + order {cost_c}c above {int(date_cap * ctx.equity)}c")
     return out

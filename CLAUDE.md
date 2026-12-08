@@ -23,6 +23,7 @@ An automated Kalshi betting bot. It buys NO on overpriced longshots (mostly weat
 * Live config since Dec 5 2026:
   * Only weather tails are bought (`rules.WEATHER_TAILS_ONLY = True`); add-ons are off.
   * At most 70% of equity can be at risk (`MAX_AT_RISK = 0.70`).
+  * K2b (Joan, Dec 7 2026): open picks plus resting orders on markets of one date can lose at most 7.5% of equity (`MAX_PER_SETTLE_DATE = 0.075`, date from the ticker). Checked order by order; an order that would go past it is skipped and logged as `date_cap` (once an hour per ticker). The K7 gate checks the same cap.
   * The 30% drawdown pause is measured from the peak since `DD_PEAK_SINCE` (equity was about $196 then).
   * `DRY_RUN=false`.
   * Weather tails brake (Joan, Dec 6 2026; rules by the Validator): `tails_brake.py`, run by the sync, pauses new entries if one tail loses more than 6% of equity, the tails total falls below -$35, 4+ losses in the first 50 tails, or 9+ in the last 100. Recalibrated by the Validator and approved by Joan on Dec 6 2026, before any trip: b was -$12 (and "below $0" before that), c and d were 3 in 50 and 6 in 100, which watched continuously would have paused by mistake in ~19% and ~67% of normal 3 month runs. It only pauses; resuming is a PR that deletes `data/PAUSED.flag` and sets `ack: true` in `data/tails_brake.json`.
