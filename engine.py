@@ -733,7 +733,10 @@ def portfolio_value_c(bal):
 
 def account_snapshot(k):
     bal = k.req("GET", "/portfolio/balance")
-    cash = _dollars_first_c(bal, "balance") or 0
+    cash = _dollars_first_c(bal, "balance")
+    if cash is None:                      # never silent: a cash of 0 shrinks every limit's base
+        cash = 0
+        _warn_once("cash_unreadable", "balance has no balance_dollars nor balance: cash read as 0")
     positions = [p for p in k.paged("/portfolio/positions", "market_positions",
                                     {"limit": 200})
                  if num(p, "position") != 0]       # Kapp may send position_fp (fractional) only
@@ -843,7 +846,7 @@ def guard(k):
     try:
         st = load_state()
     except StateUnreadable:
-        return 0                          # the scan reports it; resting orders expire on their own
+        return 0                          # the scan reports it and cancels our resting entries
     placed = st.get("placed_mid", {})
     mine = set(st.get("engine_tickers", []))
     try:
@@ -1831,6 +1834,13 @@ def run_once(k):
         if "state_unreadable" not in _warned:     # one critical alert per process, then the
             _warned.add("state_unreadable")       # crash rows and the health check keep it loud
             log(["STATE_UNREADABLE", "", "", "", "", "", STATE_UNREADABLE_MSG])
+        # Our resting entries would stay up unwatched (no guard, no stale cancel, no expiry sent):
+        # pull them the same way a pause does, every scan until it works. Reducing orders stay.
+        try:
+            _, _, positions, resting = account_snapshot(k)
+            cancel_entries(k, resting, positions)
+        except Exception as e:            # a network error must not hide the alert below
+            log(["warn", "", "", "", "", "", f"state unreadable: cancelling entries failed: {str(e)[:120]}"])
         raise                             # no scan, no orders; nothing saved over the bad file
     try:
         return _scan(k, st)

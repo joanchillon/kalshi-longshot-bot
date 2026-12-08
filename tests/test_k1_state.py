@@ -37,6 +37,27 @@ class NoCalls:
         raise AssertionError("the engine called Kalshi with an unreadable state")
 
 
+class Book:
+    """An account with one resting entry (buy NO on E) and one order that only reduces a position
+    (sell NO on R, which we hold): records every request."""
+    def __init__(self):
+        self.calls = []
+
+    def req(self, method, path, **kw):
+        self.calls.append((method, path))
+        if path == "/portfolio/balance":
+            return {"balance_dollars": "100.00", "portfolio_value_dollars": "5.00"}
+        return {}
+
+    def paged(self, path, key, params):
+        if "positions" in path:
+            return iter([{"ticker": "R", "position": -5, "market_exposure": 480}])
+        return iter([{"order_id": "e1", "ticker": "E", "action": "buy", "side": "no",
+                      "remaining_count": 3, "no_price": 96},
+                     {"order_id": "r1", "ticker": "R", "action": "sell", "side": "no",
+                      "remaining_count": 2, "no_price": 97, "reduce_only": True}])
+
+
 # ---- R4: load_state fails closed
 if os.path.exists(kb.STATE_FILE):
     os.remove(kb.STATE_FILE)
@@ -52,14 +73,27 @@ for bad in ('{"peak_equity_c": 190', "[1, 2]", ""):
     except kb.StateUnreadable:
         ok(True)
 
-# the scan: no call to Kalshi, one critical row, the bad file left as it was
+# the scan: no scan and no new order, our resting entries pulled (reducing orders stay), one
+# critical row, the bad file left as it was
 corrupt()
+kb.DRY_RUN = False
+book = Book()
 for _ in range(2):
     try:
-        kb.run_once(NoCalls())
+        kb.run_once(book)
         ok(False, "scan ran on an unreadable state")
     except kb.StateUnreadable:
         ok(True)
+ok(not [c for c in book.calls if c[0] == "POST"], book.calls)
+deletes = [c for c in book.calls if c[0] == "DELETE"]
+ok(deletes == [("DELETE", "/portfolio/events/orders/e1")] * 2, deletes)
+try:                                                     # a network error still raises the alert
+    kb.run_once(NoCalls())
+    ok(False, "scan ran on an unreadable state")
+except kb.StateUnreadable:
+    ok(True)
+ok(any(r.startswith("state unreadable: cancelling entries failed") for r in
+       [row["note"] for row in csv.DictReader(open(kb.LOG_FILE))]), "the failed cancel is logged")
 ok(log_actions().count("STATE_UNREADABLE") == 1, log_actions())
 ok(open(kb.STATE_FILE).read() == '{"peak_equity_c": 190', "the scan wrote over the bad file")
 ok(kb.guard(NoCalls()) == 0, "the guard must not fail or trade")
@@ -145,5 +179,9 @@ cash, equity, _, _ = kb.account_snapshot(Bal({"balance": 11399}))
 ok(equity == 11399 + 480, equity)
 cash, equity, _, _ = kb.account_snapshot(Bal({"balance": 11399}))
 ok(log_actions().count("warn") == before + 1, "at cost: one warning row, not silent, not every scan")
+
+before = log_actions().count("warn")
+cash, equity, _, _ = kb.account_snapshot(Bal({"portfolio_value_dollars": "5.00"}))
+ok(cash == 0 and equity == 500 and log_actions().count("warn") == before + 1, "cash unreadable: one warning")
 
 print(f"All {checks} K1 state checks passed.")
