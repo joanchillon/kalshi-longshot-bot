@@ -8,12 +8,12 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-07 22:05,KXHIGHPHIL-26DEC08-B47.5,"Will the maximum temperature be 47-48° on Dec 8, 2",Weather,3.99,97.0,3.87,Open,,,
 2026-12-07 22:04,KXHIGHAUS-26DEC08-B60.5,"Will the maximum temperature be 60-61° on Dec 8, 2",Weather,6.0,96.0,5.76,Open,,,
 2026-12-07 17:23,KXHIGHTOKC-26DEC07-B46.5,"Will the maximum temperature be 46-47° on Dec 7, 2",Weather,6.0,96.0,5.76,Won,2026-12-08 13:09,0.24,0.0417
-2026-12-07 16:55,KXHIGHTSFO-26DEC07-B56.5,"Will the maximum temperature be 56-57° on Dec 7, 2",Weather,6.0,97.0,5.82,Open,,,
+2026-12-07 16:55,KXHIGHTSFO-26DEC07-B56.5,"Will the maximum temperature be 56-57° on Dec 7, 2",Weather,6.0,97.0,5.82,Won,2026-12-08 15:06,0.18,0.0309
 2026-12-07 07:03,KXHIGHTHOU-26DEC07-B64.5,"Will the maximum temperature be 64-65° on Dec 7, 2",Weather,6.0,96.0,5.76,Won,2026-12-08 13:09,0.24,0.0417
 2026-12-07 06:06,KXHIGHAUS-26DEC07-T58,"Will the maximum temperature be <58° on Dec 7, 202",Weather,6.0,97.0,5.82,Lost,2026-12-08 13:07,-5.82,-1.0
 2026-12-07 03:07,KXHIGHTNOLA-26DEC07-B65.5,"Will the maximum temperature be 65-66° on Dec 7, 2",Weather,6.0,94.0,5.64,Won,2026-12-08 13:08,0.36,0.0638
 2026-12-06 20:01,KXHIGHCHI-26DEC07-B39.5,"Will the maximum temperature be 39-40° on Dec 7, 2",Weather,6.0,97.0,5.82,Won,2026-12-08 13:07,0.18,0.0309
-2026-12-06 19:03,KXLOWTSAN-26DEC07-B44.5,"Will the minimum temperature be 44-45° on Dec 7, 2",Weather,6.0,94.0,5.64,Open,,,
+2026-12-06 19:03,KXLOWTSAN-26DEC07-B44.5,"Will the minimum temperature be 44-45° on Dec 7, 2",Weather,6.0,94.0,5.64,Won,2026-12-08 15:07,0.36,0.0638
 2026-12-06 17:40,KXRAIN-26DEC07-SAN,"Will it rain in San Diego on Dec 7, 2026?",Weather,6.0,95.0,5.7,Open,,,
 2026-12-06 17:40,KXHIGHDEN-26DEC07-T37,"Will the maximum temperature be <37° on Dec 7, 202",Weather,6.0,97.0,5.82,Won,2026-12-08 14:06,0.18,0.0309
 2026-12-06 11:52,KXHIGHTLV-26DEC06-B58.5,"Will the maximum temperature be 58-59° on Dec 6, 2",Weather,6.0,95.0,5.7,Won,2026-12-07 15:06,0.3,0.0526
@@ -69,7 +69,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-04 04:24,KXHIGHTSEA-26DEC04-B48.5,"Will the maximum temperature be 48-49° on Dec 4, 2 | model gap 59",Weather middle,1.0,24.0,0.24,Won,2026-12-05 15:06,0.76,3.1667
 2026-12-04 04:11,KXCBDECISIONINDIA-26DEC04-H25,Will the Reserve Bank of India hike 1-25bps at the,econ_release,2.0,23.0,0.46,Won,2026-12-04 14:21,1.54,3.3478
 2026-12-04 02:21,KXHIGHTSATX-26DEC04-B82.5,"Will the maximum temperature be 82-83° on Dec 4, 2 | model gap 53",Weather middle,1.0,36.0,0.36,Lost,2026-12-05 13:08,-0.36,-1.0
-2026-12-04 02:02,KXHORMUZPEAK-26DEC06-T3,Will the highest single-day number of transit call,Politics,2.0,18.0,0.36,Open,,,
+2026-12-04 02:02,KXHORMUZPEAK-26DEC06-T3,Will the highest single-day number of transit call,Politics,2.0,18.0,0.36,Lost,2026-12-08 15:16,-0.36,-1.0
 2026-12-04 00:31,KXHIGHNY-26DEC04-B58.5,"Will the maximum temperature be 58-59° on Dec 4, 2 | model gap 46",Weather middle,1.0,43.0,0.43,Lost,2026-12-05 13:07,-0.43,-1.0
 2026-12-04 00:29,KXANTHSHARE-26DEC07-6.1,Anthropic market share this week?,Tech,25.0,26.0,6.5,Lost,2026-12-07 17:45,-6.5,-1.0
 2026-12-03 23:39,KXHIGHCHI-26DEC04-B58.5,"Will the maximum temperature be 58-59° on Dec 4, 2 | model gap 39",Weather middle,5.0,49.0,2.45,Won,2026-12-05 13:07,2.55,1.0408
@@ -78,8 +78,8 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-03 23:15,KXHIGHDEN-26DEC04-T51,"Will the maximum temperature be >51° on Dec 4, 202",Weather middle,10.0,65.0,6.5,Won,2026-12-05 14:06,3.5,0.5385
 2026-12-03 23:05,KXHIGHTSFO-26DEC04-B59.5,"Will the maximum temperature be 59-60° on Dec 4, 2 | model gap 45",Weather middle,1.0,38.0,0.38,Won,2026-12-05 15:06,0.62,1.6316
 2026-12-03 23:00,KXRAIN-26DEC04-TPA,"Will it rain in Tampa on Dec 4, 2026?",Weather middle,13.0,53.0,6.89,Won,2026-12-05 13:31,6.11,0.8868
-2026-12-03 22:20,KXBABELMANDEBWEEKLY-26DEC06-T175,Will there be more than 175 transit calls through,Politics,1.0,10.0,0.1,Open,,,
-2026-12-03 21:15,KXHORMUZWEEKLY-26DEC06-T17,Will there be more than 17 transit calls through t,Politics,1.0,49.0,0.49,Open,,,
+2026-12-03 22:20,KXBABELMANDEBWEEKLY-26DEC06-T175,Will there be more than 175 transit calls through,Politics,1.0,10.0,0.1,Lost,2026-12-08 15:17,-0.1,-1.0
+2026-12-03 21:15,KXHORMUZWEEKLY-26DEC06-T17,Will there be more than 17 transit calls through t,Politics,1.0,49.0,0.49,Lost,2026-12-08 15:16,-0.49,-1.0
 2026-12-03 21:14,KXFOMCDISSENTCOUNT-26DEC-0,How many dissenting votes at the next Fed meeting?,econ_release,1.0,41.0,0.41,Open,,,
 2026-12-03 19:28,KXHIGHAUS-26DEC04-B82.5,"Will the maximum temperature be 82-83° on Dec 4, 2 | model gap 47",Weather middle,1.0,44.0,0.44,Lost,2026-12-05 13:07,-0.44,-1.0
 2026-12-03 19:05,KXHIGHTNOLA-26DEC04-T83,"Will the maximum temperature be >83° on Dec 4, 202",Weather middle,12.0,49.0,5.88,Lost,2026-12-05 13:08,-5.88,-1.0

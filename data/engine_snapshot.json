@@ -1,7 +1,7 @@
 {
  "host": "oracle-kapp-main",
- "time": "2026-12-08T15:00:26Z",
- "state_sha256": "dcef8a2ac5bdcbffe0007cf0fc5c06ee14340711c2fa330309081d40067e3afb",
+ "time": "2026-12-08T15:30:56Z",
+ "state_sha256": "2cb8a65d7b5bd46f1db599f103fe539c3656f480c5984a52b7b42e26df074ac4",
  "engine_tickers": 212,
  "engine_ticker_names": [
   "KXAAAGASD-26DEC05-3.4800",
@@ -222,10 +222,6 @@
  "peak_equity_c": 28749,
  "positions": [
   [
-   "KXBABELMANDEBWEEKLY-26DEC06-T175",
-   "-1.00"
-  ],
-  [
    "KXFOMCDISSENTCOUNT-26DEC-0",
    "-1.00"
   ],
@@ -254,24 +250,8 @@
    "-5.00"
   ],
   [
-   "KXHIGHTSFO-26DEC07-B56.5",
-   "-6.00"
-  ],
-  [
    "KXHIGHTSFO-26DEC08-B58.5",
    "-2.00"
-  ],
-  [
-   "KXHORMUZPEAK-26DEC06-T3",
-   "-2.00"
-  ],
-  [
-   "KXHORMUZWEEKLY-26DEC06-T17",
-   "-1.00"
-  ],
-  [
-   "KXLOWTSAN-26DEC07-B44.5",
-   "-6.00"
   ],
   [
    "KXRAIN-26DEC07-SAN",
