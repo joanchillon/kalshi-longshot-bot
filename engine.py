@@ -649,10 +649,25 @@ def _write_json(path, d):
     os.replace(tmp, path)
 
 
+class StateUnreadable(RuntimeError):
+    """state.json is there but can't be read. Trading on an empty state would forget the drawdown
+    peak, the day's start, our tickers and the fill clock, so the engine stops instead (R4)."""
+
+
+STATE_UNREADABLE_MSG = ("state.json exists but cannot be read: NO new orders until a coordinated restart "
+                        "restores it from the repo copy")
+
+
 def load_state(with_cache=False):
     """The engine's state. with_cache (the scan only) adds the caches from CACHE_FILE; a cache
-    still inside an old state.json wins, so nothing is lost the first time after an update."""
-    st = _read_json(STATE_FILE) or {"peak_equity_c": 0}
+    still inside an old state.json wins, so nothing is lost the first time after an update.
+    No file yet: an empty state (the server's restore merges the saved one). A file that can't be
+    read: StateUnreadable, never an empty state (fail closed, R4)."""
+    st = _read_json(STATE_FILE)
+    if st is None:
+        if os.path.exists(STATE_FILE):
+            raise StateUnreadable(STATE_UNREADABLE_MSG)
+        st = {"peak_equity_c": 0}
     if with_cache:
         cache = _read_json(CACHE_FILE) or {}
         for key in CACHE_KEYS:
@@ -682,15 +697,54 @@ FILL_KEYS = ("fills_ts", "fills_pending", "fills_done")
 
 
 # ---------------------------------------------------------------- core logic
+_warned = set()
+
+
+def _warn_once(key, text):
+    """One log row per process for a condition that would repeat every scan."""
+    if key not in _warned:
+        _warned.add(key)
+        log(["warn", "", "", "", "", "", text])
+
+
+def _dollars_first_c(bal, field):
+    """Cents from field_dollars (Kalshi's fixed point string) or else the old integer field;
+    None if neither can be read."""
+    v = bal.get(field + "_dollars")
+    if v not in (None, ""):
+        try:
+            return int(round(float(v) * 100))
+        except (TypeError, ValueError):
+            pass
+    v = bal.get(field)
+    if v is not None:
+        try:
+            return int(v)
+        except (TypeError, ValueError):
+            pass
+    return None
+
+
+def portfolio_value_c(bal):
+    """Value of the open positions in cents. portfolio_value (integer) is deprecated by Kalshi
+    (changelog of Dec 3 2026): read portfolio_value_dollars first."""
+    return _dollars_first_c(bal, "portfolio_value")
+
+
 def account_snapshot(k):
     bal = k.req("GET", "/portfolio/balance")
-    cash = int(bal.get("balance", 0))
+    cash = _dollars_first_c(bal, "balance") or 0
     positions = [p for p in k.paged("/portfolio/positions", "market_positions",
                                     {"limit": 200})
                  if num(p, "position") != 0]       # Kapp may send position_fp (fractional) only
     exposure = sum(abs(money_c(p, "market_exposure")) for p in positions)
-    equity = int(bal.get("portfolio_value", 0) or 0) + cash if "portfolio_value" in bal \
-        else cash + exposure
+    value = portfolio_value_c(bal)
+    if value is None:                      # never silent: limits measured at cost need a look
+        equity = cash + exposure
+        _warn_once("equity_at_cost", "balance has no portfolio_value_dollars nor portfolio_value: "
+                                     "equity measured as cash + positions at cost")
+    else:
+        equity = value + cash
     resting = list(k.paged("/portfolio/orders", "orders",
                            {"status": "resting", "limit": 200}))
     return cash, equity, positions, resting
@@ -786,7 +840,10 @@ def guard(k):
     Someone buying YES hard usually knows something (a forecast update, a reading, news),
     and a resting NO order is exactly what they fill against. Quote pulling is what real
     market makers do to avoid being picked off."""
-    st = load_state()
+    try:
+        st = load_state()
+    except StateUnreadable:
+        return 0                          # the scan reports it; resting orders expire on their own
     placed = st.get("placed_mid", {})
     mine = set(st.get("engine_tickers", []))
     try:
@@ -1532,7 +1589,10 @@ def stop_loss(k):
     is now the favourite). Never touches positions the engine did not open."""
     if STOP_LOSS_YES_C is None:
         return 0                          # hold every pick to settlement
-    st = load_state()
+    try:
+        st = load_state()
+    except StateUnreadable:
+        return 0                          # without our tickers we can't tell our picks apart
     mine = set(st.get("engine_tickers", []))
     if not mine:
         return 0
@@ -1765,7 +1825,13 @@ def run_once(k):
     a new peak or day, a day stop, fill and closing line rows, every order sent or in doubt."""
     global _scan_ctx
     _scan_ctx = None                      # a new scan never reuses the last one's context
-    st = load_state(with_cache=True)
+    try:
+        st = load_state(with_cache=True)
+    except StateUnreadable:
+        if "state_unreadable" not in _warned:     # one critical alert per process, then the
+            _warned.add("state_unreadable")       # crash rows and the health check keep it loud
+            log(["STATE_UNREADABLE", "", "", "", "", "", STATE_UNREADABLE_MSG])
+        raise                             # no scan, no orders; nothing saved over the bad file
     try:
         return _scan(k, st)
     finally:
