@@ -310,7 +310,7 @@ def restore_from_github():
         r = requests.get(base + "state.json", timeout=20)
         if r.status_code == 200:
             with LOCK:
-                kb.save_state(merge_state(r.json(), kb.load_state()))
+                kb.save_state(merge_state(r.json(), restart_local_state()))
             return True
     except Exception:
         pass
@@ -340,8 +340,23 @@ def restore_from_local():
     if not isinstance(saved, dict):
         return False
     with LOCK:
-        kb.save_state(merge_state(saved, kb.load_state()))
+        kb.save_state(merge_state(saved, restart_local_state()))
     return True
+
+
+def restart_local_state():
+    """This machine's state at a restart (call under LOCK). An unreadable state.json is moved
+    aside, kept for a look, and the repo's saved copy takes over: the coordinated restart is how
+    the engine resumes after the fail closed stop (R4). Outside a restart it is never touched."""
+    try:
+        return kb.load_state()
+    except kb.StateUnreadable:
+        bad = f"{kb.STATE_FILE}.unreadable-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
+        os.replace(kb.STATE_FILE, bad)
+        kb.log(["note", "", "", "", "", "",
+                f"unreadable state.json moved to {os.path.basename(bad)} at restart; "
+                "the repo's saved state takes over"])
+        return {"peak_equity_c": 0}        # the same empty state load_state gives with no file
 
 
 # ---------------------------------------------------------------- the loop
@@ -431,6 +446,32 @@ def merge_state(saved, live):
     return out
 
 
+def apply_equity_marks(st, marks):
+    """Marks from the full equity history (remote_run.equity_marks), so a lost state never lowers
+    a limit's base: the all time peak, today's first reading and (R3) the drawdown peak since
+    DD_PEAK_SINCE, the highest suffix peak at or after that time."""
+    if marks.get("peak_equity_c"):
+        st["peak_equity_c"] = max(st.get("peak_equity_c", 0), marks["peak_equity_c"])
+    if marks.get("day_start_equity_c") and marks.get("day") == st.get("day", marks.get("day")):
+        st["day"] = marks["day"]
+        st["day_start_equity_c"] = marks["day_start_equity_c"]
+    since = kb.DD_PEAK_SINCE
+    if since and marks.get("suffix_peaks"):
+        import datetime as _dt
+        t0 = _dt.datetime.fromisoformat(since)
+        best = 0
+        for t, c in marks["suffix_peaks"]:
+            try:
+                if _dt.datetime.fromisoformat(t) >= t0:
+                    best = max(best, int(c))
+            except (TypeError, ValueError):
+                continue
+        if best:
+            same = st.get("dd_peak_since") == since
+            st["dd_peak_since"] = since
+            st["dd_peak_c"] = max(st.get("dd_peak_c") or 0, best) if same else best
+
+
 def sync(payload):
     flush_live_logs()
     with LOCK:
@@ -441,21 +482,24 @@ def sync(payload):
         kb.EXTRA_TYPE_STATS = payload.get("type_stats") or {}
         STATUS["keepalive"] = bool(payload.get("keepalive", True))
 
+        st = None
         if STATUS.get("state_restored"):
-            st = kb.load_state()
+            try:
+                st = kb.load_state()
+            except kb.StateUnreadable:     # fail closed (R4): the scan won't run; say so loudly and
+                STATUS["last_error"] = kb.STATE_UNREADABLE_MSG   # never write over the bad file
+                if not STATUS.get("state_unreadable_logged"):
+                    STATUS["state_unreadable_logged"] = True
+                    kb.log(["STATE_UNREADABLE", "", "", "", "", "", kb.STATE_UNREADABLE_MSG])
         else:                              # first sync after a restart: GitHub's saved state, plus
-            st = merge_state(payload.get("state") or {}, kb.load_state())   # anything done since
+            st = merge_state(payload.get("state") or {}, restart_local_state())   # anything done since
             STATUS["state_restored"] = True
-        marks = payload.get("equity_marks") or {}
-        if marks.get("peak_equity_c"):
-            st["peak_equity_c"] = max(st.get("peak_equity_c", 0), marks["peak_equity_c"])
-        if marks.get("day_start_equity_c") and marks.get("day") == st.get("day", marks.get("day")):
-            st["day"] = marks["day"]
-            st["day_start_equity_c"] = marks["day_start_equity_c"]
-        known = list(st.get("engine_tickers", []))
-        known += [t for t in (payload.get("engine_tickers") or []) if t not in known]
-        st["engine_tickers"] = known[-500:]
-        kb.save_state(st)
+        if st is not None:
+            apply_equity_marks(st, payload.get("equity_marks") or {})
+            known = list(st.get("engine_tickers", []))
+            known += [t for t in (payload.get("engine_tickers") or []) if t not in known]
+            st["engine_tickers"] = known[-500:]
+            kb.save_state(st)
 
         import uuid
         batch_id = uuid.uuid4().hex
@@ -526,7 +570,8 @@ def sync(payload):
                 os.remove(path)
         first = not STATUS["synced"]
         STATUS["synced"] = True
-        state = kb.load_state()
+        # unreadable here: hand back the repo's own copy, so the sync never writes an empty state
+        state = kb.load_state() if st is not None else (payload.get("state") or {})
 
     return {
         "dry_run": kb.DRY_RUN,

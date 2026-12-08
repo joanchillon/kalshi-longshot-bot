@@ -36,7 +36,7 @@ CRITICAL_FILE = os.environ.get("CRITICAL_ALERT_FILE") or \
 MENTION = "@joanchillon"
 # Pauses that only Joan can lift, orders blocked, a loss sizing cannot explain, an order with no clear answer.
 CRITICAL_ACTIONS = ("PAUSE", "DAY_STOP", "TAILS_STOP", "RULE_KX1", "EDGE_STOP", "LOCATION_BLOCK",
-                    "ORDER_UNCERTAIN")
+                    "ORDER_UNCERTAIN", "STATE_UNREADABLE")
 # Health lines that mean the same: orders blocked, the engine stopped scanning, the lease lost,
 # or the Kalshi location check about to expire (only Joan can renew it).
 CRITICAL_HEALTH = ("New orders blocked", "No scan for", "Lease not held", "Kalshi location check")
@@ -63,6 +63,7 @@ ALERT_ACTIONS = {
     "HEALTH": "Health check found a problem (details in data/health.md)",
     "LOCATION_BLOCK": "Kalshi refused an order because of location: NEW ORDERS BLOCKED until you check Kalshi and delete data/LOCATION_BLOCKED.flag",
     "ORDER_UNCERTAIN": "A new order got no clear answer from Kalshi (timeout or 5xx; a 503 can mean its location check could not finish). Not resent; that market is held until any such order has expired",
+    "STATE_UNREADABLE": "The engine's saved memory (state.json on the server) cannot be read: NO new orders (fail closed). A coordinated restart restores it from the repo copy",
     "ORDER_FORBIDDEN": "Kalshi refused an order with a 403 that is not a location refusal: that market is skipped for a day",
 }
 
@@ -144,7 +145,7 @@ def equity_marks():
     from zoneinfo import ZoneInfo as _Z
     _et = _Z("America/New_York")
     day = _dt.datetime.now(_dt.timezone.utc).astimezone(_et).date().isoformat()
-    peak, first = 0, None
+    peak, first, readings = 0, None, []
     with open(path) as f:
         for row in _csv.reader(f):
             try:
@@ -152,10 +153,21 @@ def equity_marks():
                 c = int(round(float(row[1]) * 100))
             except (ValueError, IndexError):
                 continue
+            if t.tzinfo is None:                     # a time without its zone can't be placed
+                continue
+            readings.append((t, row[0], c))
             peak = max(peak, c)
             if first is None and t.astimezone(_et).date().isoformat() == day:
                 first = c
-    out = {"peak_equity_c": peak, "day": day}
+    # Suffix peaks (R3): each reading higher than every later one. The highest equity at or after
+    # any time T is the first of these at or after T, so the server finds the drawdown peak since
+    # DD_PEAK_SINCE without this script knowing that setting. A short list (it only falls).
+    suffix, best = [], None
+    for t, raw, c in sorted(readings, key=lambda r: r[0], reverse=True):
+        if best is None or c > best:
+            best = c
+            suffix.append([raw, c])
+    out = {"peak_equity_c": peak, "day": day, "suffix_peaks": suffix[::-1]}
     if first is not None:
         out["day_start_equity_c"] = first
     return out
