@@ -55,7 +55,35 @@ jobs:
           du -sh data/kalshi; find data/kalshi -maxdepth 2 -type d; echo "parquet: $(find data/kalshi -name "*.parquet" | wc -l)"   # sin "| head": con pipefail, SIGPIPE tumbaba el paso
           df -h /mnt
 
+      # P5 K-SPORTS-RO (adenda v1.1): trades brutos de KXMLBGAME/KXNFLGAME, sin analisis.
+      - name: Sports trades extract (P5 K-SPORTS-RO)
+        if: contains(github.event.head_commit.message, '[sports]')
+        env:
+          DUCK_TMP: /mnt/becker/ducktmp
+          DUCK_MEM: 11GB
+        run: |
+          mkdir -p out_sports
+          python tools/becker_sports.py /mnt/becker/data/kalshi out_sports
+          python - <<'PY'
+          import json, os
+          m = json.load(open("out_sports/manifest_sports.json"))
+          m["archive_url"] = os.environ["BECKER_URL"]
+          m["archive_sha256"] = open("/mnt/becker/archive.sha256").read().strip()
+          m["code_commit"] = os.environ["GITHUB_SHA"]
+          m["run_id"] = os.environ["GITHUB_RUN_ID"]
+          json.dump(m, open("out_sports/manifest_sports.json", "w"), indent=1, default=str)
+          PY
+          ls -la out_sports
+
+      - uses: actions/upload-artifact@v4
+        if: contains(github.event.head_commit.message, '[sports]')
+        with:
+          name: becker-kalshi-sports
+          path: out_sports/
+          retention-days: 30
+
       - name: Summary tables
+        if: "!contains(github.event.head_commit.message, '[sports]')"
         env:
           DUCK_TMP: /mnt/becker/ducktmp
           DUCK_MEM: 11GB
@@ -75,6 +103,7 @@ jobs:
           ls -la out
 
       - uses: actions/upload-artifact@v4
+        if: "!contains(github.event.head_commit.message, '[sports]')"
         with:
           name: becker-kalshi-cubes
           path: out/
