@@ -356,7 +356,7 @@ def restart_local_state():
         kb.log(["note", "", "", "", "", "",
                 f"unreadable state.json moved to {os.path.basename(bad)} at restart; "
                 "the repo's saved state takes over"])
-        return {}
+        return {"peak_equity_c": 0}        # the same empty state load_state gives with no file
 
 
 # ---------------------------------------------------------------- the loop
