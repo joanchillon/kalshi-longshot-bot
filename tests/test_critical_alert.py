@@ -76,7 +76,7 @@ assert rr2.CRITICAL_FILE == os.path.join(rr2.DATA, "critical_alert.md")
 os.environ.pop("OUTBOX")
 
 # the dead man issue (written by Actions) mentions Joan, the test one too
-assert dc.issue_body(["no sync"]).startswith("@joanchillon") and "@joanchillon" in dc.issue_body(["x"], test=True)
+assert dc.issue_body(["no sync"]).startswith("@joanchillon") and "@joanchillon" not in dc.issue_body(["x"], test=True)
 
 # the workflow: only that file on main, issues write, nothing else, no expressions inside run:
 wf = open(os.path.join(ROOT, ".github", "workflows", "critical-alert.yml"), encoding="utf-8").read()
