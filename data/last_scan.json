@@ -1,99 +1,99 @@
 {
-  "time": "2026-12-08T11:58:08+00:00",
+  "time": "2026-12-08T12:30:44+00:00",
   "filters": {
-    "scanned": 31006,
+    "scanned": 31925,
     "parlay": 0,
-    "no_quotes": 4806,
-    "wide_spread": 12920,
-    "not_lowprob": 1797,
-    "low_volume": 5610,
+    "no_quotes": 5146,
+    "wide_spread": 13096,
+    "not_lowprob": 1870,
+    "low_volume": 5908,
     "low_return": 0,
     "already_happened": 4179,
     "passed": 7,
-    "type_sports_skipped": 737,
-    "maker_fee_series": 510,
+    "type_sports_skipped": 730,
+    "maker_fee_series": 519,
     "type_culture_skipped": 31,
-    "type_crypto_skipped": 102,
+    "type_crypto_skipped": 98,
+    "type_tech_skipped": 3,
     "type_financial_price": 14,
     "type_econ_release_skipped": 22,
     "insider_risk": 1,
-    "shadow_test": 75,
+    "shadow_test": 85,
     "type_financial_too_far_ahead": 2,
-    "recent_move": 42,
-    "type_tech_skipped": 5,
-    "sports_fav_too_far_ahead": 30,
-    "type_politics_price": 14,
-    "sports_fav_too_close_to_end": 13,
-    "type_politics_too_close_to_end": 9,
+    "recent_move": 61,
+    "sports_fav_too_far_ahead": 27,
+    "type_politics_price": 16,
+    "sports_fav_too_close_to_end": 18,
+    "type_politics_too_close_to_end": 10,
     "type_published_wk_skipped": 11,
     "dropped_after_backtest": 4,
-    "weather_tails_only": 29,
+    "weather_tails_only": 28,
+    "type_weather_price_gap": 15,
     "type_skip_skipped": 1,
-    "type_weather_price_gap": 13,
-    "weather_heavy_trading": 16,
+    "weather_heavy_trading": 15,
     "weather_reading_in_play": 2,
     "weather_hot_tail": 3,
-    "weather_low_same_day": 1
+    "weather_low_same_day": 3
   },
   "top_candidates": [
     {
       "ticker": "KXHIGHAUS-26DEC08-B60.5",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 0.7930137219907407,
+      "days": 0.770522386087963,
       "title": "Will the maximum temperature be 60-61\u00b0 on Dec 8, 2026?"
     },
     {
       "ticker": "KXHIGHTPHX-26DEC08-B66.5",
       "price": 95,
       "net": 0.05263157894736842,
-      "days": 0.7930137219907407,
+      "days": 0.770522386087963,
       "title": "Will the maximum temperature be 66-67\u00b0 on Dec 8, 2026?"
     },
     {
       "ticker": "KXHIGHDEN-26DEC08-B36.5",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 0.8346803886574075,
+      "days": 0.8121890527546296,
       "title": "Will the maximum temperature be 36-37\u00b0 on Dec 8, 2026?"
     },
     {
       "ticker": "KXHIGHTSFO-26DEC08-B58.5",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 0.8763470553240741,
+      "days": 0.8538557194212963,
       "title": "Will the maximum temperature be 58-59\u00b0 on Dec 8, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC09-CMH",
       "price": 96,
       "net": 0.041666666666666664,
-      "days": 1.7096803886574075,
+      "days": 1.6871890527546296,
       "title": "Will it rain in Columbus on Dec 9, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC09-CLE",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 1.7096803886574075,
+      "days": 1.6871890527546296,
       "title": "Will it rain in Cleveland on Dec 9, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC09-IND",
       "price": 95,
       "net": 0.05263157894736842,
-      "days": 1.7096803886574075,
+      "days": 1.6871890527546296,
       "title": "Will it rain in Indianapolis on Dec 9, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-22T11:56:00Z",
+    "close_time": "2026-12-22T12:30:00Z",
     "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.8500",
-    "no_bid_dollars": "0.8300",
+    "no_ask_dollars": "0.9400",
+    "no_bid_dollars": "0.0600",
     "previous_price_dollars": "0.0000",
-    "previous_yes_ask_dollars": "0.0000",
-    "previous_yes_bid_dollars": "0.0000",
+    "previous_yes_ask_dollars": "0.7900",
+    "previous_yes_bid_dollars": "0.2200",
     "price_level_structure": "linear_cent",
     "price_ranges": [
       {
@@ -102,12 +102,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC080656ROONFREN-TIE",
+    "ticker": "KXWODIMATCH-26DEC192330AUSSRI-SRI",
     "volume_24h_fp": "0.00",
     "volume_fp": "0.00",
-    "yes_ask_dollars": "0.1700",
-    "yes_ask_size_fp": "1825.50",
-    "yes_bid_dollars": "0.1500",
-    "yes_bid_size_fp": "1448.89"
+    "yes_ask_dollars": "0.9400",
+    "yes_ask_size_fp": "1.00",
+    "yes_bid_dollars": "0.0600",
+    "yes_bid_size_fp": "1.00"
   }
 }
