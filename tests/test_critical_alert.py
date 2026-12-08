@@ -83,7 +83,7 @@ wf = open(os.path.join(ROOT, ".github", "workflows", "critical-alert.yml"), enco
 assert 'paths: ["data/critical_alert.md"]' in wf and "branches: [main]" in wf
 assert "issues: write" in wf and "contents: read" in wf and "contents: write" not in wf
 assert "persist-credentials: false" in wf and "schedule:" not in wf and "workflow_dispatch:" in wf
-assert "@joanchillon TEST" in wf                         # the hand run is a test issue that also mentions Joan
+assert "TEST, no mention" in wf and "@joanchillon" not in wf   # the hand run never emails Joan
 run_block = wf.split("run: |", 1)[1]
 assert "${{" not in run_block and "github.event" not in run_block
 print("All critical alert checks passed.")
