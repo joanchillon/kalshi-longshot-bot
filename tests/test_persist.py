@@ -281,13 +281,17 @@ out(server.restore_from_github()); out(flags())
 x = server.sync({"ack": "b"}); out([x["paused"], x["location_blocked"]]); out(flags())""")
     ok(o == [True, [True, True], [True, True], [True, True]], ("bad flag record never clears a flag", bad, o))
 
-# a state.json with the wrong root type: restore refuses it (no self start), sync still works
+# a state.json with the wrong root type: restore refuses it (no self start), sync still works.
+# K1 (R4): the bad local file is never read as empty nor written over; the sync hands back the
+# repo's own state (here peak 1) and reports the error.
 for bad in ([], None, "x", 3):
     rd = repo_copy()
     json.dump(bad, open(os.path.join(rd, "state.json"), "w"))
     d = tempfile.mkdtemp()
     json.dump(bad, open(os.path.join(d, "state.json"), "w"))
-    o = engine(d, rd, 'out(server.restore_from_github()); x = server.sync({}); out(x["state"].get("peak_equity_c"))')
-    ok(o[0] is False and o[1] == 0, ("bad state.json", bad, o))
+    o = engine(d, rd, 'out(server.restore_from_github()); x = server.sync({"state": {"peak_equity_c": 1}}); '
+                      'out(x["state"].get("peak_equity_c")); out(x["error"])')
+    ok(o[0] is False and o[1] == 1 and "cannot be read" in o[2], ("bad state.json", bad, o))
+    ok(json.load(open(os.path.join(d, "state.json"))) == bad, ("bad state.json written over", bad))
 
 print(f"All {checks} persistence checks passed.")
