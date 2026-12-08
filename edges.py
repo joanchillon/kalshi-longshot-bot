@@ -1415,8 +1415,12 @@ def _levels(side):
 
 
 def book_features(orderbook):
-    """Depth near the top of each side and their ratio, for the pick feature log."""
-    ob = (orderbook or {}).get("orderbook", orderbook) or {}
+    """Depth near the top of each side and their ratio, for the pick feature log.
+    The API answers {"orderbook_fp": {"yes_dollars": ..., "no_dollars": ...}}; older answers
+    used {"orderbook": {"yes": ..., "no": ...}}. Reading only "orderbook" left these columns
+    empty in every pick_features.csv and scan_log.csv row (data audit A3, 8 Dec 2026)."""
+    orderbook = orderbook or {}
+    ob = orderbook.get("orderbook_fp") or orderbook.get("orderbook") or orderbook
     yes = _levels(ob.get("yes") or ob.get("yes_dollars"))
     no = _levels(ob.get("no") or ob.get("no_dollars"))
     out = {"book_yes_top3": "", "book_no_top3": "", "book_ratio": ""}
@@ -1432,7 +1436,10 @@ def book_features(orderbook):
 
 
 def yes_pressure(orderbook):
-    """True when YES bids near the top outweigh NO bids near the top by 3x or more."""
+    """True when YES bids near the top outweigh NO bids near the top by 3x or more.
+    Known (data audit A3, 8 Dec 2026): this reads only the old "orderbook" key, so with the
+    current "orderbook_fp" answer it never fires. Left as is on purpose: making it fire is a
+    strategy change (more skipped picks) and needs Joan's yes; see book_features."""
     ob = orderbook.get("orderbook", orderbook) or {}
     yes = _levels(ob.get("yes") or ob.get("yes_dollars"))
     no = _levels(ob.get("no") or ob.get("no_dollars"))
