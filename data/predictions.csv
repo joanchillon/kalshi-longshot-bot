@@ -434,3 +434,5 @@ time,ticker,mtype,kind,yes_mid,no_price_c,frac,model_yes_pct,gap
 2026-12-08T08:02:30+00:00,KXHIGHTSFO-26DEC08-B58.5,weather,weather tail,2.5,97,0.03,,
 2026-12-08T08:09:23+00:00,KXHIGHTPHX-26DEC08-B66.5,weather,weather tail,4.5,95,0.03,,
 2026-12-08T08:18:57+00:00,KXHIGHTHOU-26DEC08-B62.5,weather,weather tail,2.0,97,0.03,,
+2026-12-08T08:35:19+00:00,KXHIGHTSFO-26DEC08-B58.5,weather,weather tail,2.5,97,0.03,,
+2026-12-08T08:41:43+00:00,KXHIGHTPHX-26DEC08-B66.5,weather,weather tail,4.5,95,0.03,,
