@@ -277,10 +277,10 @@ def submit_order(k, body, fee_rate=None, kind="entry", path="/portfolio/events/o
     except risk.RiskBlocked:
         raise
     except Exception as e:                 # a bug in the gate: blocking mode fails closed,
-        if risk.ENFORCE:                   # log only mode lets the order go and says so
-            raise
         log(["risk_gate_error", body.get("ticker", ""), "", "", "", "", f"{type(e).__name__}: {str(e)[:150]}"])
-        cost, reducing = None, False
+        if risk.ENFORCE:                   # as a RiskBlocked (a RuntimeError), so callers handle it like
+            raise risk.RiskBlocked(f"risk gate error: {type(e).__name__}") from e   # any refused order
+        cost, reducing = None, False       # log only mode lets the order go and says so
     ctx = _scan_ctx
     try:
         resp = k.req("POST", path, body=body)

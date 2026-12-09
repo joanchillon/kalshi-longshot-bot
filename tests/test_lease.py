@@ -5,6 +5,7 @@ os.environ.setdefault("ENGINE_DATA_DIR", tempfile.mkdtemp())
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tests"))
 import engine as kb
+kb.risk.ENFORCE = False   # calls order paths outside a scan to test something else; the gate itself: test_risk*.py
 from lease_for_tests import grant
 
 d = tempfile.mkdtemp(); lease = os.path.join(d, "lease.json")

@@ -6,16 +6,17 @@ loss cap per date (K2b),
 DRY_RUN and the location block. Orders that can only shrink a position (reduce_only, or a fill
 that moves the position toward zero) are exempt, as they are from the pause today.
 
-ENFORCE = False (first rollout): the gate only logs what it would block ("would_risk_block") and
-lets the order go. After a clean log period (24 to 48 h and about 20 real orders) a one line change
-to True, with its own restart and Joan's approval, makes it block.
+ENFORCE = True (Joan, Dec 9 2026, after 74 real orders from Dec 6 23:34Z with no would_risk_block and
+no risk_gate_error): an order that breaks a limit is refused (risk_block row, RiskBlocked raised) and a
+bug in the gate blocks too (fails closed). Setting it back to False (log only) is a live change: Joan's
+approval and a restart.
 
 Pure module: no network, no files, no exchange client. engine.py passes in everything it needs.
 """
 import math
 import time
 
-ENFORCE = False
+ENFORCE = True
 CTX_MAX_AGE_S = 5 * 60        # a scan context older than this is stale: new orders blocked
 
 

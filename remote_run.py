@@ -64,6 +64,8 @@ ALERT_ACTIONS = {
     "LOCATION_BLOCK": "Kalshi refused an order because of location: NEW ORDERS BLOCKED until you check Kalshi and delete data/LOCATION_BLOCKED.flag",
     "ORDER_UNCERTAIN": "A new order got no clear answer from Kalshi (timeout or 5xx; a 503 can mean its location check could not finish). Not resent; that market is held until any such order has expired",
     "STATE_UNREADABLE": "The engine's saved memory (state.json on the server) cannot be read: NO new orders (fail closed). A coordinated restart restores it from the repo copy",
+    "risk_block": "The risk gate (K7) refused an order that broke a limit: nothing was sent. Check the note in data/engine_log.csv",
+    "risk_gate_error": "The risk gate (K7) failed on an order: it was NOT sent (fails closed). A bug to fix",
     "ORDER_FORBIDDEN": "Kalshi refused an order with a 403 that is not a location refusal: that market is skipped for a day",
 }
 
