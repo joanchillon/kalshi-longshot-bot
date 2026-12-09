@@ -123,7 +123,7 @@ assert risk_imports <= {"math", "time", "micro"}, risk_imports   # pure: no netw
 micro_src = open(os.path.join(ROOT, "micro.py")).read()           # K-MICRO: only the ledger file, no network
 micro_imports = {a.name for n in ast.walk(ast.parse(micro_src)) if isinstance(n, ast.Import) for a in n.names}
 micro_imports |= {n.module for n in ast.walk(ast.parse(micro_src)) if isinstance(n, ast.ImportFrom)}
-assert micro_imports <= {"json", "os", "time"}, micro_imports
+assert micro_imports <= {"json", "os", "re", "time"}, micro_imports
 
 # 5. route behaviour without the lease: add-ons and stop losses send nothing and log the refusal
 kb.DRY_RUN = False
