@@ -1454,3 +1454,5 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-09T09:02:09+00:00,date_cap,KXHIGHDEN-26DEC09-B43.5,97,5,4.85,,2026-12-09: 1535c at risk + 485c > 1430c (7.5% of equity)
 2026-12-09T10:03:12+00:00,date_cap,KXHIGHTHOU-26DEC09-B63.5,97,5,4.85,,2026-12-09: 1535c at risk + 485c > 1430c (7.5% of equity)
 2026-12-09T10:03:12+00:00,date_cap,KXHIGHDEN-26DEC09-B43.5,97,5,4.85,,2026-12-09: 1535c at risk + 485c > 1430c (7.5% of equity)
+2026-12-09T11:01:20+00:00,date_cap,KXHIGHTHOU-26DEC09-B63.5,97,5,4.85,,2026-12-09: 1535c at risk + 485c > 1429c (7.5% of equity)
+2026-12-09T11:01:20+00:00,date_cap,KXHIGHDEN-26DEC09-B43.5,97,5,4.85,,2026-12-09: 1535c at risk + 485c > 1429c (7.5% of equity)
