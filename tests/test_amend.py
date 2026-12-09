@@ -99,15 +99,16 @@ check("body: ticker, side ask, total count, new expiry, no price",
 check("renewals counted", st["orders_open"]["a"]["renewals"] == 1)
 check("amend logged", any(r[0] == "amend" for r in logged))
 
-# 5. failures: never resent, NO_OP and 404 are not errors, 3 errors a day stop amending
+# 5. failures: never resent, NO_OP and 404 are not errors, 3 errors a day (unclear answers too) stop amending
 for exc, tag in ((kb.OrderUncertain("POST amend: no answer"), "amend_uncertain"),
                  (RuntimeError("POST x -> 400: {\"code\":\"AMEND_ORDER_NO_OP\"}"), "amend_noop"),
                  (RuntimeError("POST x -> 404: not found"), "amend_gone")):
     k = K(fail=exc); logged.clear()
     check(f"{tag}: one call, not renewed", kb.renew_order(k, st, resting) is False and len(k.calls) == 1
           and logged and logged[-1][0] == tag, logged)
-check("no error counted for those", not st.get("amend_errors"))
-for i in range(3):
+check("only the unclear answer counts toward the daily stop (no silent 5xx loop)",
+      sum(st.get("amend_errors", {}).values()) == 1, st.get("amend_errors"))
+for i in range(2):
     kb.renew_order(K(fail=RuntimeError("POST x -> 400: bad")), st, resting)
 check("amend_off after 3 errors", any(r[0] == "amend_off" for r in logged))
 k = K()

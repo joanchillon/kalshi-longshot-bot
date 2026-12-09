@@ -1874,6 +1874,10 @@ def renew_order(k, st, o):
         submit_order(k, body, kind="amend", path=f"/portfolio/events/orders/{oid}/amend")
     except OrderUncertain as e:
         log(["amend_uncertain", o["ticker"], price, "", "", "", str(e)[:150]])
+        errs = {day: errs.get(day, 0) + 1}     # counts toward the daily stop: no silent 5xx loop
+        st["amend_errors"] = errs
+        if errs[day] >= AMEND_MAX_ERRORS_DAY:
+            log(["amend_off", "", "", "", "", "", f"{errs[day]} failed amends today: no more until tomorrow"])
         return False
     except RuntimeError as e:
         msg = str(e)
@@ -2121,9 +2125,13 @@ def _scan(k, st):
                 log(["amend_cap", c["ticker"], c["price"], "", "", "", f"{AMEND_MAX_PER_RUN} amends this scan"])
             continue
         if placed >= MAX_NEW_ORDERS_PER_RUN:
-            for rest in candidates[i:]:
-                if rest["ticker"] not in renew:
-                    limit_skip(rest, "max_new_orders")
+            for rest in candidates[i:]:          # only those the earlier checks would have let through
+                t = rest["ticker"]
+                tg = event_tag(t, rest.get("yes_mid") or 0)
+                if (t in renew or t in unsure or t in forbidden or t in held_tickers
+                        or rest.get("event", "") + tg in held_events or rest.get("game", "") + tg in held_events):
+                    continue
+                limit_skip(rest, "max_new_orders")
             break
         if c["ticker"] in unsure or c["ticker"] in forbidden:
             continue                     # unclear earlier order, or Kalshi refused this market
