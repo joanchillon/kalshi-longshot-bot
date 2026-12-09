@@ -7,8 +7,8 @@ bucket (default kalshi-rec) with if-none-match: *, signed by the VM's instance p
 Rules:
 * Never overwrites and never deletes anything in the bucket (there is no delete call in this file, and the
   bucket policy only grants OBJECT_CREATE and OBJECT_INSPECT). Object names are never reused: a name already in
-  the state file gets a _2, _3 suffix, and a file that changes after it was uploaded goes up again as
-  <name>.rev<n>, so the copy already uploaded is never replaced.
+  the state file gets a _2, _3 suffix (so does a name the bucket already holds with other content:
+  NAME_CLASH), and a file that changes after it was uploaded goes up again as <name>.rev<n>, so the copy already uploaded is never replaced.
 * What was packed and uploaded is kept in the state file (state/uploader.json, written atomically).
 * Local files older than KALREC_KEEP_DAYS (21) are deleted, only once they were uploaded.
 * With less than KALREC_MIN_FREE_GB (3) free it packs nothing, writes state/DISK_LOW and logs DISK_LOW.
@@ -150,19 +150,68 @@ def pack(root, state, now, quiet_min=QUIET_MIN):
     return created
 
 
+def clash_name(state, name):
+    """A free name for a tar whose name is already taken in the bucket by other content: <stem>_<n>.tar."""
+    stem, n = name[:-len(".tar")], 2
+    while f"{stem}_{n}.tar" in state["objects"]:
+        n += 1
+    return f"{stem}_{n}.tar"
+
+
+def rename_pending(root, state, name, state_path):
+    """Moves a pending tar (local files, state, file records) to a new free name. The old name stays in the
+    state as "clash" so it is never used again. Returns the new name."""
+    p = paths(root)
+    new = clash_name(state, name)
+    old_local = os.path.join(p["outbox"], *name.split("/"))
+    new_local = os.path.join(p["outbox"], *new.split("/"))
+    os.makedirs(os.path.dirname(new_local), exist_ok=True)
+    os.replace(old_local, new_local)
+    with open(new_local + ".sha256", "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"{state['objects'][name]['sha256']}  {os.path.basename(new_local)}\n")
+    if os.path.exists(old_local + ".sha256"):
+        os.remove(old_local + ".sha256")
+    state["objects"][new] = state["objects"][name]
+    state["objects"][name] = {"status": "clash", "renamed_to": new}
+    for seen in state["files"].values():
+        for rec in seen.values():
+            if rec.get("object") == name:
+                rec["object"] = new
+    save_state(state_path, state)
+    return new
+
+
 def upload_pending(root, state, store, state_path):
-    """Uploads every pending tar and then its .sha256. 'exists' (412) means an earlier run already put it."""
+    """Uploads every pending tar and then its .sha256, each with its sha256 in the object metadata.
+    'exists' (412) only counts as done when the object in the bucket has the same sha256 (an earlier run
+    put it but the state was not saved). Other content under that name: NAME_CLASH, the tar gets a new name
+    and goes up under it; the object already in the bucket is never touched."""
     p = paths(root)
     done = failed = 0
-    for name, obj in sorted(state["objects"].items()):
-        if obj["status"] != "pending":
-            continue
-        local = os.path.join(p["outbox"], *name.split("/"))
+    for name in sorted(k for k, o in state["objects"].items() if o["status"] == "pending"):
+        obj = state["objects"][name]
         try:
-            for oname, path in ((name, local), (name + ".sha256", local + ".sha256")):
-                r = store.put(oname, path)
-                if r == "exists":
-                    log(f"{oname} already in the bucket (412): kept as it is")
+            for _ in range(5):                     # a few clashes in a row would be very odd: then retry next hour
+                local = os.path.join(p["outbox"], *name.split("/"))
+                clash = False
+                for oname, path in ((name, local), (name + ".sha256", local + ".sha256")):
+                    digest = sha256_file(path)
+                    if store.put(oname, path, digest) == "created":
+                        continue
+                    theirs = store.head_sha256(oname)
+                    if theirs == digest:
+                        log(f"{oname} already in the bucket (412) with the same sha256: kept as it is")
+                        continue
+                    clash = True
+                    break
+                if not clash:
+                    break
+                new = rename_pending(root, state, name, state_path)
+                log(f"NAME_CLASH {oname} is in the bucket with other content (sha256 {theirs or 'unknown'}): "
+                    f"left as it is, ours goes up as {new}")
+                name = new
+            else:
+                raise RuntimeError("NAME_CLASH 5 times in a row")
             obj["status"] = "uploaded"
             obj["uploaded"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             save_state(state_path, state)
@@ -235,7 +284,8 @@ def run(root, store, now=None, free=free_bytes):
 
 
 class OciStore:
-    """Object Storage with the VM's instance principal. Only put_object, always with if-none-match: *."""
+    """Object Storage with the VM's instance principal. Only put_object (always with if-none-match: *) and
+    head_object."""
 
     def __init__(self, bucket=BUCKET, namespace=None):
         import oci   # only on the VM
@@ -245,16 +295,29 @@ class OciStore:
         self.ns = namespace or os.environ.get("OCI_NAMESPACE") or self.client.get_namespace().data
         self.bucket = bucket
 
-    def put(self, name, path):
+    def put(self, name, path, sha256):
+        """Creates the object with its sha256 in the metadata and Content-MD5 (the server refuses a corrupt
+        body). Returns "created", or "exists" on 412 (the name is taken; the caller compares the sha256)."""
+        import base64
+        h = hashlib.md5()
+        with open(path, "rb") as f:
+            for b in iter(lambda: f.read(1 << 20), b""):
+                h.update(b)
+        md5 = base64.b64encode(h.digest()).decode()
         with open(path, "rb") as body:
             try:
-                self.client.put_object(self.ns, self.bucket, name, body, if_none_match="*",
-                                       content_type="application/octet-stream")
+                self.client.put_object(self.ns, self.bucket, name, body, if_none_match="*", content_md5=md5,
+                                       opc_meta={"sha256": sha256}, content_type="application/octet-stream")
                 return "created"
             except self.oci.exceptions.ServiceError as e:
                 if e.status == 412:
                     return "exists"
                 raise
+
+    def head_sha256(self, name):
+        """sha256 kept in the metadata of an object already in the bucket (OBJECT_INSPECT), or None."""
+        r = self.client.head_object(self.ns, self.bucket, name)
+        return {k.lower(): v for k, v in r.headers.items()}.get("opc-meta-sha256")
 
 
 def main():

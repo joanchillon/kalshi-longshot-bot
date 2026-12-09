@@ -10,16 +10,20 @@ import uploader as U
 class FakeBucket:
     """Like the bucket with if-none-match: * — an existing name is never replaced; there is no delete."""
     def __init__(self):
-        self.objects, self.calls, self.fail = {}, [], False
+        self.objects, self.meta, self.calls, self.fail = {}, {}, [], False
 
-    def put(self, name, path):
+    def put(self, name, path, sha256):
         self.calls.append(name)
         if self.fail:
             raise RuntimeError("network down")
         if name in self.objects:
             return "exists"
         self.objects[name] = open(path, "rb").read()
+        self.meta[name] = sha256
         return "created"
+
+    def head_sha256(self, name):
+        return self.meta.get(name)
 
 
 def write(path, text, age_min):
@@ -86,10 +90,30 @@ pend = [k for k, o in st["objects"].items() if o["status"] == "pending"]
 assert pend == ["portwatch/2026-12-09/portwatch_20261209T13.tar"], pend
 assert os.path.exists(os.path.join(root, "outbox", *pend[0].split("/")))
 b.fail = False
-b.objects[pend[0]] = b"already there"          # an earlier run got it in but the state was not saved
+ours = open(os.path.join(root, "outbox", *pend[0].split("/")), "rb").read()
+b.objects[pend[0]] = ours                       # an earlier run got it in but the state was not saved
+b.meta[pend[0]] = hashlib.sha256(ours).hexdigest()
+n = len(b.objects)
 assert U.run(root, b, now=NOW, free=BIG) == 0
-assert b.objects[pend[0]] == b"already there", "an existing object was overwritten"
-assert pend[0] + ".sha256" in b.objects
+assert b.objects[pend[0]] == ours and pend[0] + ".sha256" in b.objects and len(b.objects) == n + 1
+
+# 412 with OTHER content under our name (state file lost and a name came out again): the bucket copy is left
+# alone, ours goes up as _2 with a .sha256 that names it, and the files point to the new object (NAME_CLASH)
+write(os.path.join(d, "portwatch", "20261209T1218Z.json"), "{5}", 80)
+NOW = NOW + dt.timedelta(hours=1)
+clash = "portwatch/2026-12-09/portwatch_20261209T14.tar"
+b.objects[clash], b.meta[clash] = b"someone else", hashlib.sha256(b"someone else").hexdigest()
+assert U.run(root, b, now=NOW, free=BIG) == 0
+assert b.objects[clash] == b"someone else", "an existing object was overwritten"
+moved = "portwatch/2026-12-09/portwatch_20261209T14_2.tar"
+assert members(b.objects[moved]) == {"20261209T1218Z.json": "{5}"}
+assert b.objects[moved + ".sha256"].decode().split() == [hashlib.sha256(b.objects[moved]).hexdigest(), "portwatch_20261209T14_2.tar"]
+st = json.load(open(os.path.join(root, "state", "uploader.json")))
+assert st["objects"][clash]["status"] == "clash" and st["objects"][moved]["status"] == "uploaded"
+assert st["files"]["portwatch"]["20261209T1218Z.json"]["object"] == moved
+assert not os.listdir(os.path.join(root, "outbox", "portwatch", "2026-12-09"))
+# an object with no sha256 in its metadata (or another one) is never taken as ours
+assert U.clash_name(st, clash) == "portwatch/2026-12-09/portwatch_20261209T14_3.tar"
 
 # disk floor: below 3 GB nothing is packed, DISK_LOW is written and stays until cleared by hand
 write(os.path.join(d, "portwatch", "20261209T1815Z.json"), "{4}", 80)
@@ -114,4 +138,4 @@ write(stray, "{}", 22 * 1440)
 b.fail = True                                    # the stray gets packed but can't go up: still kept
 U.run(root, b, now=NOW, free=BIG)
 assert not os.path.exists(up_file) and os.path.exists(stray)
-print("ok: uploader never reuses a name, respects the disk floor and only deletes uploaded old files")
+print("ok: uploader never reuses a name, checks the sha256 on a 412, respects the disk floor and only deletes uploaded old files")

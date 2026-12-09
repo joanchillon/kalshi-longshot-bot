@@ -43,10 +43,10 @@ for path in PY:
     assert not re.search(r"(requests|session|urllib3|httpx|http\.client)\w*\.(post|put|delete|patch|request)\(", src, re.I), rel
     assert "delete_object" not in src and "/etc/kapp" not in src and "kalshi-key" not in src, rel
 
-# the uploader only ever calls put_object, always with if_none_match="*"
+# the uploader only ever calls put_object (always with if_none_match="*") and head_object (read only, on a 412)
 up = open(os.path.join(ROOT, "tools", "recorder", "uploader.py"), encoding="utf-8").read()
 calls = re.findall(r"self\.client\.(\w+)\(", up)
-assert set(calls) <= {"put_object", "get_namespace"}, calls
+assert set(calls) <= {"put_object", "head_object", "get_namespace"}, calls
 assert 'if_none_match="*"' in up
 
 for path in OTHER:

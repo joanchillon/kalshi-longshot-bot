@@ -2,6 +2,10 @@
 Description=kalrec: rec_publica.py (third party, unchanged) public Kalshi markets every 600 s
 After=network-online.target
 Wants=network-online.target
+# any other failure (an exception before ALARMA.txt is written) restarts at most 3 times in 2 h, then the unit
+# stays failed and the watchdog reports the old heartbeat (Joan: a task that fails twice in a row stops and warns)
+StartLimitIntervalSec=2h
+StartLimitBurst=3
 
 [Service]
 Type=simple

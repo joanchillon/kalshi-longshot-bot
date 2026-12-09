@@ -46,6 +46,8 @@ cp ~/kalrec-src/deploy/kalrec/kalrec-ssh.sh ~/ && chmod +x ~/kalrec-ssh.sh
 ~/kalrec-ssh.sh 'sudo journalctl -u kalrec-watchdog -n 5 --no-pager; ls -la /srv/kalrec/data/*/'
 # after the first :05 with quiet files (rec_publica's day file is packed after the UTC day closes, +70 min):
 ~/kalrec-ssh.sh 'sudo journalctl -u kalrec-uploader -n 20 --no-pager'
+# once, at install: with ALARMA.txt present a killed recorder must not come back (NRestarts stays the same)
+~/kalrec-ssh.sh 'sudo -u kalrec touch /srv/kalrec/data/rec_publica/ALARMA.txt && sudo systemctl kill kalrec-rec-publica && sleep 45 && systemctl show -p NRestarts,ActiveState kalrec-rec-publica && sudo -u kalrec rm /srv/kalrec/data/rec_publica/ALARMA.txt && sudo systemctl start kalrec-rec-publica'
 ```
 
 Update later: repeat 1 to 3 with the new SHA (`install.sh` replaces code and units, never data or state), then
@@ -58,8 +60,11 @@ Update later: repeat 1 to 3 with the new SHA (`install.sh` replaces code and uni
   `sudo -u kalrec mv /srv/kalrec/data/rec_publica/ALARMA.txt /srv/kalrec/data/rec_publica/ALARMA_resuelta_$(date -u +%Y%m%dT%H%MZ).txt && sudo systemctl start kalrec-rec-publica`.
 * `DISK_LOW`: free space, then `sudo rm /srv/kalrec/state/DISK_LOW && sudo systemctl stop kalrec-diskguard.service &&
   sudo systemctl start kalrec-rec-publica kalrec-portwatch.timer`.
-* Upload failures are retried every hour (the tar stays in `outbox/` as pending). A 412 means the object is
-  already in the bucket: it is never overwritten.
+* `kalrec-rec-publica` failed (not ALARMA): it crashed 3 times in 2 h and systemd stopped retrying. Look at
+  `journalctl -u kalrec-rec-publica`, fix, then `sudo systemctl reset-failed kalrec-rec-publica && sudo systemctl start kalrec-rec-publica`.
+* Upload failures are retried every hour (the tar stays in `outbox/` as pending). A 412 means the name is
+  already in the bucket: it is never overwritten. Same sha256 (in the object metadata): counted as done. Other
+  content: `NAME_CLASH` in the uploader log and ours goes up under a new name (`_2`).
 
 ## Notes
 
