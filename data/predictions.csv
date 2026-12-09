@@ -478,3 +478,4 @@ time,ticker,mtype,kind,yes_mid,no_price_c,frac,model_yes_pct,gap
 2026-12-09T19:10:38+00:00,KXRAIN-26DEC10-PVD,weather,weather tail,2.5,97,0.03,,
 2026-12-09T20:30:36+00:00,KXHIGHCHI-26DEC10-T40,weather,weather tail,2.5,97,0.03,,
 2026-12-09T20:56:50+00:00,KXLOWTNOLA-26DEC10-B44.5,weather,weather tail,4.5,95,0.03,,
+2026-12-09T21:09:48+00:00,KXRAIN-26DEC10-PVD,weather,weather tail,3.0,96,0.03,,
