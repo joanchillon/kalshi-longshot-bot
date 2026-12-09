@@ -25,7 +25,7 @@ kb._micro_kalshi_floor = None
 class K:
     """Fake exchange: records POSTs; GET /portfolio/orders returns self.orders."""
     def __init__(self):
-        self.sent, self.orders, self.fail = [], [], None
+        self.sent, self.orders, self.fail, self.queries = [], [], None, []
 
     def req(self, method, path, params=None, body=None):
         if method == "POST":
@@ -36,6 +36,7 @@ class K:
         return {}
 
     def paged(self, path, key, params):
+        self.queries.append(dict(params))
         return iter(self.orders)
 
 
@@ -250,6 +251,84 @@ new_ctx(k)
 after, open_ = M.summarize(M.read_ledger(kb.MICRO_LEDGER))
 assert after == before - 150 and "mic-rain1-ghost" not in open_ and "mic-rain1-young" in open_
 print("PASS an old intent with no trace in Kalshi is closed; a recent one keeps counting")
+
+# ultra 1. the real category lookup (no monkeypatch): Kalshi answers {"series": {...}}; the shared weekly cache
+# st["series_cat"] gets the category and fee type the main strategy reads (maker fee and category checks)
+class KS:
+    def req(self, method, path, params=None, body=None):
+        assert method == "GET" and path == "/series/KXRAINX", path
+        return {"series": {"category": "Climate and Weather", "fee_type": "quadratic_with_maker_fees",
+                           "fee_multiplier": 1}}
+st = {}
+assert kb.micro_category_fn(KS(), st)("KXRAINX") == "Climate and Weather"
+assert st["series_cat"]["KXRAINX"]["c"] == "Climate and Weather"
+assert st["series_cat"]["KXRAINX"]["f"] == "quadratic_with_maker_fees", st
+import inspect  # noqa: E402
+assert "_micro_category = micro_category_fn(k, st)" in inspect.getsource(kb._scan)
+print("PASS category lookup unwraps the series object; the shared cache keeps category and fee type")
+
+# ultra 2. a "sent" order with no trace in Kalshi after two hours stays open at full cost
+open(kb.MICRO_LEDGER, "a").write(json.dumps({"ev": "intent", "coid": "mic-rain1-sent", "cost_c": 120,
+                                             "t": time.time() - 2 * 3600}) + chr(10))
+open(kb.MICRO_LEDGER, "a").write(json.dumps({"ev": "sent", "coid": "mic-rain1-sent", "order_id": "x"}) + chr(10))
+k.orders = []
+before, _ = M.summarize(M.read_ledger(kb.MICRO_LEDGER))
+new_ctx(k)
+after, open_ = M.summarize(M.read_ledger(kb.MICRO_LEDGER))
+assert after == before and "mic-rain1-sent" in open_
+print("PASS a sent order missing from Kalshi stays open at full cost")
+
+# ultra 3. only canceled or executed close an order; any other status keeps it open (and Kalshi's floor counts it)
+k.orders = [{"client_order_id": "mic-rain1-sent", "status": "pending", "fill_count": 1, "remaining_count": 1,
+             "side": "no", "action": "buy", "no_price": 60}]
+new_ctx(k)
+assert "mic-rain1-sent" in M.summarize(M.read_ledger(kb.MICRO_LEDGER))[1]
+fee = lambda n, p: kb.fee_cents(n, p, kb.TAKER_FEE_RATE)
+assert M.kalshi_committed_c([{"coid": "mic-a", "status": "pending", "filled": 1, "remaining": 1, "price_c": 60}],
+                            fee) == 120 + 2 * fee(1, 60)
+k.orders[0].update(status="executed", fill_count=2, remaining_count=0)
+new_ctx(k)
+assert "mic-rain1-sent" not in M.summarize(M.read_ledger(kb.MICRO_LEDGER))[1]
+print("PASS only canceled or executed close a micro order")
+
+# ultra 5 and 6. Kalshi's floor is read from MICRO_EPOCH (not the genesis line), once per process; afterwards
+# only orders since the oldest open one, and nothing at all while none is open
+kb._micro_kalshi_floor, k.queries, k.orders = None, [], []
+ctx = new_ctx(k)
+assert k.queries[-1]["min_ts"] == M.MICRO_EPOCH, k.queries
+oldest = min(float(o["t"]) for o in M.summarize(M.read_ledger(kb.MICRO_LEDGER))[1].values())
+new_ctx(k)
+assert k.queries[-1]["min_ts"] == int(oldest - 60) and len(k.queries) == 2, k.queries
+lines = M.read_ledger(kb.MICRO_LEDGER)
+for c in M.summarize(lines)[1]:          # close everything that is open
+    M.append(kb.MICRO_LEDGER, {"ev": "rejected", "coid": c})
+new_ctx(k)
+assert len(k.queries) == 2, k.queries
+print("PASS Kalshi floor from MICRO_EPOCH once; then a short window, and no query with nothing open")
+
+# ultra 4. a micro order that reduces only a position the micro budget did not open gets every micro rule;
+# one that shrinks what micro orders filled passes (closing is allowed), even with MICRO_PAUSED.flag set
+M.append(kb.MICRO_LEDGER, {"ev": "intent", "coid": "mic-rain1-held", "ticker": "KXRAINX-26DEC10-T9",
+                           "cost_c": 186, "dir": -1})
+M.append(kb.MICRO_LEDGER, {"ev": "final", "coid": "mic-rain1-held", "status": "executed", "filled": 3,
+                           "filled_c": 186})
+assert M.held(M.read_ledger(kb.MICRO_LEDGER))["KXRAINX-26DEC10-T9"] == -3
+ctx = new_ctx(k)
+ctx.positions = [{"ticker": "KXRAINX-26DEC10-T9", "position": -3},   # 3 NO bought by micro orders
+                 {"ticker": "KXRAINX-26DEC10-T8", "position": -5}]   # 5 NO of the main strategy
+open(kb.MICRO_PAUSE_FLAG, "w").close()
+close_main = dict(body(ticker="KXRAINX-26DEC10-T8", count=2), side="bid")   # buys YES: shrinks the NO
+assert isinstance(send(k, close_main), R.RiskBlocked)
+assert not any(x.get("coid") == close_main["client_order_id"] for x in ledger())
+close_micro = dict(body(ticker="KXRAINX-26DEC10-T9", count=2), side="bid")
+n = len(k.sent)
+assert send(k, close_micro) is None and len(k.sent) == n + 1
+assert ledger()[-1]["ev"] == "reduce" and ledger()[-1]["delta"] == 2
+assert M.held(M.read_ledger(kb.MICRO_LEDGER))["KXRAINX-26DEC10-T9"] == -1
+too_big = dict(body(ticker="KXRAINX-26DEC10-T9", count=2), side="bid")    # only 1 micro contract left
+assert isinstance(send(k, too_big), R.RiskBlocked)
+os.remove(kb.MICRO_PAUSE_FLAG)
+print("PASS a micro reduce passes only against a micro position")
 
 # 14. the ledger can't be written: the order is not sent
 kb.MICRO_LEDGER = os.path.join(d, "no_such_dir", "micro_ledger.jsonl")

@@ -320,10 +320,12 @@ def submit_order(k, body, fee_rate=None, kind="entry", path="/portfolio/events/o
         cost, reducing = None, False       # log only mode lets the order go and says so
     coid = body.get("client_order_id", "")
     if kind == "micro":
+        delta = order_delta(body) or 0
         try:
             micro.append(MICRO_LEDGER, {"ev": "reduce" if reducing else "intent", "coid": coid, "idea": idea,
                                         "ticker": body.get("ticker", ""), "cost_c": cost or 0,
-                                        "price_c": risk.order_price_c(body)})
+                                        "price_c": risk.order_price_c(body),
+                                        **({"delta": delta} if reducing else {"dir": (delta > 0) - (delta < 0)})})
         except Exception as e:
             log(["micro_block", body.get("ticker", ""), "", "", "", "", f"ledger write failed: {type(e).__name__}"])
             raise risk.RiskBlocked(f"micro ledger write failed: {type(e).__name__}") from e
@@ -391,6 +393,8 @@ def risk_gate(body, fee_rate=None, kind="entry", idea=None):
     ctx = _scan_ctx
     try:
         reducing = reduces_position(body, ctx.positions if ctx is not None else [])
+        if reducing and kind == "micro":  # only a micro position may be closed outside the micro rules
+            reducing = _micro_reduces(body)
     except Exception:
         reducing = False                  # can't tell: treat it as a new order
     why = risk.reasons(body, ctx, cost_c=cost, now=time.time(), dry_run=DRY_RUN,
@@ -409,6 +413,23 @@ def risk_gate(body, fee_rate=None, kind="entry", idea=None):
 
 
 _micro_category = None    # series -> category, set by run_once (cached series lookups); None outside a scan
+
+
+def micro_category_fn(k, st):
+    """series -> category through edges.series_category and its weekly cache in st["series_cat"], which the main
+    strategy shares (maker fee and category checks): the fetch must return the series object, unwrapped from
+    Kalshi's {"series": {...}} answer, exactly like edges.check's fetch."""
+    return lambda ser: edges.series_category(ser, st, lambda x: k.req("GET", f"/series/{x}").get("series", {}))
+
+
+def _micro_reduces(body):
+    """True only if this order just shrinks what earlier micro orders filled on its ticker (per the ledger),
+    without crossing zero. Unreadable ledger or direction: False (the order gets every micro rule)."""
+    d = order_delta(body)
+    if not d:
+        return False
+    h = micro.held(micro.read_ledger(MICRO_LEDGER)).get(body.get("ticker", ""), 0)
+    return h != 0 and (h > 0) != (d > 0) and abs(d) <= abs(h)
 
 
 def _micro_info(body, idea):
@@ -447,11 +468,13 @@ def micro_orders_from_kalshi(k, since_ts):
 
 def micro_load(k, ctx):
     """Sets ctx.micro_base (committed cents) or leaves it None with ctx.micro_error. Reconciles open micro
-    orders with Kalshi: one that is no longer resting gets a "final" line with its filled cost, which frees its
-    unfilled part. An open intent or uncertain order more than MICRO_GONE_S old that Kalshi has no trace of
-    (the query covers everything since genesis) never existed: "final" with nothing filled. Kalshi's own record
-    is read once per process (it never goes down until a restart: conservative) and the larger of the two
-    counts. Nothing is read while MICRO_ENABLED is off (micro orders are blocked anyway)."""
+    orders with Kalshi: one with a terminal status (micro.TERMINAL: canceled, executed) gets a "final" line with its
+    filled cost, which frees its unfilled part; any other status keeps it open at full cost. An open intent or
+    uncertain order (never confirmed "sent") more than MICRO_GONE_S old that Kalshi has no trace of never existed:
+    "final" with nothing filled. A "sent" order stays open until Kalshi closes it. Kalshi is asked only for orders
+    since the oldest open one (one page, not the whole history), and only while some are open; its full record
+    since micro.MICRO_EPOCH is read once per process (it never goes down until a restart: conservative) and the
+    larger of the two counts. Nothing is read while MICRO_ENABLED is off (micro orders are blocked anyway)."""
     global _micro_kalshi_floor
     if not micro.MICRO_ENABLED:
         ctx.micro_error = "MICRO_ENABLED is off"
@@ -459,19 +482,23 @@ def micro_load(k, ctx):
     try:
         lines = micro.read_ledger(MICRO_LEDGER)
         committed, open_ = micro.summarize(lines)
-        if open_ or _micro_kalshi_floor is None:
-            seen = micro_orders_from_kalshi(k, lines[0].get("t", 0) - 60)
-            if _micro_kalshi_floor is None:
-                _micro_kalshi_floor = micro.kalshi_committed_c(seen, lambda n, p: fee_cents(n, p, TAKER_FEE_RATE))
+        if _micro_kalshi_floor is None:
+            seen = micro_orders_from_kalshi(k, micro.MICRO_EPOCH)
+            _micro_kalshi_floor = micro.kalshi_committed_c(seen, lambda n, p: fee_cents(n, p, TAKER_FEE_RATE))
+        elif open_:
+            seen = micro_orders_from_kalshi(k, min(float(o.get("t") or 0) for o in open_.values()) - 60)
+        else:
+            seen = []
+        if open_:
             by_coid = {o["coid"]: o for o in seen}
             for c, o in open_.items():
                 ko = by_coid.get(c)
-                if ko and ko["status"] and ko["status"] != "resting":
+                if ko and ko["status"] in micro.TERMINAL:
                     p = o.get("price_c") or ko["price_c"]
                     filled_c = ko["filled"] * p + fee_cents(ko["filled"], p, TAKER_FEE_RATE)
                     micro.append(MICRO_LEDGER, {"ev": "final", "coid": c, "status": ko["status"],
                                                 "filled": ko["filled"], "filled_c": filled_c})
-                elif not ko and time.time() - float(o.get("t") or 0) > MICRO_GONE_S:
+                elif not ko and not o.get("sent") and time.time() - float(o.get("t") or 0) > MICRO_GONE_S:
                     micro.append(MICRO_LEDGER, {"ev": "final", "coid": c, "status": "not_in_kalshi",
                                                 "filled": 0, "filled_c": 0})
             committed, _ = micro.summarize(micro.read_ledger(MICRO_LEDGER))
@@ -2394,7 +2421,7 @@ def _scan(k, st):
         dd_peak=dd_peak, day_start=st.get("day_start_equity_c") or 0,
         positions=positions, limits=risk_limits(), date_risk=settle_date_risk(positions, resting))
     global _micro_category
-    _micro_category = lambda ser: edges.series_category(ser, st, lambda x: k.req("GET", f"/series/{x}"))
+    _micro_category = micro_category_fn(k, st)
     micro_load(k, _scan_ctx)
     if not day_stop and not rules.WEATHER_TAILS_ONLY:   # add ons are off while only tails run
         try:
