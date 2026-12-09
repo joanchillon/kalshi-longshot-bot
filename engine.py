@@ -95,7 +95,7 @@ def _pct(v):
 AMEND_RENEW_PCT = _pct(os.environ.get("AMEND_RENEW_PCT", "0"))
 AMEND_RENEW_LEFT_MIN = 8           # renew when this little life is left (scans run every 3 min)
 AMEND_MAX_PER_RUN = 20             # amends per scan; past this the order just expires
-AMEND_MAX_ERRORS_DAY = 3           # this many failed amends in a UTC day: stop amending until restart
+AMEND_MAX_ERRORS_DAY = 3           # this many failed amends in a UTC day: no more amends until the next UTC day
 # Stop-loss OFF: over 16,354 backtested picks, holding to the end made +1.49% per $1;
 # selling at YES 50c made +1.05%, at 30c +0.71%, at 15c -0.16%. Set a number to turn it back on.
 STOP_LOSS_YES_C = None
@@ -455,7 +455,9 @@ class Kapp:
                 if not new_order:
                     raise
                 # timeout or dropped connection: Kalshi may have created the order. Never resend it.
-                log(["ORDER_UNCERTAIN", ticker, "", "", "", "", f"{path}: {type(e).__name__}: {str(e)[:120]}"])
+                # (an amend only moves an existing order's expiry: renew_order logs amend_uncertain, no alert)
+                if not path.endswith("/amend"):
+                    log(["ORDER_UNCERTAIN", ticker, "", "", "", "", f"{path}: {type(e).__name__}: {str(e)[:120]}"])
                 raise OrderUncertain(f"{method} {path}: no answer ({type(e).__name__}), not resent")
             if new_order and r.status_code == 403 and not reduce_only:
                 msg = f"{method} {path} -> 403: {r.text[:300]}"
@@ -467,7 +469,8 @@ class Kapp:
             if new_order and (r.status_code == 408 or r.status_code >= 500):
                 # Kalshi: a 408 or 5xx doesn't say whether the order was created (a 503 can also mean
                 # its location check could not finish). Never resend it blindly.
-                log(["ORDER_UNCERTAIN", ticker, "", "", "", "", f"{path} -> {r.status_code}: {r.text[:120]}"])
+                if not path.endswith("/amend"):
+                    log(["ORDER_UNCERTAIN", ticker, "", "", "", "", f"{path} -> {r.status_code}: {r.text[:120]}"])
                 raise OrderUncertain(f"{method} {path} -> {r.status_code} (not resent): {r.text[:300]}")
             if r.status_code == 429 or r.status_code >= 500:
                 time.sleep(2 ** attempt)
@@ -1962,6 +1965,23 @@ def settle_date_risk(positions, resting):
 
 
 _date_cap_logged = {}     # (ticker, date) -> hour already logged, so a skipped pick logs once an hour
+_limit_logged = {}        # (ticker, limit) -> hour already logged
+
+
+def limit_skip(c, limit):
+    """While the amend arm runs (AMEND_RENEW_PCT > 0): a candidate that passed every check but was
+    dropped by a money or count limit gets one limit_skip row per hour, so the amend score can tell
+    "not placed because of a limit" from "no longer a pick"."""
+    if AMEND_RENEW_PCT <= 0:
+        return
+    hour = now().strftime("%Y-%m-%dT%H")
+    key = (c["ticker"], limit)
+    if _limit_logged.get(key) == hour:
+        return
+    _limit_logged[key] = hour
+    for old in list(_limit_logged)[:-500]:
+        _limit_logged.pop(old, None)
+    log(["limit_skip", c["ticker"], c.get("price", ""), "", "", "", limit])
 
 
 def _scan(k, st):
@@ -2092,7 +2112,7 @@ def _scan(k, st):
             if (o.get("order_id") in mine and order_arm(o.get("ticker")) == "amend" and exp is not None
                     and (exp - now()).total_seconds() <= AMEND_RENEW_LEFT_MIN * 60):
                 renew[o["ticker"]] = o
-    for c in candidates:
+    for i, c in enumerate(candidates):
         if c["ticker"] in renew:         # amend arm: same pick at the same price -> keep its place in line
             o = renew.pop(c["ticker"])
             if cents(o, "no_price") == c["price"] and amended < AMEND_MAX_PER_RUN:
@@ -2101,6 +2121,9 @@ def _scan(k, st):
                 log(["amend_cap", c["ticker"], c["price"], "", "", "", f"{AMEND_MAX_PER_RUN} amends this scan"])
             continue
         if placed >= MAX_NEW_ORDERS_PER_RUN:
+            for rest in candidates[i:]:
+                if rest["ticker"] not in renew:
+                    limit_skip(rest, "max_new_orders")
             break
         if c["ticker"] in unsure or c["ticker"] in forbidden:
             continue                     # unclear earlier order, or Kalshi refused this market
@@ -2109,16 +2132,20 @@ def _scan(k, st):
                 or c["game"] + tag in held_events):
             continue
         if series_count.get(c["series"], 0) >= MAX_PER_SERIES:
+            limit_skip(c, "series")
             continue
         city = edges.city_of(c["series"])
         if city and city_count.get(city, 0) >= MAX_PER_CITY:
+            limit_skip(c, "city")
             continue                             # same weather station already carries 2 picks
         rk = (edges.weather_region(c["series"]), ticker_date(c["ticker"])) if city else None
         if rk and region_count.get(rk, 0) >= MAX_PER_WEATHER_SYSTEM:
+            limit_skip(c, "region")
             continue                             # same region, same day: one weather system
         cat = cat_of(c["ticker"])
         cap = MAX_PER_WEATHER if c["series"].startswith(WEATHER_PREFIXES) else MAX_PER_CATEGORY
         if cat_count.get(cat, 0) >= cap:
+            limit_skip(c, "category")
             continue                     # too much riding on one category
         raw_cat = (st.get("series_cat", {}).get(c["series"]) or {}).get("c", "")
         frac = edges.pick_fraction(rules.classify(c["series"], raw_cat), c["price"], type_stats)
@@ -2161,8 +2188,10 @@ def _scan(k, st):
             count = max(1, spendable // c["price"])
             cost = order_cost_c(entry_body(c, count), c.get("fee_rate"))
         if cost > max(pick_budget * 1.5, equity * 0.03) or cost > spendable:   # 1 contract ok on small balances
+            limit_skip(c, "spendable" if cost > spendable else "order_ceiling")
             continue
         if shard_cash.get(c["shard"], 0) < cost:
+            limit_skip(c, "shard_cash")
             continue                     # no money on that market's shard
 
         body = entry_body(c, count)
