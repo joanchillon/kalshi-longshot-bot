@@ -42,6 +42,10 @@ GUARD_MINUTES = int(os.environ.get("GUARD_MINUTES", "1"))
 # no URL, no ping. The URL is a secret: never logged.
 HC_ENGINE_URL = os.environ.get("HC_ENGINE_URL", "").strip()
 HC_TIMEOUT_S = 5
+# A1 (plan parada_sin_github, Joan Dec 9 2026: N = 70): with no sync for this many minutes, stops sent
+# through the repo (PAUSED.flag, lease owner none) and the sync's rules (tails brake, K-R1) can't reach
+# the engine, so it stops opening entries by itself until a sync arrives again. 0 turns it off.
+SYNC_STALE_MIN = int(os.environ.get("SYNC_STALE_MIN", "70"))
 
 LOCK = threading.Lock()
 STATUS = {"synced": False, "pause_reported": False, "location_reported": False, "last_scan": 0.0,
@@ -104,6 +108,7 @@ kb.QUEUE_FILE = os.path.join(TMP, "queue_positions.csv")
 kb.ARMS_FILE = os.path.join(TMP, "order_arms.csv")
 SCAN_FILE = os.path.join(TMP, "last_scan.json")
 PENDING_FILE = os.path.join(TMP, "pending_batch.json")   # used only with ENGINE_PERSIST
+SYNC_SEEN_FILE = os.path.join(TMP, "sync_seen.json")     # A1: time of the last sync, kept across restarts
 FLAGS_FILE = os.path.join(TMP, "flag_sync.json")         # used only with ENGINE_PERSIST
 
 kb.load_config()
@@ -396,6 +401,8 @@ def loop():
             # each job fails on its own: one crash doesn't hold back the others
             run_job("last_stop_loss", STOP_LOSS_MINUTES, lambda: kb.stop_loss(client()))
             run_job("last_guard", GUARD_MINUTES, lambda: kb.guard(client()))
+            with LOCK:
+                check_sync_stale()
             ok = run_job("last_scan", SCAN_MINUTES, lambda: kb.run_once(client()))
             if ok is not None:
                 heartbeat(ok)
@@ -501,7 +508,50 @@ def apply_equity_marks(st, marks):
             st["dd_peak_c"] = max(st.get("dd_peak_c") or 0, best) if same else best
 
 
+def load_sync_seen():
+    """A1 clock: the last sync this engine saw (persisted), or the process start if none is known,
+    so a restart with the sync broken does not get another SYNC_STALE_MIN minutes for free."""
+    try:
+        t = float(json.load(open(SYNC_SEEN_FILE))["t"])
+        if 0 < t <= time.time():
+            return t
+    except Exception:
+        pass
+    return STATUS["started"]
+
+
+def note_sync(t=None):
+    """A sync reached the engine. kalshi-sync.sh stops when its git pull fails, so a sync here means the
+    local repo copy (lease, PAUSED.flag) was just refreshed."""
+    STATUS["sync_seen"] = time.time() if t is None else t
+    try:
+        tmp = SYNC_SEEN_FILE + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump({"t": STATUS["sync_seen"]}, f)
+        os.replace(tmp, SYNC_SEEN_FILE)
+    except OSError as e:
+        STATUS["last_error"] = f"sync_seen not saved: {type(e).__name__}"
+
+
+def check_sync_stale(now=None):
+    """Before each scan: set kb.SYNC_STALE and log when it turns on or off. Returns it."""
+    now = time.time() if now is None else now
+    seen = STATUS.get("sync_seen") or load_sync_seen()
+    STATUS["sync_seen"] = seen
+    stale = SYNC_STALE_MIN > 0 and now - seen > SYNC_STALE_MIN * 60
+    if stale != kb.SYNC_STALE:
+        kb.SYNC_STALE = stale
+        mins = int((now - seen) / 60)
+        kb.log(["sync_stale_pause" if stale else "sync_stale_clear", "", "", "", "", "",
+                f"no sync for {mins} min (limit {SYNC_STALE_MIN}): no new entries until one arrives" if stale
+                else f"sync back after {mins} min without one: entries allowed again"])
+    return stale
+
+
 def sync(payload):
+    """POST /sync, called only by kalshi-sync.sh right after a successful git pull. It restarts the A1
+    clock (note_sync), so never call it by hand without a pull: that would hide a broken sync."""
+    note_sync()
     flush_live_logs()
     with LOCK:
         # live only if BOTH this machine's DRY_RUN and the sync's say live: they can never disagree
