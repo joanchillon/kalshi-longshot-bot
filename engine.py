@@ -81,6 +81,10 @@ MAX_PER_SETTLE_DATE = 0.075        # K2b (Joan, Dec 7 2026, "K2b 7,5%"): open pi
 # pause is measured from the highest equity since this time. The all time peak_equity_c is kept
 # as is for the record and health checks. Set to "" to measure from the all time peak again.
 DD_PEAK_SINCE = "2026-12-05T19:45:00+00:00"
+# A1 (plan parada_sin_github, Joan Dec 9 2026): set by server.py when no sync has reached the engine for
+# SYNC_STALE_MIN minutes. The scan then acts as paused (entries cancelled, no new ones, no amends) without
+# writing PAUSED.flag; it lifts by itself at the next sync, which also brings any stop sent through the repo.
+SYNC_STALE = False
 STALE_ORDER_HOURS = 30 / 60        # keep our place in line; the 1-minute guard pulls orders when YES climbs
 ORDER_LIFETIME_MIN = 30            # unfilled orders expire on Kapp after this (matches STALE_ORDER_HOURS)
 # Renew by amend (plan kalshi amend_cola, Joan Dec 8 2026): for AMEND_RENEW_PCT% of tickers (stable
@@ -323,7 +327,7 @@ def risk_gate(body, fee_rate=None, kind="entry"):
     except Exception:
         reducing = False                  # can't tell: treat it as a new order
     why = risk.reasons(body, ctx, cost_c=cost, now=time.time(), dry_run=DRY_RUN,
-                       paused=os.path.exists(PAUSE_FLAG), location_blocked=location_blocked(),
+                       paused=os.path.exists(PAUSE_FLAG) or SYNC_STALE, location_blocked=location_blocked(),
                        reducing=reducing, kind=kind, date=ticker_date(body.get("ticker")))
     if why:
         note = "; ".join(why)[:200]
@@ -1862,7 +1866,8 @@ def renew_order(k, st, o):
     oid = o.get("order_id")
     errs = st.setdefault("amend_errors", {})
     day = now().date().isoformat()
-    if errs.get(day, 0) >= AMEND_MAX_ERRORS_DAY or os.path.exists(PAUSE_FLAG) or location_blocked():
+    if (errs.get(day, 0) >= AMEND_MAX_ERRORS_DAY or os.path.exists(PAUSE_FLAG) or SYNC_STALE
+            or location_blocked()):
         return False
     total = num(o, "fill_count") + num(o, "remaining_count")
     if not oid or total <= 0:
@@ -2005,6 +2010,9 @@ def _scan(k, st):
     if not paused and equity < (1 - DRAWDOWN_PAUSE) * dd_peak:
         open(PAUSE_FLAG, "w").write("paused " + now().isoformat())
         log(["PAUSE", "", "", "", "", "", f"equity {equity} below limit"])
+        paused = True
+    if SYNC_STALE and not paused:
+        print("No sync from GitHub for too long: no new entries until one arrives (A1). Still tracking the account.")
         paused = True
     if paused:
         print("Paused: no new entries. Delete PAUSED.flag to resume. Still tracking the account.")
