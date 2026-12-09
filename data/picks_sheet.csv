@@ -1,4 +1,5 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
+2026-12-09 22:19,KXHIGHCHI-26DEC10-T40,"Will the maximum temperature be <40° on Dec 10, 20",Weather,6.0,95.0,5.7,Open,,,
 2026-12-08 23:06,KXHIGHAUS-26DEC09-B63.5,"Will the maximum temperature be 63-64° on Dec 9, 2",Weather,6.0,95.0,5.7,Open,,,
 2026-12-08 19:07,KXLOWTSDF-26DEC09-B25.5,"Will the minimum temperature be 25-26° on Dec 9, 2",Weather,5.0,97.0,4.85,Open,,,
 2026-12-08 14:36,KXHIGHTPHX-26DEC08-B66.5,"Will the maximum temperature be 66-67° on Dec 8, 2",Weather,5.0,95.0,4.75,Won,2026-12-09 14:07,0.25,0.0526
