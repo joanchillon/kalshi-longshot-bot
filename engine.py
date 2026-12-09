@@ -444,6 +444,8 @@ def _micro_info(body, idea):
 _micro_kalshi_floor = None   # "used" by Kalshi's own record of mic- orders ({"total", "ideas", "t"}), or None
 MICRO_FLOOR_REFRESH_S = 6 * 3600   # Kalshi's full record since MICRO_EPOCH is read again this often (not every scan)
 MICRO_SETTLE_EVERY_S = 600   # settlements of unsettled micro positions are asked for at most this often
+MICRO_UNSETTLED_MAX_S = 14 * 86400   # a micro position Kalshi never lists as settled after this long is closed
+                                     # with no payout (worst case), so the settlement query never keeps growing
 _micro_settle_t = 0.0
 _micro_err_logged = ("", 0.0)  # last ledger error logged and when
 MICRO_GONE_S = 3600          # an open micro order Kalshi has no trace of after this long was never created
@@ -458,6 +460,8 @@ def micro_orders_from_kalshi(k, since_ts):
         if not micro.is_micro_coid(c):
             continue
         side, action = str(o.get("side") or "").lower(), str(o.get("action") or "").lower()
+        if side in ("bid", "ask") and not action:   # events API (how micro orders are sent): bid buys YES,
+            side, action = ("yes" if side == "bid" else "no"), "buy"   # ask sells YES, i.e. buys NO
         delta = 0
         if side in ("yes", "no") and action in ("buy", "sell"):
             delta = 1 if (side == "yes") == (action == "buy") else -1
@@ -532,6 +536,15 @@ def micro_load(k, ctx):
             if changed:
                 u = micro.usage(micro.read_ledger(MICRO_LEDGER))
         unsettled = {key: g for key, g in u["groups"].items() if g["payout_c"] is None and g["spent_c"] > 0}
+        for (idea, t), g in sorted(unsettled.items()):   # nothing left to settle, or never listed: no payout
+            why = "flat" if g["held"] == 0 else "no_settlement" if now - float(g["t"] or 0) > MICRO_UNSETTLED_MAX_S else ""
+            if why:
+                micro.append(MICRO_LEDGER, {"ev": "settle", "idea": idea, "ticker": t, "result": why,
+                                            "held": g["held"], "payout_c": 0})
+                changed = True
+        if changed:
+            u = micro.usage(micro.read_ledger(MICRO_LEDGER))
+            unsettled = {key: g for key, g in u["groups"].items() if g["payout_c"] is None and g["spent_c"] > 0}
         if unsettled and now - _micro_settle_t > MICRO_SETTLE_EVERY_S:
             _micro_settle_t = now
             sett = micro_settlements(k, min(float(g["t"] or 0) for g in unsettled.values()) - 60)

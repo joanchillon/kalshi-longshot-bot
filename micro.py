@@ -27,6 +27,7 @@ Pure parts (no network); engine.py does the IO and the Kalshi reconciliation.
 """
 import json
 import os
+import re
 import time
 
 MICRO_ENABLED = False          # turning it on is a live change: Joan's approval, PR and restart
@@ -54,8 +55,15 @@ class LedgerError(RuntimeError):
     """The ledger is missing, unreadable or has no genesis line: micro orders are blocked."""
 
 
+_COID_RE = re.compile(r"^mic-(?P<idea>[A-Za-z0-9_]+)-(?P<hex>[0-9a-f]{32})$")
+
+
 def coid(idea, uuid_hex):
-    return f"{COID_PREFIX}{idea}-{uuid_hex}"
+    """mic-<idea>-<uuid4 hex>; anything else is refused (the gate and idea_of read the idea the same way)."""
+    c = f"{COID_PREFIX}{idea}-{uuid_hex}"
+    if not _COID_RE.match(c):
+        raise ValueError(f"bad micro client_order_id {c!r}: idea [A-Za-z0-9_]+, suffix 32 lowercase hex")
+    return c
 
 
 def is_micro_coid(c):
@@ -142,8 +150,9 @@ def _used(open_costs, positions, **extra):
 
 
 def idea_of(c):
-    """The idea id in a mic-<idea>-<uuid> client_order_id ("" if unreadable)."""
-    return c[len(COID_PREFIX):].rsplit("-", 1)[0] if is_micro_coid(c) and "-" in c[len(COID_PREFIX):] else ""
+    """The idea id in a well formed client_order_id (see coid()), else "" (the gate never sends such an order)."""
+    m = _COID_RE.match(c) if isinstance(c, str) else None
+    return m.group("idea") if m else ""
 
 
 def payout_c(held, result, account_counts):
@@ -158,18 +167,12 @@ def payout_c(held, result, account_counts):
 
 
 def held(lines):
-    """{ticker: YES-signed contracts the micro budget holds}: filled micro buys (from their "final" lines, with the
-    direction of their intent) minus every "reduce" order in full (fail closed: fewer reduces pass)."""
-    dirs, out = {}, {}
-    for ln in lines:
-        ev, t = ln.get("ev"), ln.get("ticker", "")
-        if ev == "intent":
-            dirs[ln.get("coid")] = (t, int(ln.get("dir") or 0))
-        elif ev == "final" and ln.get("coid") in dirs:
-            t, sign = dirs[ln["coid"]]
-            out[t] = out.get(t, 0) + sign * max(0, int(ln.get("filled") or 0))
-        elif ev == "reduce":
-            out[t] = out.get(t, 0) + int(ln.get("delta") or 0)
+    """{ticker: YES-signed contracts the micro budget holds}, from usage()'s positions (the same count the payout
+    uses): filled micro buys with the direction of their intent, minus every "reduce" order in full (fail closed:
+    fewer reduces pass)."""
+    out = {}
+    for (_, t), g in usage(lines)["groups"].items():
+        out[t] = out.get(t, 0) + g["held"]
     return out
 
 

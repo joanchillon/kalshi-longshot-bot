@@ -166,8 +166,8 @@ def micro_reasons(body, ctx, cost_c, info):
         out.append(f"micro: idea {idea_id!r} not enabled")
     elif ticker.split("-")[0] not in idea.get("series", ()):
         out.append(f"micro: series of {ticker} not in idea {idea_id}")
-    if not str(body.get("client_order_id") or "").startswith(f"{micro.COID_PREFIX}{idea_id}-"):
-        out.append("micro: client_order_id must start with mic-<idea>-")
+    if not idea_id or micro.idea_of(body.get("client_order_id")) != idea_id:
+        out.append("micro: client_order_id must be mic-<idea>-<32 hex> (micro.coid)")
     cat = str(info.get("category") or "").strip()
     if not cat:
         out.append("micro: series category unknown")

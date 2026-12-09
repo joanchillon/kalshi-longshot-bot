@@ -284,7 +284,7 @@ k.orders = [{"client_order_id": "mic-rain1-sent", "status": "pending", "fill_cou
 new_ctx(k)
 assert "mic-rain1-sent" in M.summarize(M.read_ledger(kb.MICRO_LEDGER))[1]
 fee = lambda n, p: kb.fee_cents(n, p, kb.TAKER_FEE_RATE)
-assert M.kalshi_used([{"coid": "mic-a-1", "status": "pending", "filled": 1, "remaining": 1, "price_c": 60}], {},
+assert M.kalshi_used([{"coid": "mic-a-11111111111111111111111111111111", "status": "pending", "filled": 1, "remaining": 1, "price_c": 60}], {},
                     fee)["total"] == 120 + 2 * fee(1, 60)
 k.orders[0].update(status="executed", fill_count=2, remaining_count=0)
 new_ctx(k)
@@ -337,17 +337,19 @@ print("PASS a micro reduce passes only against a micro position")
 # net loss (Dec 9 2026, option A): used = open + unsettled cost + max(0, net of the settled), per idea and in total
 G = lambda: {"ev": "genesis", "t": time.time() - 3600}   # noqa: E731
 lines = [G(),
-         {"ev": "intent", "coid": "mic-rain1-a", "idea": "rain1", "ticker": "KXRAINX-A", "cost_c": 186, "dir": -1},
-         {"ev": "final", "coid": "mic-rain1-a", "filled": 3, "filled_c": 186}]
+         {"ev": "intent", "coid": "mic-rain1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "idea": "rain1", "ticker": "KXRAINX-A", "cost_c": 186, "dir": -1,
+          "t": time.time()},
+         {"ev": "final", "coid": "mic-rain1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "filled": 3, "filled_c": 186}]
 assert M.usage(lines)["total"] == 186                             # filled, not settled: full cost
 lines.append({"ev": "settle", "idea": "rain1", "ticker": "KXRAINX-A", "result": "no", "payout_c": 300})
 assert M.usage(lines)["total"] == 0 and M.usage(lines)["ideas"]["rain1"] == 0    # a win never goes below zero
-lines += [{"ev": "intent", "coid": "mic-snow1-b", "idea": "snow1", "ticker": "KXSNOWX-B", "cost_c": 200, "dir": -1},
-          {"ev": "final", "coid": "mic-snow1-b", "filled": 3, "filled_c": 200},
+lines += [{"ev": "intent", "coid": "mic-snow1-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "idea": "snow1", "ticker": "KXSNOWX-B", "cost_c": 200, "dir": -1,
+          "t": time.time()},
+          {"ev": "final", "coid": "mic-snow1-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "filled": 3, "filled_c": 200},
           {"ev": "settle", "idea": "snow1", "ticker": "KXSNOWX-B", "result": "yes", "payout_c": 0}]
 u = M.usage(lines)
 assert u["total"] == 200 - 114 and u["ideas"] == {"rain1": 0, "snow1": 200}, u   # winnings offset in the total only
-lines.append({"ev": "intent", "coid": "mic-rain1-c", "idea": "rain1", "ticker": "KXRAINX-C", "cost_c": 150})
+lines.append({"ev": "intent", "coid": "mic-rain1-cccccccccccccccccccccccccccccccc", "idea": "rain1", "ticker": "KXRAINX-C", "cost_c": 150})
 assert M.usage(lines)["total"] == 86 + 150                         # winnings never fund open risk
 print("PASS used counts the net loss of settled positions; winnings never below zero, never fund open risk")
 
@@ -358,7 +360,7 @@ with open(kb.MICRO_LEDGER, "w") as f:
     for x in lines[:3]:
         f.write(json.dumps(x) + chr(10))
 T = "KXRAINX-A"
-k.orders = [{"client_order_id": "mic-rain1-a", "ticker": T, "status": "executed", "fill_count": 3,
+k.orders = [{"client_order_id": "mic-rain1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ticker": T, "status": "executed", "fill_count": 3,
              "remaining_count": 0, "side": "no", "action": "buy", "no_price": 60, "yes_price": 40}]
 k.settlements = []
 kb._micro_kalshi_floor, kb._micro_settle_t = None, 0
@@ -389,9 +391,9 @@ print("PASS settlement read from Kalshi; the Kalshi floor is an upper bound (cap
 # 15 USD per idea: an idea at 1400c used blocks a 186c bet; another idea still has room
 with open(kb.MICRO_LEDGER, "w") as f:
     f.write(json.dumps(G()) + chr(10))
-    f.write(json.dumps({"ev": "intent", "coid": "mic-rain1-big", "idea": "rain1", "ticker": "KXRAINX-Z",
+    f.write(json.dumps({"ev": "intent", "coid": "mic-rain1-dddddddddddddddddddddddddddddddd", "idea": "rain1", "ticker": "KXRAINX-Z",
                         "cost_c": 1400, "t": time.time()}) + chr(10))
-k.orders, k.settlements = [{"client_order_id": "mic-rain1-big", "ticker": "KXRAINX-Z", "status": "resting",
+k.orders, k.settlements = [{"client_order_id": "mic-rain1-dddddddddddddddddddddddddddddddd", "ticker": "KXRAINX-Z", "status": "resting",
                             "fill_count": 0, "remaining_count": 1, "no_price": 60}], []
 M.IDEAS["snow1"] = {"series": {"KXSNOWX"}, "registro": "test", "enabled": True}
 kb._micro_kalshi_floor = None
@@ -403,6 +405,55 @@ snow = dict(body(ticker="KXSNOWX-26DEC10-T1", count=3), client_order_id=M.coid("
 assert send(k, snow, idea="snow1") is None and ctx.micro_idea_committed["snow1"] == 186
 kb.MICRO_LEDGER = kb_ledger
 print("PASS 15 USD per idea; another idea keeps its own room")
+
+# ultra 54b, 2: orders as sent (events API: side bid/ask, no action) give their direction, so a win offsets
+ask = {"client_order_id": "mic-rain1-" + "e" * 32, "ticker": "KXRAINX-E", "status": "executed", "fill_count": 3,
+       "remaining_count": 0, "side": "ask", "no_price": 60, "yes_price": 40}
+o = kb.micro_orders_from_kalshi(type("KO", (), {"paged": lambda self, *a: iter([ask])})(), 0)[0]
+assert (o["delta"], o["price_c"]) == (-1, 60), o
+assert M.kalshi_used([o], {"KXRAINX-E": {"result": "no", "yes": 0, "no": 3}}, fee)["total"] == 0
+print("PASS side bid/ask read as the order was sent: the Kalshi floor credits the win")
+
+# ultra 54b, 3: a position with nothing left (fully reduced) or never listed as settled after 14 days is closed
+# with no payout, and the settlement query stops asking for it
+kb.MICRO_LEDGER = os.path.join(d, "flat_ledger.jsonl")
+with open(kb.MICRO_LEDGER, "w") as f:
+    for x in (G(),
+              {"ev": "intent", "coid": "mic-rain1-" + "1" * 32, "idea": "rain1", "ticker": "KXRAINX-F", "cost_c": 186,
+               "dir": -1, "t": time.time()},
+              {"ev": "final", "coid": "mic-rain1-" + "1" * 32, "filled": 3, "filled_c": 186},
+              {"ev": "reduce", "coid": "mic-rain1-" + "2" * 32, "idea": "rain1", "ticker": "KXRAINX-F", "delta": 3},
+              {"ev": "intent", "coid": "mic-rain1-" + "3" * 32, "idea": "rain1", "ticker": "KXRAINX-G", "cost_c": 100,
+               "dir": -1, "t": time.time() - 15 * 86400},
+              {"ev": "final", "coid": "mic-rain1-" + "3" * 32, "filled": 1, "filled_c": 100}):
+        f.write(json.dumps(x) + chr(10))
+lines = M.read_ledger(kb.MICRO_LEDGER)
+assert M.held(lines) == {t: sum(g["held"] for (_, tt), g in M.usage(lines)["groups"].items() if tt == t)
+                         for t in ("KXRAINX-F", "KXRAINX-G")}                     # 4: one count for both
+k.orders, k.settlements, k.queries = [], [], []
+kb._micro_kalshi_floor, kb._micro_settle_t = {"total": 0, "ideas": {}, "t": time.time()}, 0
+ctx = new_ctx(k)
+sl = {x["ticker"]: x for x in ledger() if x["ev"] == "settle"}
+assert sl["KXRAINX-F"]["result"] == "flat" and sl["KXRAINX-G"]["result"] == "no_settlement", sl
+assert all(x["payout_c"] == 0 for x in sl.values()) and ctx.micro_base == 286
+assert not [q for q in k.queries if q["path"] == "/portfolio/settlements"], k.queries
+kb.MICRO_LEDGER = kb_ledger
+print("PASS flat or never settled positions are closed at a full loss; no settlement query keeps growing")
+
+# ultra 54b, 5: the idea is read one way everywhere: mic-<idea>-<32 hex>
+assert M.idea_of("mic-rain1-" + "a" * 32) == "rain1" and M.idea_of("mic-rain1-1234-5678") == ""
+for bad in ("1234-5678", "A" * 32, "a" * 31):
+    try:
+        M.coid("rain1", bad)
+        raise AssertionError(bad)
+    except ValueError:
+        pass
+kb._micro_kalshi_floor = None
+new_ctx(k)
+dashed = dict(body(count=1), client_order_id="mic-rain1-1234-5678")
+e = send(k, dashed)
+assert isinstance(e, R.RiskBlocked) and "32 hex" in str(e), e
+print("PASS client_order_id format checked by coid(), idea_of() and the gate alike")
 
 # 14. the ledger can't be written: the order is not sent
 kb.MICRO_LEDGER = os.path.join(d, "no_such_dir", "micro_ledger.jsonl")
