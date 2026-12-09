@@ -117,7 +117,7 @@ STATE_FILE = os.path.join(DATA_DIR, "state.json")
 # Caches the engine rebuilds by itself (K18): kept next to the state on the server, never
 # synced to GitHub, so state.json stays small and is written fast.
 CACHE_FILE = os.path.join(DATA_DIR, "cache.json")
-CACHE_KEYS = ("scanlog", "wx_normals", "book_flags", "certain_ctrl_seen")   # last two: research logs (dedup only)
+CACHE_KEYS = ("scanlog", "wx_normals", "book_flags", "certain_ctrl_seen", "certain_v2_yb")   # last three: research logs (dedup only)
 PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
 # Kalshi refused a new order because of where we are (HTTP 403 on order create). Its docs say not
 # to retry these, so the engine stops opening positions until a person checks the account and
