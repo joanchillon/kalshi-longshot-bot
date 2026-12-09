@@ -117,7 +117,7 @@ STATE_FILE = os.path.join(DATA_DIR, "state.json")
 # Caches the engine rebuilds by itself (K18): kept next to the state on the server, never
 # synced to GitHub, so state.json stays small and is written fast.
 CACHE_FILE = os.path.join(DATA_DIR, "cache.json")
-CACHE_KEYS = ("scanlog", "wx_normals")
+CACHE_KEYS = ("scanlog", "wx_normals", "book_flags", "certain_ctrl_seen")   # last two: research logs (dedup only)
 PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
 # Kalshi refused a new order because of where we are (HTTP 403 on order create). Its docs say not
 # to retry these, so the engine stops opening positions until a person checks the account and
@@ -149,6 +149,36 @@ METAR_FIELDS = ["station", "obs_time", "temp_c"]
 SCANLOG_TYPES = ("politics", "elections", "financial")   # live log of "result already known" markets
 CERTAIN_FIELDS = ["time", "ticker", "yes_bid_c", "yes_ask_c", "no_ask_c", "volume_24h", "high_so_far_f",
                   "yes_min_f", "hours_to_close"]
+# Research logs, LOG ONLY (SK-1, SK-2, SK-3, K-C3; Dec 9 2026). They never change what is ordered,
+# priced, sized, cancelled or paused, make no extra API calls (they read the market row, the order
+# book the scan already asked for and the METAR readings the engine already fetched), and a failure
+# in them is one "warn" row and nothing else. Files with new columns are NEW files: certain_no.csv
+# and picks.csv are raw data and keep their header and their rows exactly as before.
+# SK-1/SK-2: certain_no_v2.csv = certain_no.csv's columns, then (at the end) yes_bid_size, tipo,
+#   low_so_far_f, lluvia_in, mercado_tipo. tipo "primera": the same row certain_no.csv gets (one per
+#   ticker and day); "cambio_bid": later that day the YES bid goes 0 -> >0 on a ticker already logged;
+#   "control": a same-day weather market the reading has NOT decided, NO ask (100 - YES bid) 90 to 97c,
+#   once a day per market. mercado_tipo: max (KXHIGH), min (KXLOW), mas_de_x (strike_type greater),
+#   lluvia (KXRAIN); empty otherwise. lluvia_in stays empty for now (no observed rain in the engine).
+#   certain_no.csv keeps being written exactly as before; a reader reads both (same first columns).
+CERTAIN_V2_ON = True
+CERTAIN_V2_FILE = os.path.join(DATA_DIR, "certain_no_v2.csv")
+CERTAIN_V2_FIELDS = CERTAIN_FIELDS + ["yes_bid_size", "tipo", "low_so_far_f", "lluvia_in", "mercado_tipo"]
+CERTAIN_CTRL_NO = (90, 97)        # control rows: NO cost in cents, both ends included
+# SK-3: picks_v2.csv = picks.csv's columns + the newest METAR reading of the city's station at or
+# before the fill (from the readings the engine already holds) and its age in minutes at the fill.
+PICKS_V2_ON = True
+PICKS_V2_FILE = os.path.join(DATA_DIR, "picks_v2.csv")
+# K-C3: one row per weather candidate whose book the scan read, at most one every 30 min per ticker
+# and flag value (so a book that turns marked is logged at once). marcado = edges.yes_pressure's rule
+# read from "orderbook_fp" (the live filter reads only the old "orderbook" key and never fires: data
+# audit A3); yes_cerca / no_cerca = contracts within 3c of each side's best bid. arm ("salta" or
+# "coloca") is ONLY a label by a salted stable hash: the engine skips nothing. order_id = the order
+# placed on that ticker in that scan, or "skip". Rows wait in memory until the scan's orders are sent.
+BOOK_FLAGS_ON = True
+BOOK_FLAGS_FILE = os.path.join(DATA_DIR, "book_flags.csv")
+BOOK_FLAGS_FIELDS = ["time", "ticker", "no_price_c", "arm", "marcado", "yes_cerca", "no_cerca", "order_id"]
+BOOK_FLAGS_EVERY_S = 1800
 # Shadow test, LOG ONLY (Joan, Dec 6 2026): late near-certain favorites. Markets with YES 94 to 98c,
 # 1 to 6 hours before the end, not sports, spread 2c or less. Logged once per market with the price we
 # would have paid; never ordered, never a candidate, no extra API calls. Runs for SHADOW_LF_DAYS from
@@ -169,6 +199,7 @@ SHADOW_LF_MIN_VOLUME = 100        # contracts traded in the last day (research: 
 SHADOW_LF_SPORT_WORDS = ("GAME", "MATCH", "SPREAD", "BTTS", "FIGHT", "ADVANCE")   # series not yet categorized
 PICK_FILE = os.path.join(DATA_DIR, "picks.csv")          # every fill the engine gets, for the Picks sheet
 PICK_FIELDS = ["fill_time", "ticker", "contracts", "no_price_c", "cost_usd"]
+PICKS_V2_FIELDS = PICK_FIELDS + ["metar_station", "metar_obs_time", "metar_age_min"]
 # Tax records (K-fiscal, CONTEXTO 8): EVERY fill Kalshi reports, buys and sells, any side, with its ids
 # and fee, so each row can be matched with Kalshi's own P&L report. picks.csv stays as it is.
 ALL_FILL_FILE = os.path.join(DATA_DIR, "fills.csv")
@@ -978,6 +1009,7 @@ def watch_certain_no(m, st):
     seen = st.setdefault("certain_seen", {})
     day = now().date().isoformat()
     if seen.get(t) == day:
+        _research_log("certain_v2", lambda: certain_v2_followup(m, st, day))
         return
     series = series_of(t)
     if edges.same_day_reading_check(m, series, ticker_date(t), edges.weather_check.state) != "certain_no":
@@ -987,12 +1019,168 @@ def watch_certain_no(m, st):
         seen.pop(old, None)
     yb, ya = cents(m, "yes_bid") or 0, cents(m, "yes_ask")
     ys = edges.yes_values(m)
-    append_rows(CERTAIN_FILE, CERTAIN_FIELDS, [{
+    row = {
         "time": now().isoformat(timespec="seconds"), "ticker": t, "yes_bid_c": yb, "yes_ask_c": ya or "",
         "no_ask_c": 100 - yb if yb is not None else "", "volume_24h": int(num(m, "volume_24h")),
         "high_so_far_f": edges.high_so_far(series, edges.weather_check.state),
         "yes_min_f": min(ys) if ys else "",
-        "hours_to_close": round((parse_ts(m["close_time"]) - now()).total_seconds() / 3600, 1)}])
+        "hours_to_close": round((parse_ts(m["close_time"]) - now()).total_seconds() / 3600, 1)}
+    append_rows(CERTAIN_FILE, CERTAIN_FIELDS, [row])
+    _research_log("certain_v2", lambda: certain_v2_row(m, st, row, "primera", day))
+
+
+def _research_log(key, job):
+    """Run a research log (log only). Any failure is one warn row per process, never more:
+    the scan and every decision go on exactly as if the log did not exist."""
+    try:
+        job()
+    except Exception as e:
+        _warn_once("research_log:" + key, f"research log {key}: {type(e).__name__}: {str(e)[:120]}")
+
+
+def certain_v2_row(m, st, base, event, day):
+    """SK-1/SK-2: one certain_no_v2.csv row (base = the certain_no.csv columns already worked out)."""
+    if not CERTAIN_V2_ON:
+        return
+    series = series_of(m["ticker"])
+    cached = edges.metar_cached(series, edges.weather_check.state) or {}
+    row = dict(base, tipo=event, yes_bid_size=num(m, "yes_bid_size"),
+               low_so_far_f=cached.get("low") if cached.get("low") is not None else "",
+               lluvia_in="", mercado_tipo=mercado_tipo(m))
+    append_rows(CERTAIN_V2_FILE, CERTAIN_V2_FIELDS, [row])
+    if event == "primera":
+        track = st.setdefault("certain_v2_yb", {})
+        track[m["ticker"]] = [day, base.get("yes_bid_c") or 0, 0]
+        for old in list(track)[:-400]:
+            track.pop(old, None)
+
+
+def mercado_tipo(m):
+    s = series_of(m.get("ticker", ""))
+    if s.startswith("KXRAIN"):
+        return "lluvia"
+    if s.startswith(("KXHIGH", "KXLOW")) and m.get("strike_type") == "greater":
+        return "mas_de_x"
+    return "max" if s.startswith("KXHIGH") else "min" if s.startswith("KXLOW") else ""
+
+
+def _certain_base(m, high=None):
+    t = m["ticker"]
+    yb, ya = cents(m, "yes_bid") or 0, cents(m, "yes_ask")
+    ys = edges.yes_values(m)
+    return {"time": now().isoformat(timespec="seconds"), "ticker": t, "yes_bid_c": yb, "yes_ask_c": ya or "",
+            "no_ask_c": 100 - yb, "volume_24h": int(num(m, "volume_24h")),
+            "high_so_far_f": "" if high is None else high, "yes_min_f": min(ys) if ys else "",
+            "hours_to_close": round((parse_ts(m["close_time"]) - now()).total_seconds() / 3600, 1)}
+
+
+def certain_v2_followup(m, st, day):
+    """SK-1: a ticker logged as certain today whose YES bid goes from 0 to above 0 gets one
+    "cambio_bid" row (once a day). Reads only the market row in hand."""
+    if not CERTAIN_V2_ON:
+        return
+    track = st.setdefault("certain_v2_yb", {})
+    rec = track.get(m["ticker"])
+    if not rec or rec[0] != day or rec[2]:
+        return
+    yb = cents(m, "yes_bid") or 0
+    if rec[1] == 0 and yb > 0:
+        rec[2] = 1
+        cached = edges.metar_cached(series_of(m["ticker"]), edges.weather_check.state) or {}
+        certain_v2_row(m, st, _certain_base(m, cached.get("high")), "cambio_bid", day)
+    rec[1] = yb
+
+
+def watch_weather_control(m, st):
+    """SK-1 control, log only: once a day per market, a same-day weather market the reading has NOT
+    decided, with NO (100 - YES bid) at 90 to 97c. No fetches: the reading check below only reads
+    the METAR cache the certain-no check filled moments before (non KXHIGH series never fetch)."""
+    if not CERTAIN_V2_ON:
+        return
+    t = m["ticker"]
+    day = now().date().isoformat()
+    if (st.get("certain_seen") or {}).get(t) == day:
+        return                                       # decided: it is a certain_no row, not a control
+    seen = st.setdefault("certain_ctrl_seen", {})
+    if seen.get(t) == day:
+        return
+    yb = cents(m, "yes_bid") or 0
+    if not (CERTAIN_CTRL_NO[0] <= 100 - yb <= CERTAIN_CTRL_NO[1]):
+        return
+    series = series_of(t)
+    sta = edges.station_for(series)
+    tz = ZoneInfo(sta[2]) if sta else ET
+    if ticker_date(t) != now().astimezone(tz).date():
+        return
+    if edges.same_day_reading_check(m, series, ticker_date(t), edges.weather_check.state) == "certain_no":
+        return
+    seen[t] = day
+    for old in list(seen)[:-1500]:
+        seen.pop(old, None)
+    cached = edges.metar_cached(series, edges.weather_check.state) or {}
+    certain_v2_row(m, st, _certain_base(m, cached.get("high")), "control", day)
+
+
+def book_levels(book):
+    """K-C3, log only: contracts within 3c of each side's best bid, read from "orderbook_fp" (or the
+    old "orderbook"), and edges.yes_pressure's rule on that book (1 or 0)."""
+    book = book or {}
+    ob = book.get("orderbook_fp") or book.get("orderbook") or {}
+    out = {}
+    for name, side in (("yes", ob.get("yes") or ob.get("yes_dollars")), ("no", ob.get("no") or ob.get("no_dollars"))):
+        lv = edges._levels(side)
+        if lv:
+            best = max(p for p, _ in lv)
+            out[f"{name}_cerca"] = round(sum(q for p, q in lv if p >= best - 3), 2)
+    out["marcado"] = int(edges.yes_pressure({"orderbook": ob}))
+    return out
+
+
+def k_c3_arm(ticker):
+    """K-C3 label only ("salta" / "coloca"): the engine skips nothing because of it."""
+    import hashlib
+    return "salta" if int(hashlib.sha256(("K-C3|" + ticker).encode()).hexdigest()[:8], 16) % 100 < 50 \
+        else "coloca"
+
+
+def log_book_flag(st, t, price, book):
+    """K-C3, log only: queue a book_flags.csv row for a weather candidate whose book was read, at most
+    one every 30 min per ticker and flag value. Written by flush_book_flags once the scan's orders
+    are sent (to fill order_id). No book read: no row. Nothing reads it to decide anything."""
+    if not BOOK_FLAGS_ON or not book or not t.startswith(WEATHER_PREFIXES):
+        return
+    lv = book_levels(book)
+    seen = st.setdefault("book_flags", {})
+    key = f"{t}|{lv['marcado']}"
+    nowt = time.time()
+    if nowt - seen.get(key, 0) < BOOK_FLAGS_EVERY_S:
+        return
+    seen[key] = nowt
+    for old in sorted(seen, key=lambda x: seen[x])[:-3000]:
+        seen.pop(old, None)
+    log_book_flag.pending.append(dict(lv, time=now().isoformat(timespec="seconds"), ticker=t,
+                                      no_price_c=price, arm=k_c3_arm(t), _since=nowt - 1))
+
+
+log_book_flag.pending = []
+
+
+def flush_book_flags(st):
+    """Write the queued K-C3 rows: order_id = an order of ours placed on that ticker since the row
+    was queued (orders_open), else "skip"."""
+    rows, log_book_flag.pending = log_book_flag.pending, []
+    if not rows:
+        return
+    placed = {}
+    for oid, info in (st.get("orders_open") or {}).items():
+        try:
+            placed.setdefault(info["ticker"], []).append((parse_ts(info["placed"]).timestamp(), oid))
+        except (KeyError, TypeError, ValueError):
+            continue
+    for r in rows:
+        mine = [oid for ts, oid in placed.get(r["ticker"], []) if ts >= r["_since"]]
+        r["order_id"] = mine[-1] if mine else "skip"
+    append_rows(BOOK_FLAGS_FILE, BOOK_FLAGS_FIELDS, rows)
 
 
 def shadow_late_favorite(m, st, t0=None):
@@ -1185,6 +1373,7 @@ def order_price(ticker, yes_mid, no_bid, no_ask):
 
 def find_candidates(k, st=None, blocked=frozenset()):
     st = st if st is not None else {}
+    _research_log("book_flags", lambda: flush_book_flags(st))   # rows left by a scan that sent no orders
     edges.weather_check.storms = {}
     edges.weather_check.kget = lambda path, params: k.req("GET", path, params=params)
     t0 = now()
@@ -1226,6 +1415,8 @@ def find_candidates(k, st=None, blocked=frozenset()):
                 watch_certain_no(m, st)        # log only: no picks (see watch_certain_no)
             except Exception:
                 pass
+        if t.startswith(WEATHER_PREFIXES):
+            _research_log("certain_ctrl", lambda: watch_weather_control(m, st))   # log only (SK-1 control)
         try:
             if shadow_late_favorite(m, st, t0):      # log only: never ordered (see shadow_late_favorite)
                 stats["shadow_late_fav"] = stats.get("shadow_late_fav", 0) + 1
@@ -1320,6 +1511,7 @@ def find_candidates(k, st=None, blocked=frozenset()):
             book = k.req("GET", f"/markets/{t}/orderbook")
         except Exception:
             book = None
+        _research_log("book_flags", lambda: log_book_flag(st, t, price, book))   # log only (K-C3)
         if book and edges.yes_pressure(book):
             skip("yes_pressure")
             continue
@@ -1496,6 +1688,30 @@ def backfill_all_fills(k, st, now_s=None):
     return len(rows)
 
 
+def log_pick_v2(st, row):
+    """SK-3, log only: picks.csv's row plus the newest METAR reading of the city's station at or
+    before the fill, from the readings the engine already holds (high_so_far's cache and log_metar),
+    and its age in minutes. Publication delay (a few minutes) is not subtracted. Not weather, or no
+    reading held from before the fill: the three columns stay empty."""
+    if not PICKS_V2_ON:
+        return
+    out = dict(row)
+    icao = edges.STATION_ICAO.get(edges.city_of(series_of(row["ticker"])) or "")
+    if icao:
+        out["metar_station"] = icao
+        fill_ts = parse_ts(row["fill_time"]).timestamp()
+        times = list(((edges.weather_check.state.get("metar") or {}).get(icao) or {}).get("obs") or [])
+        last = (st.get("metar_last") or {}).get(icao)
+        if last:
+            times.append(int(last))
+        before = [x for x in times if x <= fill_ts]
+        if before:
+            ot = max(before)
+            out["metar_obs_time"] = dt.datetime.fromtimestamp(ot, dt.timezone.utc).isoformat(timespec="minutes")
+            out["metar_age_min"] = round((fill_ts - ot) / 60, 1)
+    append_rows(PICKS_V2_FILE, PICKS_V2_FIELDS, [out])
+
+
 def track_fills(k, st):
     """Fill quality: record what each NO pick the engine bought is worth one hour
     after it filled. If prices keep moving against us right after fills, the
@@ -1527,6 +1743,9 @@ def track_fills(k, st):
         qty = num(f, "count")
         append_rows(PICK_FILE, PICK_FIELDS, [{"fill_time": when, "ticker": t, "contracts": qty,
                                             "no_price_c": paid, "cost_usd": round(qty * paid / 100, 2)}])
+        _research_log("picks_v2", lambda: log_pick_v2(st, {"fill_time": when, "ticker": t, "contracts": qty,
+                                                           "no_price_c": paid,
+                                                           "cost_usd": round(qty * paid / 100, 2)}))
         newest = max(newest, int(parse_ts(when).timestamp()))
     st["fills_ts"] = newest
     rows = []
@@ -2311,6 +2530,7 @@ def _scan(k, st):
         placed += 1
         save_state(st)                   # the order is ours from now on (guard, stop loss), even after a crash
 
+    _research_log("book_flags", lambda: flush_book_flags(st))   # log only (K-C3), after the orders
     if placed == 0:
         print("Nothing worth placing this run.")
 

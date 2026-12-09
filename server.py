@@ -106,6 +106,9 @@ kb.PRED_FILE = os.path.join(TMP, "predictions.csv")
 kb.BOOK_FILE = os.path.join(TMP, "order_books.csv")
 kb.QUEUE_FILE = os.path.join(TMP, "queue_positions.csv")
 kb.ARMS_FILE = os.path.join(TMP, "order_arms.csv")
+kb.CERTAIN_V2_FILE = os.path.join(TMP, "certain_no_v2.csv")
+kb.PICKS_V2_FILE = os.path.join(TMP, "picks_v2.csv")
+kb.BOOK_FLAGS_FILE = os.path.join(TMP, "book_flags.csv")
 SCAN_FILE = os.path.join(TMP, "last_scan.json")
 PENDING_FILE = os.path.join(TMP, "pending_batch.json")   # used only with ENGINE_PERSIST
 SYNC_SEEN_FILE = os.path.join(TMP, "sync_seen.json")     # A1: time of the last sync, kept across restarts
@@ -629,7 +632,7 @@ def sync(payload):
                 settlements = list(csv.DictReader(f))
         scan = read(SCAN_FILE)
         extra = {}
-        for name, path in (("fill_rows", kb.FILL_FILE), ("clv_rows", kb.CLV_FILE), ("feature_rows", kb.FEATURE_FILE), ("pick_rows", kb.PICK_FILE), ("all_fill_rows", kb.ALL_FILL_FILE), ("certain_rows", kb.CERTAIN_FILE), ("scan_rows", kb.SCANLOG_FILE), ("order_rows", kb.ORDERS_FILE), ("metar_rows", kb.METAR_FILE), ("pred_rows", kb.PRED_FILE), ("book_rows", kb.BOOK_FILE), ("queue_rows", kb.QUEUE_FILE), ("arm_rows", kb.ARMS_FILE), ("shadow_lf_rows", kb.SHADOW_LF_FILE)):
+        for name, path in (("fill_rows", kb.FILL_FILE), ("clv_rows", kb.CLV_FILE), ("feature_rows", kb.FEATURE_FILE), ("pick_rows", kb.PICK_FILE), ("all_fill_rows", kb.ALL_FILL_FILE), ("certain_rows", kb.CERTAIN_FILE), ("scan_rows", kb.SCANLOG_FILE), ("order_rows", kb.ORDERS_FILE), ("metar_rows", kb.METAR_FILE), ("pred_rows", kb.PRED_FILE), ("book_rows", kb.BOOK_FILE), ("queue_rows", kb.QUEUE_FILE), ("arm_rows", kb.ARMS_FILE), ("shadow_lf_rows", kb.SHADOW_LF_FILE), ("certain_v2_rows", kb.CERTAIN_V2_FILE), ("pick_v2_rows", kb.PICKS_V2_FILE), ("book_flag_rows", kb.BOOK_FLAGS_FILE)):
             extra[name] = list(csv.DictReader(open(path))) if os.path.exists(path) else []
 
         # Hand over and clear the outbox. The batch stays in PENDING until the next sync
@@ -644,7 +647,7 @@ def sync(payload):
         PENDING.clear()
         PENDING.update(id=batch_id, log_rows=log_rows, equity_rows=equity_rows, extra=extra)
         save_pending()                     # before the files go: a restart now still resends them
-        for path in (kb.LOG_FILE, kb.EQUITY_FILE, kb.FILL_FILE, kb.CLV_FILE, kb.FEATURE_FILE, kb.PICK_FILE, kb.ALL_FILL_FILE, kb.CERTAIN_FILE, kb.SCANLOG_FILE, kb.ORDERS_FILE, kb.METAR_FILE, kb.PRED_FILE, kb.BOOK_FILE, kb.QUEUE_FILE, kb.ARMS_FILE, kb.SHADOW_LF_FILE):
+        for path in (kb.LOG_FILE, kb.EQUITY_FILE, kb.FILL_FILE, kb.CLV_FILE, kb.FEATURE_FILE, kb.PICK_FILE, kb.ALL_FILL_FILE, kb.CERTAIN_FILE, kb.SCANLOG_FILE, kb.ORDERS_FILE, kb.METAR_FILE, kb.PRED_FILE, kb.BOOK_FILE, kb.QUEUE_FILE, kb.ARMS_FILE, kb.SHADOW_LF_FILE, kb.CERTAIN_V2_FILE, kb.PICKS_V2_FILE, kb.BOOK_FLAGS_FILE):
             if os.path.exists(path):
                 os.remove(path)
         first = not STATUS["synced"]
@@ -679,6 +682,9 @@ def sync(payload):
         "queue_rows": extra["queue_rows"],
         "arm_rows": extra["arm_rows"],
         "shadow_lf_rows": extra["shadow_lf_rows"],
+        "certain_v2_rows": extra["certain_v2_rows"],
+        "pick_v2_rows": extra["pick_v2_rows"],
+        "book_flag_rows": extra["book_flag_rows"],
         "clv_rows": extra["clv_rows"],
         "status": dict(STATUS),
     }

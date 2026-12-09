@@ -1339,18 +1339,38 @@ def high_so_far(series, state, get=None):
         return hit["high"]
     get = get or (lambda url, params: requests.get(url, params=params, headers=UA, timeout=15).json())
     obs = get(METAR_URL, {"ids": icao, "format": "json", "hours": 30})
-    temps = []
+    temps, obs_t = [], []
     for o in obs if isinstance(obs, list) else []:
         try:
             t = dt.datetime.fromtimestamp(int(o["obsTime"]), dt.timezone.utc)
             c = float(o["temp"])
         except (KeyError, TypeError, ValueError):
             continue
+        obs_t.append(int(o["obsTime"]))
         if t >= day0:
             temps.append(c * 9 / 5 + 32)
     high = round(max(temps), 1) if temps else None
-    cache[icao] = {"t": time.time(), "high": high, "day0": day0.isoformat()}
+    # research logs only (SK-2, SK-3): today's low and the newest reading times, from the same answer
+    cache[icao] = {"t": time.time(), "high": high, "day0": day0.isoformat(),
+                   "low": round(min(temps), 1) if temps else None, "obs": sorted(set(obs_t))[-8:]}
     return high
+
+
+def metar_cached(series, state):
+    """Research logs only: the readings high_so_far already holds for the city's station today
+    ({"high", "low", "obs", ...}), or None. Reads the cache only: never fetches anything."""
+    city = city_of(series)
+    icao = STATION_ICAO.get(city or "")
+    st_ = station_for(series)
+    if not icao or not st_:
+        return None
+    off = _std_offset_hours(st_[2])
+    now_std = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=off)
+    day0 = dt.datetime(now_std.year, now_std.month, now_std.day, tzinfo=dt.timezone.utc) - dt.timedelta(hours=off)
+    hit = (state.get("metar") or {}).get(icao)
+    if not hit or hit.get("day0") != day0.isoformat():
+        return None
+    return hit
 
 
 def same_day_reading_check(m, series, ticker_date, state):
