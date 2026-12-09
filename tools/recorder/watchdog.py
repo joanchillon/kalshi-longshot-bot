@@ -1,6 +1,7 @@
 """kalrec watchdog (every 5 minutes from kalrec-watchdog.timer, user kalrec). Only stdlib, never talks to Kalshi.
 
-For each flow it checks that latido.txt (or, without one, the newest file) is fresh and that there is no
+For each flow it checks that latido.txt, or last_ok_end_utc in status.json (the last scan that worked, so a recorder
+that keeps failing is caught even though it rewrites status.json), or else the newest file, is fresh and that there is no
 ALARMA.txt. Fresh means newer than 2 recorder cycles plus a small grace: 2 cycles without data count as a fail.
 It also fails on state/DISK_LOW and when the hourly uploader has not run for MAX_UPLOADER_AGE.
 Then it pings healthchecks: the base URL when everything is fine, <url>/fail with the reasons otherwise.
@@ -18,15 +19,40 @@ GRACE_S = 120
 FLOWS = {
     "rec_publica": 600,        # rec_publica.py --every 600: rewrites latido.txt every cycle
     "portwatch": 6 * 3600,     # portwatch_rec.py from a timer every 6 h at :15 (its own check uses 13 h)
+    # lip_recorder.py scans every 180 s, but the hourly program refresh makes a scan last up to ~520 s (PC, 8 dic):
+    # 600 s keeps 2 cycles = 22 min. kbook is written by the same scans (weather books only).
+    "lip_recorder": 600,       # status.json last_ok_end_utc
+    "kbook": 600,              # newest file under book/<day>/
+    "hourly_wx": 60,           # hourly_wx.py every 60 s (PC: longest gap 81 s); status.json; stops at end_utc
 }
 DEFAULT_CYCLE = 300            # any other flow folder (phase 2 recorders)
 MAX_UPLOADER_AGE = 2.5 * 3600  # the uploader runs every hour
+
+
+def _utc_ts(s):
+    t = dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    return (t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)).timestamp()
+
+
+def read_status(flow_dir):
+    try:
+        with open(os.path.join(flow_dir, "status.json"), encoding="utf-8") as f:
+            st = json.load(f)
+        return st if isinstance(st, dict) else None
+    except (OSError, ValueError):
+        return None
 
 
 def latest_mtime(flow_dir):
     lat = os.path.join(flow_dir, "latido.txt")
     if os.path.exists(lat):
         return os.path.getmtime(lat), "latido.txt"
+    st = read_status(flow_dir)
+    if st is not None:
+        try:
+            return _utc_ts(st["last_ok_end_utc"]), "last good scan (status.json)"
+        except (KeyError, TypeError, ValueError):
+            return None, "status.json"
     best = None
     for d, _, files in os.walk(flow_dir):
         for name in files:
@@ -57,10 +83,16 @@ def check(root, now_ts, flows=None):
             except OSError:
                 first = ""
             problems.append(f"{flow}: ALARMA.txt {first}")
+        st = read_status(fdir)
+        try:
+            if st and st.get("end_utc") and now_ts >= _utc_ts(st["end_utc"]):
+                continue          # the campaign ended (hourly_wx stops itself at HWX_END): nothing to watch
+        except (TypeError, ValueError):
+            pass
         limit = 2 * flows.get(flow, DEFAULT_CYCLE) + GRACE_S
         m, what = latest_mtime(fdir)
         if m is None:
-            problems.append(f"{flow}: no data yet")
+            problems.append(f"{flow}: no good scan yet" if what == "status.json" else f"{flow}: no data yet")
         elif now_ts - m > limit:
             problems.append(f"{flow}: {what} {int((now_ts - m) / 60)} min old (limit {int(limit / 60)} min)")
     disk_low = os.path.join(root, "state", "DISK_LOW")

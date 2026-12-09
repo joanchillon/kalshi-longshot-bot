@@ -12,16 +12,31 @@ assert {"engine", "server", "endpoints", "risk"} <= ENGINE_MODULES
 FORBIDDEN = ENGINE_MODULES | {"cryptography", "requests", "kalshi_python", "tools"}
 WRITE = {"POST", "PUT", "DELETE", "PATCH"}
 
+# phase 2 third party recorders use requests, but only a Session's GET: checked call by call below
+REQUESTS_OK = {"lip_recorder.py", "hourly_wx.py"}
+assert {os.path.basename(p) for p in PY} >= REQUESTS_OK | {"msvcrt.py"}
+
 for path in PY:
     src = open(path, encoding="utf-8-sig").read()
     tree = ast.parse(src)
     rel = os.path.relpath(path, ROOT)
+    forbidden = FORBIDDEN - {"requests"} if os.path.basename(path) in REQUESTS_OK else FORBIDDEN
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for a in node.names:
-                assert a.name.split(".")[0] not in FORBIDDEN, (rel, a.name)
+                assert a.name.split(".")[0] not in forbidden, (rel, a.name)
         elif isinstance(node, ast.ImportFrom):
-            assert node.level == 0 and (node.module or "").split(".")[0] not in FORBIDDEN, (rel, node.module)
+            assert node.level == 0 and (node.module or "").split(".")[0] not in forbidden, (rel, node.module)
+    if os.path.basename(path) in REQUESTS_OK:
+        sessions = {t.id for n in ast.walk(tree) if isinstance(n, ast.Assign) and ast.unparse(n.value) == "requests.Session()"
+                    for t in n.targets if isinstance(t, ast.Name)}
+        assert sessions, rel
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+                if node.func.value.id in sessions | {"requests"}:
+                    assert node.func.attr in ("get", "Session"), (rel, ast.unparse(node))   # GET only, never post/put/...
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in sessions:
+                assert node.attr in ("get", "headers"), (rel, node.attr)                 # no S.post passed around either
     talks_kalshi = "kalshi.com" in src or "kalshi.co" in src
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):

@@ -5,4 +5,4 @@ Description=kalrec: stop the recorders (DISK_LOW); the watchdog keeps failing un
 Type=oneshot
 # stays "active" so the path unit does not trigger it again and again; after clearing: systemctl stop kalrec-diskguard.service
 RemainAfterExit=yes
-ExecStart=/bin/systemctl stop kalrec-rec-publica.service kalrec-portwatch.timer kalrec-portwatch.service
+ExecStart=/bin/systemctl stop kalrec-rec-publica.service kalrec-lip.service kalrec-hourly-wx.service kalrec-portwatch.timer kalrec-portwatch.service
