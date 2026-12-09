@@ -84,5 +84,5 @@ assert risk.order_cost_c(bid, 0.0) == 165
 for p in range(1, 100):                                             # every price survives the YES round trip
     body = {"side": "ask", "count": "2.00", "price": f"{(100 - p) / 100:.4f}"}
     assert risk.order_price_c(body) == p, p
-assert risk.ENFORCE is False, "first rollout logs only; switching to True needs Joan's approval and a restart"
+assert risk.ENFORCE is True, "blocking since Joan's approval on Dec 9 2026; changing it needs his approval and a restart"
 print("All risk gate checks passed.")

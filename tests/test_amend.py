@@ -9,6 +9,7 @@ import requests as _rq  # noqa: E402
 
 _rq.get = _rq.post = lambda *a, **k: (_ for _ in ()).throw(_rq.ConnectionError("offline test"))
 import engine as kb  # noqa: E402
+kb.risk.ENFORCE = False   # calls order paths outside a scan to test something else; the gate itself: test_risk*.py
 from lease_for_tests import grant; grant(kb)  # noqa: E402
 
 results = []
