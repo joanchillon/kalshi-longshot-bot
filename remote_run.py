@@ -45,6 +45,7 @@ _critical_this_run = False
 # log actions worth an email right away
 ALERT_ACTIONS = {
     "DAY_STOP": "Daily loss limit hit: no new picks until tomorrow",
+    "micro_block": "K-MICRO test budget refused a micro order or could not trust its ledger (no micro orders go out; the rest of the engine is unaffected). Check the note and micro_ledger.jsonl in ENGINE_DATA_DIR",
     "PAUSE": "Drawdown limit hit: engine PAUSED until you delete data/PAUSED.flag",
     "crash": "The engine crashed during a scan",
     "self_start": "The server restarted and started without GitHub (normal after a deploy)",
