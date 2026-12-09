@@ -74,6 +74,9 @@ DRAWDOWN_PAUSE = 0.30              # pause if equity falls 30% from peak
 DAILY_LOSS_LIMIT = 0.15            # no new picks for the rest of the day after losing 15% today
 MAX_AT_RISK = 0.70                 # open picks plus resting orders: at most 70% of equity
                                    # (Joan, Dec 5 2026: 95% -> 70% until the new backtests are in)
+MAX_PER_SETTLE_DATE = 0.075        # K2b (Joan, Dec 7 2026, "K2b 7,5%"): open picks plus resting orders on
+                                   # markets of one date (the date in the ticker) can lose at most 7.5% of
+                                   # equity; checked order by order, an order that would go past it is skipped
 # Drawdown peak restarted here (Joan, Dec 5 2026, when resuming on weather tails only): the 30%
 # pause is measured from the highest equity since this time. The all time peak_equity_c is kept
 # as is for the record and health checks. Set to "" to measure from the all time peak again.
@@ -279,10 +282,10 @@ def submit_order(k, body, fee_rate=None, kind="entry", path="/portfolio/events/o
         resp = k.req("POST", path, body=body)
     except OrderUncertain:
         if ctx is not None and not reducing:
-            ctx.commit(cost or 0, kind)    # it may exist: count it like a placed order
+            ctx.commit(cost or 0, kind, ticker_date(body.get("ticker")))   # it may exist: count it like a placed order
         raise
     if ctx is not None and not reducing:
-        ctx.commit(cost or 0, kind)
+        ctx.commit(cost or 0, kind, ticker_date(body.get("ticker")))
     return resp
 
 
@@ -297,7 +300,7 @@ def risk_limits():
     """The gate's limits, read from the live settings each time (no copies of the numbers)."""
     return {"drawdown_pause": DRAWDOWN_PAUSE, "daily_loss": DAILY_LOSS_LIMIT,
             "max_at_risk": MAX_AT_RISK, "cash_reserve": CASH_RESERVE,
-            "max_new_orders": MAX_NEW_ORDERS_PER_RUN,
+            "max_new_orders": MAX_NEW_ORDERS_PER_RUN, "max_per_settle_date": MAX_PER_SETTLE_DATE,
             # run_once allows max(1.5 x pick budget, 3%); the biggest pick budget is
             # max(SIZE_MAX, MID_BOOST_FRAC), so this ceiling never blocks what run_once allows
             "max_order_frac": max(1.5 * max(edges.SIZE_MAX, edges.MID_BOOST_FRAC), 0.03)}
@@ -321,7 +324,7 @@ def risk_gate(body, fee_rate=None, kind="entry"):
         reducing = False                  # can't tell: treat it as a new order
     why = risk.reasons(body, ctx, cost_c=cost, now=time.time(), dry_run=DRY_RUN,
                        paused=os.path.exists(PAUSE_FLAG), location_blocked=location_blocked(),
-                       reducing=reducing, kind=kind)
+                       reducing=reducing, kind=kind, date=ticker_date(body.get("ticker")))
     if why:
         note = "; ".join(why)[:200]
         row = [body.get("ticker", ""), body.get("price", ""), body.get("count", ""),
@@ -518,7 +521,7 @@ DATE_CODE = re.compile(r"-(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DE
 
 
 def ticker_date(ticker):
-    hit = DATE_CODE.search(ticker)
+    hit = DATE_CODE.search(ticker or "")
     if not hit:
         return None
     yy, mon, dd = hit.groups()
@@ -1707,9 +1710,10 @@ def record_features(k, c):
     append_rows(FEATURE_FILE, FEATURE_FIELDS, [f])
 
 
-def make_room(k, st, resting, cand, need_c):
+def make_room(k, st, resting, cand, need_c, date_risk=None):
     """Cash is short for a better pick: cancel our unfilled resting orders that rank
-    lower (expected profit per dollar per day) until enough is free. Returns cents freed."""
+    lower (expected profit per dollar per day) until enough is free. Returns cents freed.
+    date_risk (K2b, cents at risk per date) loses each cancelled order's cost too."""
     scores = st.get("order_score", {})
     worse = sorted((o for o in resting
                     if o.get("ticker") in scores and scores[o["ticker"]] < cand["score"] * 0.8),
@@ -1724,8 +1728,11 @@ def make_room(k, st, resting, cand, need_c):
             continue
         cost = int(num(o, "remaining_count") * (cents(o, "no_price") or 0))
         freed += cost
+        day = ticker_date(o["ticker"])
         if _scan_ctx is not None:
-            _scan_ctx.release(cost)        # the gate sees the freed money too
+            _scan_ctx.release(cost, day)   # the gate sees the freed money too
+        if date_risk is not None and day:
+            date_risk[day] = date_risk.get(day, 0) - cost
         resting.remove(o)
         log(["cancel", o["ticker"], cents(o, "no_price"), "", "", "",
              f"made room for a better pick ({cand['ticker']})"])
@@ -1939,6 +1946,24 @@ def run_once(k):
         save_state(st, cache=True)
 
 
+def settle_date_risk(positions, resting):
+    """K2b: cents that can be lost per date (the date in the ticker): what our NO positions cost
+    (market_exposure) plus the full cost of every resting order. Tickers without a date are left out."""
+    out = {}
+    for p in positions:
+        d = ticker_date(p.get("ticker"))
+        if d:
+            out[d] = out.get(d, 0) + abs(money_c(p, "market_exposure"))
+    for o in resting:
+        d = ticker_date(o.get("ticker"))
+        if d:
+            out[d] = out.get(d, 0) + int(num(o, "remaining_count") * (cents(o, "no_price") or 0))
+    return out
+
+
+_date_cap_logged = {}     # (ticker, date) -> hour already logged, so a skipped pick logs once an hour
+
+
 def _scan(k, st):
     global _scan_ctx
     cash, equity, positions, resting = account_snapshot(k)
@@ -1993,7 +2018,7 @@ def _scan(k, st):
         cash=cash, equity=equity, exposure=sum(abs(money_c(p, "market_exposure")) for p in positions),
         resting_cost=sum(int(num(o, "remaining_count") * (cents(o, "no_price") or 0)) for o in resting),
         dd_peak=dd_peak, day_start=st.get("day_start_equity_c") or 0,
-        positions=positions, limits=risk_limits())
+        positions=positions, limits=risk_limits(), date_risk=settle_date_risk(positions, resting))
     if not day_stop and not rules.WEATHER_TAILS_ONLY:   # add ons are off while only tails run
         try:
             spent = add_on_spikes(k, st, positions, resting, cash, equity)
@@ -2041,6 +2066,8 @@ def _scan(k, st):
     exposure = sum(abs(money_c(p, "market_exposure")) for p in positions)
     spendable = min(cash - resting_cost - int(CASH_RESERVE * equity),
                     int(MAX_AT_RISK * equity) - exposure - resting_cost)
+    date_risk = settle_date_risk(positions, resting)
+    date_cap = int(MAX_PER_SETTLE_DATE * equity)
     type_stats = EXTRA_TYPE_STATS or edges.type_stats(SETTLE_FILE, st.get("series_cat"))
 
     shard_cash = shard_balances(k, cash)
@@ -2118,8 +2145,18 @@ def _scan(k, st):
         pick_budget = int(frac * equity)            # bigger where the edge is proven
         count = max(1, pick_budget // c["price"])
         cost = order_cost_c(entry_body(c, count), c.get("fee_rate"))
+        day = ticker_date(c["ticker"])
+        if day and date_risk.get(day, 0) + cost > date_cap:      # K2b, before make_room cancels anything
+            hour = now().strftime("%Y-%m-%dT%H")
+            if _date_cap_logged.get((c["ticker"], day)) != hour:
+                _date_cap_logged[(c["ticker"], day)] = hour
+                for key in list(_date_cap_logged)[:-500]:
+                    _date_cap_logged.pop(key, None)
+                log(["date_cap", c["ticker"], c["price"], count, f"{cost / 100:.2f}", "",
+                     f"{day}: {date_risk.get(day, 0)}c at risk + {cost}c > {date_cap}c (7.5% of equity)"])
+            continue
         if cost > spendable and not DRY_RUN:        # free cash from worse resting orders first,
-            spendable += make_room(k, st, resting, c, cost - spendable)   # then shrink to fit
+            spendable += make_room(k, st, resting, c, cost - spendable, date_risk)   # then shrink to fit
         if cost > spendable:
             count = max(1, spendable // c["price"])
             cost = order_cost_c(entry_body(c, count), c.get("fee_rate"))
@@ -2129,6 +2166,8 @@ def _scan(k, st):
             continue                     # no money on that market's shard
 
         body = entry_body(c, count)
+        if day:
+            date_risk[day] = date_risk.get(day, 0) + cost    # sent or maybe sent: counts from now on
         if DRY_RUN:
             log(["would_buy_no", c["ticker"], c["price"], count, f"{cost / 100:.2f}",
                  f"{c['net']:.1%}", c["title"][:60]])
