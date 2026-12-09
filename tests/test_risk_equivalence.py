@@ -221,8 +221,8 @@ risk.ENFORCE = True
 try:
     kb.submit_order(Fake(), {"ticker": "KXAAA-1", "side": "ask", "count": "1.00", "price": "0.0300"})
     raise SystemExit("blocking mode sent an order past a broken gate")
-except ZeroDivisionError:
-    pass
+except risk.RiskBlocked as e:       # raised as a refused order, the bug kept as its cause
+    assert isinstance(e.__cause__, ZeroDivisionError), repr(e.__cause__)
 finally:
     risk.ENFORCE = False
     kb.risk_gate = _rg
