@@ -1475,3 +1475,5 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-09T18:34:25+00:00,amend_off,,,,,,3 failed amends today: no more until tomorrow
 2026-12-09T18:37:58+00:00,buy_no,KXRAIN-26DEC10-PVD,97,5,4.85,3.1%,"filled 0.00 | Will it rain in Providence on Dec 10, 2026?"
 2026-12-09T19:10:38+00:00,buy_no,KXRAIN-26DEC10-PVD,97,5,4.85,3.1%,"filled 0.00 | Will it rain in Providence on Dec 10, 2026?"
+2026-12-09T20:30:36+00:00,buy_no,KXHIGHCHI-26DEC10-T40,97,5,4.85,3.1%,"filled 0.00 | Will the maximum temperature be <40° on Dec 10, 20"
+2026-12-09T20:56:50+00:00,buy_no,KXLOWTNOLA-26DEC10-B44.5,95,6,5.70,5.3%,"filled 0.00 | Will the minimum temperature be 44-45° on Dec 10, "
