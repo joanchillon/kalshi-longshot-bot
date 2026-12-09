@@ -2011,11 +2011,12 @@ def _scan(k, st):
         open(PAUSE_FLAG, "w").write("paused " + now().isoformat())
         log(["PAUSE", "", "", "", "", "", f"equity {equity} below limit"])
         paused = True
-    if SYNC_STALE and not paused:
+    if paused:
+        print("Paused: no new entries. Delete PAUSED.flag to resume. Still tracking the account.")
+    elif SYNC_STALE:
         print("No sync from GitHub for too long: no new entries until one arrives (A1). Still tracking the account.")
         paused = True
     if paused:
-        print("Paused: no new entries. Delete PAUSED.flag to resume. Still tracking the account.")
         resting = cancel_entries(k, resting, positions)
         manage_existing(k, st, resting, cancel_old=False)   # orders left only reduce positions
         if SHADOW_LF_ON and not st.get("shadow_lf_ended"):

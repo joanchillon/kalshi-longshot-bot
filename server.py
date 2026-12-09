@@ -521,6 +521,8 @@ def check_sync_stale(now=None):
 
 
 def sync(payload):
+    """POST /sync, called only by kalshi-sync.sh right after a successful git pull. It restarts the A1
+    clock (note_sync), so never call it by hand without a pull: that would hide a broken sync."""
     note_sync()
     flush_live_logs()
     with LOCK:
