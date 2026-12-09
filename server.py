@@ -26,6 +26,7 @@ import tempfile
 import threading
 import time
 import traceback
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import engine as kb
@@ -35,6 +36,12 @@ RUN_TOKEN = os.environ.get("RUN_TOKEN", "")
 SCAN_MINUTES = int(os.environ.get("SCAN_MINUTES", "3"))
 STOP_LOSS_MINUTES = int(os.environ.get("STOP_LOSS_MINUTES", "5"))
 GUARD_MINUTES = int(os.environ.get("GUARD_MINUTES", "1"))
+# B1 (plan parada_sin_github): the engine's own heartbeat. After every finished scan (paused ones
+# too) it pings this private healthchecks.io URL, and URL/fail when the scan raised, so Joan hears of
+# a dead VM or a hung engine in ~10 min instead of ~75. From /etc/kapp/heartbeat-engine.env (drop-in);
+# no URL, no ping. The URL is a secret: never logged.
+HC_ENGINE_URL = os.environ.get("HC_ENGINE_URL", "").strip()
+HC_TIMEOUT_S = 5
 
 LOCK = threading.Lock()
 STATUS = {"synced": False, "pause_reported": False, "location_reported": False, "last_scan": 0.0,
@@ -389,23 +396,44 @@ def loop():
             # each job fails on its own: one crash doesn't hold back the others
             run_job("last_stop_loss", STOP_LOSS_MINUTES, lambda: kb.stop_loss(client()))
             run_job("last_guard", GUARD_MINUTES, lambda: kb.guard(client()))
-            run_job("last_scan", SCAN_MINUTES, lambda: kb.run_once(client()))
+            ok = run_job("last_scan", SCAN_MINUTES, lambda: kb.run_once(client()))
+            if ok is not None:
+                heartbeat(ok)
         time.sleep(20)
 
 
+def heartbeat(ok, url=None, opener=None):
+    """B1: one ping per finished scan, /fail if it raised. Never raises, never logs the URL, at most
+    HC_TIMEOUT_S seconds, in this thread (no thread left behind). Returns True if the ping went out."""
+    url = HC_ENGINE_URL if url is None else url
+    if not url.startswith("https://"):
+        return False
+    try:
+        (opener or urllib.request.urlopen)(url.rstrip("/") + ("" if ok else "/fail"),
+                                           timeout=HC_TIMEOUT_S).close()
+        return True
+    except Exception as e:
+        STATUS["heartbeat_error"] = type(e).__name__      # the type only: the message may hold the URL
+        return False
+
+
 def run_job(stamp, minutes, job):
+    """Run job if it is due. None: not due; True: it finished; False: it raised (logged as crash)."""
     if time.time() - STATUS[stamp] < minutes * 60:
-        return
+        return None
+    ok = True
     try:
         with LOCK:
             job()
         STATUS["last_error"] = None
     except Exception as e:
+        ok = False
         STATUS["last_error"] = f"{type(e).__name__}: {str(e)[:200]}"
         traceback.print_exc()
         with LOCK:
             kb.log(["crash", "", "", "", "", "", STATUS["last_error"]])
     STATUS[stamp] = time.time()                    # don't hammer on errors
+    return ok
 
 
 LIVE = None

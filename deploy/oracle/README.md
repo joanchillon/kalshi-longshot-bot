@@ -59,7 +59,7 @@ Alerts: `sudo nano /etc/kapp/alerts.env`, ALERT_GH_TOKEN = a fine-grained token 
 
 ### Outside heartbeat (K2: alert when syncs stop)
 After every sync that reaches GitHub, `kalshi-sync.sh` pings a private healthchecks.io URL. If no ping arrives for
-90 min (check period 30 min, grace 60 min, set on healthchecks.io), healthchecks.io alerts Joan. That covers a dead VM,
+~45 min (check period 30 min, grace 15 min, set on healthchecks.io; was 30/45 until Dec 2026), healthchecks.io alerts Joan. That covers a dead VM,
 a hung engine and pushes that keep failing. GitHub's own schedules hardly ever fire in this repo, so this check lives
 outside GitHub. The URL is a secret (whoever has it can fake pings): it lives only in `/etc/kapp/heartbeat.env`
 (600 root:root; systemd reads it as root for `kalshi-sync.service` through the drop-in
@@ -79,6 +79,23 @@ Then wait for the next sync and check that healthchecks.io shows the ping. To pa
 (a cutover, a long maintenance), pause the check on healthchecks.io first. A second, read-only check of the repo
 (last `engine run` commit, engine snapshot host, lease and age) is `python tools/deadman_check.py`, also runnable
 by hand from the Actions tab (`deadman.yml`).
+
+### Engine heartbeat (B1: alert in ~10 min when scans stop)
+`server.py` pings a second, separate healthchecks.io check after every finished scan (paused scans too), and
+`URL/fail` when a scan raised. Check period 5 min, grace 5 min: a dead VM or a hung engine alerts Joan in ~10 min.
+The URL is a secret and lives only in `/etc/kapp/heartbeat-engine.env` (600 root:root), read through the drop-in
+`systemd-dropins/kalshi-engine.service.d/heartbeat.conf`. No file, no ping. It needs an engine restart.
+
+One-time setup on the VM, right after a sync commit, followed by the coordinated restart:
+```
+sudo install -D -m 644 /srv/kalshi/app/deploy/oracle/systemd-dropins/kalshi-engine.service.d/heartbeat.conf      /etc/systemd/system/kalshi-engine.service.d/heartbeat.conf
+sudo install -m 600 -o root -g root /dev/null /etc/kapp/heartbeat-engine.env
+read -rsp "engine heartbeat ping URL (hidden): " u; echo; [[ $u == https://hc-ping.com/* ]] && echo "HC_ENGINE_URL=$u" | sudo tee /etc/kapp/heartbeat-engine.env >/dev/null && echo saved || echo "not a hc-ping.com URL; nothing saved"; unset u
+sudo systemctl daemon-reload
+systemctl cat kalshi-engine.service | grep heartbeat-engine.env     # the drop-in is loaded
+sudo systemctl restart kalshi-engine
+```
+Within ~6 min (3 min self start + one scan) the check turns green.
 
 ## 3. Separation
 Kalshi and Alpaca share no code, keys, users or services. This VM runs only the Kalshi bot.
