@@ -188,8 +188,20 @@ print("PASS unfilled part freed only after reconciling with Kalshi")
 # 12. Kalshi's record counts when it is larger than the ledger (read once per process)
 kb._micro_kalshi_floor = None
 k.orders = [{"client_order_id": "mic-rain1-x", "status": "executed", "fill_count": 80, "remaining_count": 0,
-             "no_price": 60}]
+             "side": "no", "action": "buy", "no_price": 60, "yes_price": 40}]
 assert new_ctx(k).micro_base == 80 * 60 + R.fee_cents(80, 60, kb.TAKER_FEE_RATE)
+kb._micro_kalshi_floor = None
+# the floor uses the order's own side: a YES buy at 5c counts 5c, not the 95c of the other side; a sale counts 0
+k.orders = [{"client_order_id": "mic-rain1-y", "status": "executed", "fill_count": 20, "remaining_count": 0,
+             "side": "yes", "action": "buy", "yes_price": 5, "no_price": 95},
+            {"client_order_id": "mic-rain1-z", "status": "executed", "fill_count": 20, "remaining_count": 0,
+             "side": "yes", "action": "sell", "yes_price": 5, "no_price": 95}]
+seen = kb.micro_orders_from_kalshi(k, 0)
+assert [o["price_c"] for o in seen] == [5, 0], seen
+assert M.kalshi_committed_c(seen, lambda n, p: kb.fee_cents(n, p, kb.TAKER_FEE_RATE)) == 100 + R.fee_cents(20, 5, kb.TAKER_FEE_RATE)
+k.orders = [{"client_order_id": "mic-rain1-w", "status": "executed", "fill_count": 1, "remaining_count": 0,
+             "yes_price": 5, "no_price": 95}]
+assert kb.micro_orders_from_kalshi(k, 0)[0]["price_c"] == 95       # side unreadable: the larger (fail safe)
 kb._micro_kalshi_floor = None
 k.orders = []
 new_ctx(k)
@@ -203,7 +215,41 @@ assert isinstance(send(k, body(count=1)), kb.OrderForbidden)
 k.fail = None
 evs = [x["ev"] for x in ledger()[-4:]]
 assert evs == ["intent", "uncertain", "intent", "rejected"], evs
-print("PASS uncertain counts, a 403 refusal is rejected")
+k.fail = kb.OrderRejected("POST -> 400: invalid_parameters")       # what req raises on a definite 4xx
+assert isinstance(send(k, body(count=1)), kb.OrderRejected)
+k.fail = None
+assert [x["ev"] for x in ledger()[-2:]] == ["intent", "rejected"]
+print("PASS uncertain counts, a 403 or a definite 4xx is rejected")
+
+# a definite 4xx from the exchange becomes OrderRejected; 409 and 429 do not (409 may be an existing duplicate)
+class _R:
+    def __init__(self, code):
+        self.status_code, self.text = code, '{"error": {"code": "x"}}'
+    def json(self):
+        return {}
+for code, want in ((400, kb.OrderRejected), (422, kb.OrderRejected), (409, RuntimeError)):
+    api = kb.Kapp.__new__(kb.Kapp)
+    api.s = type("S", (), {"request": lambda self, *a, **kw: _R(code)})()
+    api._headers = lambda method, path: {}
+    try:
+        api.req("POST", "/portfolio/events/orders", body={"ticker": "X"})
+        got = None
+    except Exception as e:
+        got = e
+    assert type(got) is want, (code, repr(got))
+print("PASS 400/422 raise OrderRejected, 409 stays a plain error")
+
+# an open intent with no trace in Kalshi after an hour never existed: closed with nothing filled
+open(kb.MICRO_LEDGER, "a").write(json.dumps({"ev": "intent", "coid": "mic-rain1-ghost", "cost_c": 150,
+                                             "t": time.time() - 2 * 3600}) + "\n")
+open(kb.MICRO_LEDGER, "a").write(json.dumps({"ev": "intent", "coid": "mic-rain1-young", "cost_c": 150,
+                                             "t": time.time() - 600}) + "\n")
+k.orders = []
+before, _ = M.summarize(M.read_ledger(kb.MICRO_LEDGER))
+new_ctx(k)
+after, open_ = M.summarize(M.read_ledger(kb.MICRO_LEDGER))
+assert after == before - 150 and "mic-rain1-ghost" not in open_ and "mic-rain1-young" in open_
+print("PASS an old intent with no trace in Kalshi is closed; a recent one keeps counting")
 
 # 14. the ledger can't be written: the order is not sent
 kb.MICRO_LEDGER = os.path.join(d, "no_such_dir", "micro_ledger.jsonl")

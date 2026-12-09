@@ -335,8 +335,8 @@ def submit_order(k, body, fee_rate=None, kind="entry", path="/portfolio/events/o
             ctx.commit(cost or 0, kind, ticker_date(body.get("ticker")))   # it may exist: count it like a placed order
         _micro_note(kind, reducing, coid, "uncertain")
         raise
-    except (ComplianceBlock, OrderForbidden):
-        _micro_note(kind, reducing, coid, "rejected")   # a 403 or a local location block: never created
+    except (ComplianceBlock, OrderForbidden, OrderRejected):
+        _micro_note(kind, reducing, coid, "rejected")   # a definite 4xx or a local location block: never created
         raise
     if ctx is not None and not reducing:
         ctx.commit(cost or 0, kind, ticker_date(body.get("ticker")))
@@ -421,6 +421,8 @@ def _micro_info(body, idea):
 
 
 _micro_kalshi_floor = None   # committed cents by Kalshi's own record of mic- orders, read once per process
+_micro_err_logged = ("", 0.0)  # last ledger error logged and when
+MICRO_GONE_S = 3600          # an open micro order Kalshi has no trace of after this long was never created
 
 
 def micro_orders_from_kalshi(k, since_ts):
@@ -430,17 +432,26 @@ def micro_orders_from_kalshi(k, since_ts):
         c = o.get("client_order_id")
         if not micro.is_micro_coid(c):
             continue
-        prices = [p for p in (cents(o, "no_price"), cents(o, "yes_price")) if p]
+        side, action = str(o.get("side") or "").lower(), str(o.get("action") or "").lower()
+        if action == "sell":
+            price = 0                     # a sale only takes money back out of a micro position
+        elif side in ("yes", "no") and cents(o, f"{side}_price"):
+            price = cents(o, f"{side}_price")
+        else:                             # side unreadable: the larger price (fail safe)
+            prices = [p for p in (cents(o, "no_price"), cents(o, "yes_price")) if p]
+            price = max(prices) if prices else 100
         out.append({"coid": c, "status": str(o.get("status") or ""), "filled": int(num(o, "fill_count")),
-                    "remaining": int(num(o, "remaining_count")), "price_c": max(prices) if prices else 100})
+                    "remaining": int(num(o, "remaining_count")), "price_c": price})
     return out
 
 
 def micro_load(k, ctx):
     """Sets ctx.micro_base (committed cents) or leaves it None with ctx.micro_error. Reconciles open micro
     orders with Kalshi: one that is no longer resting gets a "final" line with its filled cost, which frees its
-    unfilled part. Kalshi's own record is read once per process and the larger of the two counts. Nothing is
-    read while MICRO_ENABLED is off (micro orders are blocked anyway)."""
+    unfilled part. An open intent or uncertain order more than MICRO_GONE_S old that Kalshi has no trace of
+    (the query covers everything since genesis) never existed: "final" with nothing filled. Kalshi's own record
+    is read once per process (it never goes down until a restart: conservative) and the larger of the two
+    counts. Nothing is read while MICRO_ENABLED is off (micro orders are blocked anyway)."""
     global _micro_kalshi_floor
     if not micro.MICRO_ENABLED:
         ctx.micro_error = "MICRO_ENABLED is off"
@@ -460,11 +471,18 @@ def micro_load(k, ctx):
                     filled_c = ko["filled"] * p + fee_cents(ko["filled"], p, TAKER_FEE_RATE)
                     micro.append(MICRO_LEDGER, {"ev": "final", "coid": c, "status": ko["status"],
                                                 "filled": ko["filled"], "filled_c": filled_c})
+                elif not ko and time.time() - float(o.get("t") or 0) > MICRO_GONE_S:
+                    micro.append(MICRO_LEDGER, {"ev": "final", "coid": c, "status": "not_in_kalshi",
+                                                "filled": 0, "filled_c": 0})
             committed, _ = micro.summarize(micro.read_ledger(MICRO_LEDGER))
         ctx.micro_base, ctx.micro_error = max(committed, _micro_kalshi_floor), ""
     except Exception as e:
+        global _micro_err_logged
         ctx.micro_base, ctx.micro_error = None, f"micro ledger: {type(e).__name__}: {str(e)[:80]}"
-        log(["micro_block", "", "", "", "", "", ctx.micro_error])
+        last_msg, last_t = _micro_err_logged
+        if ctx.micro_error != last_msg or time.time() - last_t > 3600:   # one alert row an hour, not every scan
+            log(["micro_block", "", "", "", "", "", ctx.micro_error])
+            _micro_err_logged = (ctx.micro_error, time.time())
 
 
 class ComplianceBlock(RuntimeError):
@@ -476,6 +494,12 @@ class ComplianceBlock(RuntimeError):
 class OrderForbidden(RuntimeError):
     """Kalshi refused a new order with a 403 whose code is not a location refusal (Kalshi: "other 403
     causes keep their own codes"). Not retried; that market is skipped for a day."""
+
+
+class OrderRejected(RuntimeError):
+    """Kalshi answered a new order with a definite 4xx refusal (not 403, 408, 409 or 429): it was not created.
+    A RuntimeError, so callers handle it like before; K-MICRO marks the order "rejected" in its ledger.
+    409 is left out on purpose: a duplicate client_order_id may mean the order does exist."""
 
 
 class OrderUncertain(RuntimeError):
@@ -606,6 +630,8 @@ class Kapp:
             if r.status_code == 429 or r.status_code >= 500:
                 time.sleep(2 ** attempt)
                 continue
+            if new_order and 400 <= r.status_code < 500 and r.status_code not in (408, 409, 429):
+                raise OrderRejected(f"{method} {path} -> {r.status_code}: {r.text[:300]}")
             if r.status_code >= 400:
                 raise RuntimeError(f"{method} {path} -> {r.status_code}: {r.text[:300]}")
             return r.json() if r.text else {}

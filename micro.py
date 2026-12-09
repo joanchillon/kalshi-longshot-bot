@@ -9,10 +9,12 @@ general limit of the K7 gate (risk.py) plus the micro rules in risk.micro_reason
 * only series listed by an enabled idea, never sports (category or ticker prefix; unknown category blocks);
 * MICRO_ENABLED, MICRO_PAUSED.flag and a readable ledger with its genesis line. A missing ledger blocks too
   (deleting it must never open another 50 USD); the first one is created by hand at install.
-Micro rules always block, even when risk.ENFORCE is False.
+Micro rules always block, even when risk.ENFORCE is False. An order that only reduces a micro position passes
+before the micro rules (closing is always allowed, as in K7), even with MICRO_ENABLED off; it never gives budget back.
 
 The ledger (micro_ledger.jsonl in ENGINE_DATA_DIR, append only) gets an "intent" line BEFORE the order is sent, then
-"sent", "uncertain" or "rejected"; "final" once Kalshi says the order is no longer resting; "reduce" for orders that
+"sent", "uncertain" or "rejected" (a definite refusal); "final" once Kalshi says the order is no longer resting,
+or after an hour with no trace of it in Kalshi; "reduce" for orders that
 only shrink a micro position (they never give budget back). An intent with no closing line counts in full.
 Pure parts (no network); engine.py does the IO and the Kalshi reconciliation.
 """
