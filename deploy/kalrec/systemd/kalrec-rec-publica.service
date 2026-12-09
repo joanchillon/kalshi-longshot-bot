@@ -1,0 +1,39 @@
+[Unit]
+Description=kalrec: rec_publica.py (third party, unchanged) public Kalshi markets every 600 s
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kalrec
+Group=kalrec
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/srv/kalrec
+MemoryMax=2G
+# never start while the disk is low (state/DISK_LOW, cleared by hand)
+ExecCondition=/bin/sh -c '! test -e /srv/kalrec/state/DISK_LOW'
+# rec_publica.py writes ALARMA.txt and exits after 2 cycles without data, on purpose ("never retry forever"):
+# while that file is there it is not started again (the watchdog reports it). Clearing it is by hand.
+ExecCondition=/bin/sh -c '! test -e /srv/kalrec/data/rec_publica/ALARMA.txt'
+ExecStart=/srv/kalrec/venv/bin/python -I -u /srv/kalrec/app/external/rec_publica.py /srv/kalrec/data/rec_publica --every 600
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

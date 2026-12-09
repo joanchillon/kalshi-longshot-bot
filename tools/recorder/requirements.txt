@@ -1,0 +1,2 @@
+# kalrec VM venv (uploader). The recorders and the watchdog only use the standard library.
+oci>=2.126.0,<3

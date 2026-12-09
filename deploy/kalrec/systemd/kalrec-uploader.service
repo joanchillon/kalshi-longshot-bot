@@ -1,0 +1,31 @@
+[Unit]
+Description=kalrec: pack quiet recorder files per flow and hour and upload them to the kalshi-rec bucket
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kalrec
+Group=kalrec
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/srv/kalrec
+MemoryMax=1G
+EnvironmentFile=/etc/kalrec/kalrec.env
+ExecStart=/srv/kalrec/venv/bin/python -I -u /srv/kalrec/app/uploader.py
+TimeoutStartSec=50min

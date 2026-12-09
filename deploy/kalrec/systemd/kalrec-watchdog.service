@@ -1,0 +1,31 @@
+[Unit]
+Description=kalrec: watchdog (freshness, ALARMA.txt, DISK_LOW, uploader) with a healthchecks ping
+
+[Service]
+Type=oneshot
+User=kalrec
+Group=kalrec
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/srv/kalrec
+MemoryMax=256M
+EnvironmentFile=/etc/kalrec/kalrec.env
+# HC_URL: written only by Joan with kalrec-set-hc.sh (600 root; systemd reads it before dropping to kalrec)
+EnvironmentFile=-/etc/kalrec/hc.env
+ExecStart=/srv/kalrec/venv/bin/python -I -u /srv/kalrec/app/watchdog.py
+TimeoutStartSec=2min
