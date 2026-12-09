@@ -334,14 +334,14 @@ def submit_order(k, body, fee_rate=None, kind="entry", path="/portfolio/events/o
         resp = k.req("POST", path, body=body)
     except OrderUncertain:
         if ctx is not None and not reducing:
-            ctx.commit(cost or 0, kind, ticker_date(body.get("ticker")))   # it may exist: count it like a placed order
+            ctx.commit(cost or 0, kind, ticker_date(body.get("ticker")), idea=idea)   # it may exist: count it
         _micro_note(kind, reducing, coid, "uncertain")
         raise
     except (ComplianceBlock, OrderForbidden, OrderRejected):
         _micro_note(kind, reducing, coid, "rejected")   # a definite 4xx or a local location block: never created
         raise
     if ctx is not None and not reducing:
-        ctx.commit(cost or 0, kind, ticker_date(body.get("ticker")))
+        ctx.commit(cost or 0, kind, ticker_date(body.get("ticker")), idea=idea)
     _micro_note(kind, reducing, coid, "sent", order_id=((resp or {}).get("order") or resp or {}).get("order_id", ""))
     if kind == "micro":
         log(["micro_order", body.get("ticker", ""), risk.order_price_c(body), body.get("count", ""),
@@ -441,19 +441,26 @@ def _micro_info(body, idea):
     return {"idea": idea, "category": cat, "paused": os.path.exists(MICRO_PAUSE_FLAG)}
 
 
-_micro_kalshi_floor = None   # committed cents by Kalshi's own record of mic- orders, read once per process
+_micro_kalshi_floor = None   # "used" by Kalshi's own record of mic- orders ({"total", "ideas", "t"}), or None
+MICRO_FLOOR_REFRESH_S = 6 * 3600   # Kalshi's full record since MICRO_EPOCH is read again this often (not every scan)
+MICRO_SETTLE_EVERY_S = 600   # settlements of unsettled micro positions are asked for at most this often
+_micro_settle_t = 0.0
 _micro_err_logged = ("", 0.0)  # last ledger error logged and when
 MICRO_GONE_S = 3600          # an open micro order Kalshi has no trace of after this long was never created
 
 
 def micro_orders_from_kalshi(k, since_ts):
-    """Our micro orders as Kalshi has them (any status), normalized for micro.py."""
+    """Our micro orders as Kalshi has them (any status), normalized for micro.py. delta: YES-signed contracts per
+    filled contract (0 if the side can't be read: no payout is ever credited for it)."""
     out = []
     for o in k.paged("/portfolio/orders", "orders", {"limit": 200, "min_ts": int(since_ts)}):
         c = o.get("client_order_id")
         if not micro.is_micro_coid(c):
             continue
         side, action = str(o.get("side") or "").lower(), str(o.get("action") or "").lower()
+        delta = 0
+        if side in ("yes", "no") and action in ("buy", "sell"):
+            delta = 1 if (side == "yes") == (action == "buy") else -1
         if action == "sell":
             price = 0                     # a sale only takes money back out of a micro position
         elif side in ("yes", "no") and cents(o, f"{side}_price"):
@@ -462,47 +469,86 @@ def micro_orders_from_kalshi(k, since_ts):
             prices = [p for p in (cents(o, "no_price"), cents(o, "yes_price")) if p]
             price = max(prices) if prices else 100
         out.append({"coid": c, "status": str(o.get("status") or ""), "filled": int(num(o, "fill_count")),
-                    "remaining": int(num(o, "remaining_count")), "price_c": price})
+                    "remaining": int(num(o, "remaining_count")), "price_c": price,
+                    "ticker": str(o.get("ticker") or ""), "delta": delta})
+    return out
+
+
+def micro_settlements(k, since_ts):
+    """{ticker: {"result", "yes", "no"}} from Kalshi's settlements of our account since since_ts."""
+    out = {}
+    for x in k.paged("/portfolio/settlements", "settlements", {"limit": 200, "min_ts": int(since_ts)}):
+        t = str(x.get("ticker") or "")
+        if t:
+            out[t] = {"result": str(x.get("market_result") or "").lower(),
+                      "yes": int(num(x, "yes_count")), "no": int(num(x, "no_count"))}
     return out
 
 
 def micro_load(k, ctx):
-    """Sets ctx.micro_base (committed cents) or leaves it None with ctx.micro_error. Reconciles open micro
-    orders with Kalshi: one with a terminal status (micro.TERMINAL: canceled, executed) gets a "final" line with its
-    filled cost, which frees its unfilled part; any other status keeps it open at full cost. An open intent or
-    uncertain order (never confirmed "sent") more than MICRO_GONE_S old that Kalshi has no trace of never existed:
-    "final" with nothing filled. A "sent" order stays open until Kalshi closes it. Kalshi is asked only for orders
-    since the oldest open one (one page, not the whole history), and only while some are open; its full record
-    since micro.MICRO_EPOCH is read once per process (it never goes down until a restart: conservative) and the
-    larger of the two counts. Nothing is read while MICRO_ENABLED is off (micro orders are blocked anyway)."""
-    global _micro_kalshi_floor
+    """Sets ctx.micro_base and ctx.micro_idea_base (used cents, see micro.py) or leaves them None with
+    ctx.micro_error.
+    * Open micro orders are reconciled with Kalshi: one with a terminal status (micro.TERMINAL: canceled, executed)
+      gets a "final" line with its filled cost, which frees its unfilled part; any other status keeps it open at
+      full cost. An open intent or uncertain order (never confirmed "sent") more than MICRO_GONE_S old that Kalshi
+      has no trace of never existed: "final" with nothing filled. A "sent" order stays open until Kalshi closes it.
+      Kalshi is asked only for orders since the oldest open one, and only while some are open.
+    * Unsettled micro positions are checked against Kalshi's settlements (at most every MICRO_SETTLE_EVERY_S); a
+      settled ticker gets a "settle" line per idea with the payout of what micro orders still hold.
+    * Kalshi's own record since micro.MICRO_EPOCH (orders and settlements) gives a second count, read once per
+      MICRO_FLOOR_REFRESH_S, not every scan; the larger of the two counts, in total and per idea.
+    Nothing is read while MICRO_ENABLED is off (micro orders are blocked anyway)."""
+    global _micro_kalshi_floor, _micro_settle_t
     if not micro.MICRO_ENABLED:
         ctx.micro_error = "MICRO_ENABLED is off"
         return
+    fee = lambda n, p: fee_cents(n, p, TAKER_FEE_RATE)   # noqa: E731
     try:
         lines = micro.read_ledger(MICRO_LEDGER)
-        committed, open_ = micro.summarize(lines)
-        if _micro_kalshi_floor is None:
+        u = micro.usage(lines)
+        open_ = u["open"]
+        now = time.time()
+        if _micro_kalshi_floor is None or now - _micro_kalshi_floor["t"] > MICRO_FLOOR_REFRESH_S:
             seen = micro_orders_from_kalshi(k, micro.MICRO_EPOCH)
-            _micro_kalshi_floor = micro.kalshi_committed_c(seen, lambda n, p: fee_cents(n, p, TAKER_FEE_RATE))
+            _micro_kalshi_floor = dict(micro.kalshi_used(seen, micro_settlements(k, micro.MICRO_EPOCH), fee), t=now)
         elif open_:
             seen = micro_orders_from_kalshi(k, min(float(o.get("t") or 0) for o in open_.values()) - 60)
         else:
             seen = []
+        changed = False
         if open_:
             by_coid = {o["coid"]: o for o in seen}
             for c, o in open_.items():
                 ko = by_coid.get(c)
                 if ko and ko["status"] in micro.TERMINAL:
                     p = o.get("price_c") or ko["price_c"]
-                    filled_c = ko["filled"] * p + fee_cents(ko["filled"], p, TAKER_FEE_RATE)
                     micro.append(MICRO_LEDGER, {"ev": "final", "coid": c, "status": ko["status"],
-                                                "filled": ko["filled"], "filled_c": filled_c})
-                elif not ko and not o.get("sent") and time.time() - float(o.get("t") or 0) > MICRO_GONE_S:
+                                                "filled": ko["filled"], "filled_c": ko["filled"] * p + fee(ko["filled"], p)})
+                    changed = True
+                elif not ko and not o.get("sent") and now - float(o.get("t") or 0) > MICRO_GONE_S:
                     micro.append(MICRO_LEDGER, {"ev": "final", "coid": c, "status": "not_in_kalshi",
                                                 "filled": 0, "filled_c": 0})
-            committed, _ = micro.summarize(micro.read_ledger(MICRO_LEDGER))
-        ctx.micro_base, ctx.micro_error = max(committed, _micro_kalshi_floor), ""
+                    changed = True
+            if changed:
+                u = micro.usage(micro.read_ledger(MICRO_LEDGER))
+        unsettled = {key: g for key, g in u["groups"].items() if g["payout_c"] is None and g["spent_c"] > 0}
+        if unsettled and now - _micro_settle_t > MICRO_SETTLE_EVERY_S:
+            _micro_settle_t = now
+            sett = micro_settlements(k, min(float(g["t"] or 0) for g in unsettled.values()) - 60)
+            counts = {t: {"yes": x["yes"], "no": x["no"]} for t, x in sett.items()}
+            for (idea, t), g in sorted(unsettled.items()):
+                if t in sett:
+                    micro.append(MICRO_LEDGER, {"ev": "settle", "idea": idea, "ticker": t,
+                                                "result": sett[t]["result"], "held": g["held"],
+                                                "payout_c": micro.payout_c(g["held"], sett[t]["result"], counts[t])})
+                    changed = True
+            if changed:
+                u = micro.usage(micro.read_ledger(MICRO_LEDGER))
+        fl = _micro_kalshi_floor
+        ctx.micro_base = max(u["total"], fl["total"])
+        ctx.micro_idea_base = {i: max(u["ideas"].get(i, 0), fl["ideas"].get(i, 0))
+                               for i in set(u["ideas"]) | set(fl["ideas"])}
+        ctx.micro_error = ""
     except Exception as e:
         global _micro_err_logged
         ctx.micro_base, ctx.micro_error = None, f"micro ledger: {type(e).__name__}: {str(e)[:80]}"

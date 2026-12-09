@@ -2,9 +2,12 @@
 
 An internal budget inside the Kalshi account (no money moves between accounts). Orders of kind "micro" pass every
 general limit of the K7 gate (risk.py) plus the micro rules in risk.micro_reasons():
-* a cumulative cap of 50 USD committed: fills (never given back, not even when they settle) plus resting and
-  uncertain micro orders. An order that ended without a full fill frees its unfilled part only after it was
-  reconciled with Kalshi; until then its full taker cost counts.
+* "used" at most 50 USD in total and 15 USD per idea (Dec 9 2026, the Coordinator's option A under Joan's "decide
+  tu"): the taker cost of open and uncertain micro orders, plus the cost of micro positions not yet settled, plus the
+  net loss of the settled ones (winnings offset losses, never below zero: they never fund new risk). Never refilled:
+  once 50 USD are lost, another batch needs another yes from Joan. An order that ended without a full fill frees its
+  unfilled part only after it was reconciled with Kalshi; until then its full taker cost counts. Settlements are read
+  from Kalshi (/portfolio/settlements), never assumed from the ledger; sale proceeds are ignored (worst case).
 * at most 2 USD per bet, counted with the taker fee (worst case) even for maker orders;
 * only series listed by an enabled idea, never sports (category or ticker prefix; unknown category blocks);
 * MICRO_ENABLED, MICRO_PAUSED.flag and a readable ledger with its genesis line. A missing ledger blocks too
@@ -18,7 +21,8 @@ The ledger (micro_ledger.jsonl in ENGINE_DATA_DIR, append only) gets an "intent"
 "sent", "uncertain" or "rejected" (a definite refusal); "final" once Kalshi gives a terminal status (canceled or executed),
 or, for an order never confirmed "sent", after an hour with no trace of it in Kalshi (a "sent" one stays open at
 full cost until Kalshi closes it); "reduce" for orders that
-only shrink a micro position (they never give budget back). An intent with no closing line counts in full.
+only shrink a micro position (they never give budget back); "settle" once Kalshi lists the ticker's settlement, with
+the payout of the contracts micro orders still held (capped by the account's own settled count). An intent with no closing line counts in full.
 Pure parts (no network); engine.py does the IO and the Kalshi reconciliation.
 """
 import json
@@ -26,7 +30,8 @@ import os
 import time
 
 MICRO_ENABLED = False          # turning it on is a live change: Joan's approval, PR and restart
-TOTAL_CAP_C = 5000             # 50 USD committed, cumulative, never refilled
+TOTAL_CAP_C = 5000             # 50 USD used (open + unsettled + net loss settled), never refilled
+IDEA_CAP_C = 1500              # 15 USD used per idea, same count
 PER_BET_CAP_C = 200            # 2 USD per bet, taker fee included
 COID_PREFIX = "mic-"
 LEDGER_NAME = "micro_ledger.jsonl"
@@ -79,10 +84,18 @@ def read_ledger(path):
 
 
 def summarize(lines):
-    """(committed cents, {coid: open intent}) from the ledger. Committed per order: its intent cost (taker) until
-    a 'rejected' (never reached Kalshi: 0) or a 'final' (reconciled with Kalshi: the filled cost, never more than
-    the intent)."""
-    orders = {}
+    """(used cents in total, {coid: open intent}); see usage()."""
+    u = usage(lines)
+    return u["total"], u["open"]
+
+
+def usage(lines):
+    """What the ledger says is used: {"total": cents, "ideas": {idea: cents}, "open": {coid: open intent},
+    "groups": {(idea, ticker): position}}. Per order: its intent cost (taker) while open; nothing once 'rejected'
+    (never reached Kalshi); once 'final' (reconciled with Kalshi) its filled cost moves to its (idea, ticker)
+    position. A position counts its full cost until a 'settle' line (from Kalshi's settlement), then its net loss
+    (cost - payout, may be negative). used = open + unsettled cost + max(0, settled net), per idea and in total."""
+    orders, groups = {}, {}
     for ln in lines:
         c, ev = ln.get("coid"), ln.get("ev")
         if ev == "intent":
@@ -94,9 +107,54 @@ def summarize(lines):
         elif c in orders and ev == "rejected":
             orders[c].update(committed_c=0, closed=True)
         elif c in orders and ev == "final":
-            orders[c].update(committed_c=min(orders[c]["cost_c"], max(0, int(ln["filled_c"]))), closed=True)
-    committed = sum(o["committed_c"] for o in orders.values())
-    return committed, {c: o for c, o in orders.items() if not o["closed"]}
+            o = orders[c]
+            o.update(committed_c=0, closed=True)
+            g = groups.setdefault((o["idea"], o["ticker"]), {"spent_c": 0, "held": 0, "t": o["t"], "payout_c": None})
+            g["spent_c"] += min(o["cost_c"], max(0, int(ln["filled_c"])))
+            g["held"] += o["dir"] * max(0, int(ln.get("filled") or 0))
+        elif ev == "reduce":
+            g = groups.setdefault((ln.get("idea", ""), ln.get("ticker", "")),
+                                  {"spent_c": 0, "held": 0, "t": ln.get("t", 0), "payout_c": None})
+            g["held"] += int(ln.get("delta") or 0)
+        elif ev == "settle":
+            g = groups.get((ln.get("idea", ""), ln.get("ticker", "")))
+            if g is not None and g["payout_c"] is None:
+                g["payout_c"] = max(0, int(ln.get("payout_c") or 0))
+    return _used(((o["idea"], o["committed_c"]) for o in orders.values() if not o["closed"]),
+                 ((k[0], g["spent_c"], g["payout_c"]) for k, g in groups.items()),
+                 **{"open": {c: o for c, o in orders.items() if not o["closed"]}, "groups": groups})
+
+
+def _used(open_costs, positions, **extra):
+    """used = open + unsettled cost + max(0, settled net), per idea and in total. open_costs: (idea, cents);
+    positions: (idea, spent cents, payout cents or None while unsettled)."""
+    per = {}
+    for idea, c in open_costs:
+        per.setdefault(idea, [0, 0])[0] += c
+    for idea, spent, payout in positions:
+        p = per.setdefault(idea, [0, 0])
+        if payout is None:
+            p[0] += spent
+        else:
+            p[1] += spent - payout
+    total = sum(a for a, _ in per.values()) + max(0, sum(b for _, b in per.values()))
+    return dict({"total": total, "ideas": {i: a + max(0, b) for i, (a, b) in per.items()}}, **extra)
+
+
+def idea_of(c):
+    """The idea id in a mic-<idea>-<uuid> client_order_id ("" if unreadable)."""
+    return c[len(COID_PREFIX):].rsplit("-", 1)[0] if is_micro_coid(c) and "-" in c[len(COID_PREFIX):] else ""
+
+
+def payout_c(held, result, account_counts):
+    """Cents paid at settlement for `held` YES-signed micro contracts, never more than the account's own settled
+    count on the winning side (account_counts: {"yes": n, "no": n}, shared by the caller across ideas). Any result
+    other than yes or no pays nothing (worst case)."""
+    if result not in ("yes", "no") or held == 0 or (held > 0) != (result == "yes"):
+        return 0
+    n = min(abs(held), max(0, int(account_counts.get(result, 0))))
+    account_counts[result] = account_counts.get(result, 0) - n
+    return 100 * n
 
 
 def held(lines):
@@ -115,19 +173,28 @@ def held(lines):
     return out
 
 
-def kalshi_committed_c(orders, fee):
-    """What Kalshi's own record of our micro orders commits: fills plus what may still fill (any non-terminal
-    status), taker fee.
-    orders: normalized dicts {coid, status, filled, remaining, price_c} (engine.micro_orders_from_kalshi);
-    fee(count, price_c) in cents."""
-    total = 0
+def kalshi_used(orders, settlements, fee):
+    """The same "used" from Kalshi's own record alone (an upper bound: limit prices, taker fee, sale proceeds
+    ignored, payouts capped by the account's settled counts). orders: normalized dicts {coid, status, filled,
+    remaining, price_c, ticker, delta} (engine.micro_orders_from_kalshi; delta: YES-signed contracts per filled
+    contract, 0 if unreadable); settlements: {ticker: {"result", "yes", "no"}}; fee(count, price_c) in cents.
+    Returns {"total": cents, "ideas": {idea: cents}}."""
+    open_costs, groups = [], {}
     for o in orders:
         if not is_micro_coid(o.get("coid")):
             continue
-        p, filled = o["price_c"], o["filled"]
-        rest = o["remaining"] if o["status"] not in TERMINAL else 0   # resting or any non-terminal: may still fill
-        total += filled * p + fee(filled, p) + rest * p + fee(rest, p)
-    return total
+        idea, p, filled = idea_of(o["coid"]), o["price_c"], o["filled"]
+        if o["status"] not in TERMINAL:                    # resting or any non-terminal: may still fill
+            open_costs.append((idea, o["remaining"] * p + fee(o["remaining"], p)))
+        g = groups.setdefault((idea, o.get("ticker", "")), [0, 0])
+        g[0] += filled * p + fee(filled, p)
+        g[1] += int(o.get("delta") or 0) * filled
+    counts = {t: {"yes": s.get("yes", 0), "no": s.get("no", 0)} for t, s in settlements.items()}
+    positions = []
+    for (idea, t), (spent, held) in sorted(groups.items()):
+        s = settlements.get(t)
+        positions.append((idea, spent, None if s is None else payout_c(held, s.get("result"), counts[t])))
+    return _used(open_costs, positions)
 
 
 def append(path, row):

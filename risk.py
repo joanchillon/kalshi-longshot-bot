@@ -78,12 +78,13 @@ class ScanContext:
         self.date_risk = dict(date_risk or {})   # K2b: cents at risk per date (positions + resting)
         self.committed = 0            # cents sent (or maybe sent) this scan
         self.new_orders = 0
-        # K-MICRO: committed cents from the ledger (max with Kalshi's record) when the scan started, or None
+        # K-MICRO: used cents (micro.py) from the ledger (max with Kalshi's record) when the scan started, or None
         # when the ledger can't be trusted (micro_error says why); micro_committed adds micro orders of this scan
         self.micro_base, self.micro_error, self.micro_committed = None, "micro ledger not loaded", 0
+        self.micro_idea_base, self.micro_idea_committed = {}, {}   # the same per idea (15 USD cap each)
         self.created = time.time() if created is None else created
 
-    def commit(self, cost_c, kind="entry", date=None):
+    def commit(self, cost_c, kind="entry", date=None, idea=None):
         """An order went out, or may have (uncertain answer): count its cost, and for a new pick
         ("entry") the order too. Add-ons don't count toward the per scan order limit, as in run_once.
         date: the order's date (K2b), so later orders that day see it."""
@@ -94,6 +95,7 @@ class ScanContext:
             self.new_orders += 1
         if kind == "micro":
             self.micro_committed += cost_c
+            self.micro_idea_committed[idea] = self.micro_idea_committed.get(idea, 0) + cost_c
 
     def release(self, cost_c, date=None):
         """make_room cancelled one of our resting orders: that money is free again (and off its date)."""
@@ -176,5 +178,9 @@ def micro_reasons(body, ctx, cost_c, info):
     if ctx.micro_base is None:
         out.append(f"micro: {ctx.micro_error}")
     elif ctx.micro_base + ctx.micro_committed + cost_c > micro.TOTAL_CAP_C:
-        out.append(f"micro: {ctx.micro_base + ctx.micro_committed}c committed + {cost_c}c above {micro.TOTAL_CAP_C}c")
+        out.append(f"micro: {ctx.micro_base + ctx.micro_committed}c used + {cost_c}c above {micro.TOTAL_CAP_C}c")
+    if ctx.micro_base is not None:
+        used = ctx.micro_idea_base.get(idea_id, 0) + ctx.micro_idea_committed.get(idea_id, 0)
+        if used + cost_c > micro.IDEA_CAP_C:
+            out.append(f"micro: idea {idea_id} {used}c used + {cost_c}c above {micro.IDEA_CAP_C}c")
     return out
