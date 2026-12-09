@@ -59,7 +59,7 @@ Alerts: `sudo nano /etc/kapp/alerts.env`, ALERT_GH_TOKEN = a fine-grained token 
 
 ### Outside heartbeat (K2: alert when syncs stop)
 After every sync that reaches GitHub, `kalshi-sync.sh` pings a private healthchecks.io URL. If no ping arrives for
-~45 min (check period 30 min, grace 15 min, set on healthchecks.io; was 30/45 until Dec 2026), healthchecks.io alerts Joan. That covers a dead VM,
+~45 min (check period 30 min, grace 15 min, set on healthchecks.io by Joan; Joan had set 30/45 on Dec 7 2026, and this file wrongly said 30/60), healthchecks.io alerts Joan. That covers a dead VM,
 a hung engine and pushes that keep failing. GitHub's own schedules hardly ever fire in this repo, so this check lives
 outside GitHub. The URL is a secret (whoever has it can fake pings): it lives only in `/etc/kapp/heartbeat.env`
 (600 root:root; systemd reads it as root for `kalshi-sync.service` through the drop-in
@@ -95,7 +95,7 @@ sudo systemctl daemon-reload
 systemctl cat kalshi-engine.service | grep heartbeat-engine.env     # the drop-in is loaded
 sudo systemctl restart kalshi-engine
 ```
-Within ~6 min (3 min self start + one scan) the check turns green.
+Within ~6 min (3 min self start + one scan) the check turns green. The ping's 5 s timeout does not cover a hanging DNS lookup, which can delay the next guard or stop loss by some seconds (accepted). One crashed scan sends /fail and alerts at once: watch for noise in the first week.
 
 ## 3. Separation
 Kalshi and Alpaca share no code, keys, users or services. This VM runs only the Kalshi bot.
