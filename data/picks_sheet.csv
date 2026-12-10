@@ -4,7 +4,7 @@ Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settl
 2026-12-08 23:06,KXHIGHAUS-26DEC09-B63.5,"Will the maximum temperature be 63-64° on Dec 9, 2",Weather,6.0,95.0,5.7,Won,2026-12-10 13:07,0.3,0.0526
 2026-12-08 19:07,KXLOWTSDF-26DEC09-B25.5,"Will the minimum temperature be 25-26° on Dec 9, 2",Weather,5.0,97.0,4.85,Won,2026-12-10 13:09,0.15,0.0309
 2026-12-08 14:36,KXHIGHTPHX-26DEC08-B66.5,"Will the maximum temperature be 66-67° on Dec 8, 2",Weather,5.0,95.0,4.75,Won,2026-12-09 14:07,0.25,0.0526
-2026-12-08 13:10,KXRAIN-26DEC09-CMH,"Will it rain in Columbus on Dec 9, 2026?",Weather,5.0,96.0,4.8,Open,,,
+2026-12-08 13:10,KXRAIN-26DEC09-CMH,"Will it rain in Columbus on Dec 9, 2026?",Weather,5.0,96.0,4.8,Won,2026-12-10 13:30,0.2,0.0417
 2026-12-08 12:37,KXHIGHTSFO-26DEC08-B58.5,"Will the maximum temperature be 58-59° on Dec 8, 2",Weather,2.0,97.0,1.94,Won,2026-12-09 15:06,0.06,0.0309
 2026-12-08 08:19,KXHIGHTHOU-26DEC08-B62.5,"Will the maximum temperature be 62-63° on Dec 8, 2",Weather,5.0,97.0,4.85,Won,2026-12-09 13:09,0.15,0.0309
 2026-12-08 00:41,KXRAIN-26DEC08-HOU,"Will it rain in Houston on Dec 8, 2026?",Weather,6.0,95.0,5.7,Won,2026-12-09 13:30,0.3,0.0526
