@@ -1492,3 +1492,7 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-10T00:01:17+00:00,amend_error,KXRAIN-26DEC10-PVD,97,,,,"POST /portfolio/events/orders/01a25d2c-6400-742c-a362-45e5efc78714/amend -> 400: {""error"":{""code"":""invalid_order"",""message"":""invalid order"",""details"":"
 2026-12-10T00:01:17+00:00,date_cap,KXHIGHTSATX-26DEC10-B67.5,97,5,4.85,,2026-12-10: 1055c at risk + 485c > 1434c (7.5% of equity)
 2026-12-10T00:01:17+00:00,date_cap,KXHIGHAUS-26DEC10-B66.5,97,5,4.85,,2026-12-10: 1055c at risk + 485c > 1434c (7.5% of equity)
+2026-12-10T00:04:31+00:00,amend_error,KXRAIN-26DEC10-PVD,97,,,,"POST /portfolio/events/orders/01a25d2c-6400-742c-a362-45e5efc78714/amend -> 400: {""error"":{""code"":""invalid_order"",""message"":""invalid order"",""details"":"
+2026-12-10T00:07:51+00:00,amend_error,KXRAIN-26DEC10-PVD,97,,,,"POST /portfolio/events/orders/01a25d2c-6400-742c-a362-45e5efc78714/amend -> 400: {""error"":{""code"":""invalid_order"",""message"":""invalid order"",""details"":"
+2026-12-10T00:07:51+00:00,amend_off,,,,,,3 failed amends today: no more until tomorrow
+2026-12-10T00:11:04+00:00,buy_no,KXRAIN-26DEC10-PVD,97,5,4.85,3.1%,"filled 0.00 | Will it rain in Providence on Dec 10, 2026?"
