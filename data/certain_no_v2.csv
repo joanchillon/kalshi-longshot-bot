@@ -255,3 +255,4 @@ time,ticker,yes_bid_c,yes_ask_c,no_ask_c,volume_24h,high_so_far_f,yes_min_f,hour
 2026-12-10T14:31:24+00:00,KXLOWTMIA-26DEC10-B66.5,3,4,97,231,80.1,66,15.5,3.0,control,73.9,,min
 2026-12-10T14:41:12+00:00,KXHIGHTBOS-26DEC10-B48.5,10,11,90,558,39.0,48,15.3,5.0,control,33.1,,max
 2026-12-10T14:58:33+00:00,KXRAIN-26DEC10-PHIL,10,12,90,9163,,1,14.0,106.0,control,,,lluvia
+2026-12-10T15:01:46+00:00,KXHIGHTSEA-26DEC10-T58,5,8,95,1189,55.0,59,18.0,1.0,control,53.1,,mas_de_x
