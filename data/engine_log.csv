@@ -1514,3 +1514,5 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-10T05:59:40+00:00,cancel,KXHIGHTATL-26DEC10-B54.5,97,,,,guard: temperature heading in
 2026-12-10T06:03:04+00:00,buy_no,KXHIGHTDAL-26DEC10-B61.5,96,5,4.80,4.2%,"filled 0.00 | Will the maximum temperature be 61-62° on Dec 10, "
 2026-12-10T06:36:27+00:00,buy_no,KXHIGHTDAL-26DEC10-B61.5,97,5,4.85,3.1%,"filled 0.00 | Will the maximum temperature be 61-62° on Dec 10, "
+2026-12-10T11:32:38+00:00,buy_no,KXRAIN-26DEC11-SDF,97,5,4.85,3.1%,"filled 0.00 | Will it rain in Louisville on Dec 11, 2026?"
+2026-12-10T11:55:27+00:00,date_cap,KXHIGHTHOU-26DEC10-B65.5,97,5,4.85,,2026-12-10: 1055c at risk + 485c > 1439c (7.5% of equity)
