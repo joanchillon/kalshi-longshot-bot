@@ -1,3 +1,3 @@
-# Engine health, 2026-12-10 04:01 UTC
+# Engine health, 2026-12-10 04:31 UTC
 
-All checks passed.
+- Live order guard is disconnected (ping/pong timed out); the minute guard still runs

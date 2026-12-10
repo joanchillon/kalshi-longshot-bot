@@ -1,7 +1,7 @@
 {
  "host": "oracle-kapp-main",
- "time": "2026-12-10T04:01:24Z",
- "state_sha256": "e4d7e5c5fc9b68eec7f2fefd2a636d3950d609453f32d3364ef846363bea420f",
+ "time": "2026-12-10T04:31:38Z",
+ "state_sha256": "f4e1080ca5d83f0c786e494dd3043729b613c5a60505940b51bf13dbfcdcab74",
  "engine_tickers": 223,
  "engine_ticker_names": [
   "KXAAAGASD-26DEC05-3.4800",
@@ -253,7 +253,5 @@
    "-5.00"
   ]
  ],
- "resting_orders": [
-  "01a25e1a-88d8-7788-a45b-2245eb402971"
- ]
+ "resting_orders": []
 }
