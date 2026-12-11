@@ -1590,3 +1590,4 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-11T16:13:02+00:00,date_cap,KXHIGHTHOU-26DEC11-B66.5,95,6,5.70,,2026-12-11: 1450c at risk + 570c > 1449c (7.5% of equity)
 2026-12-11T16:13:02+00:00,date_cap,KXHIGHTPHX-26DEC11-B69.5,95,6,5.70,,2026-12-11: 1450c at risk + 570c > 1449c (7.5% of equity)
 2026-12-11T17:00:34+00:00,date_cap,KXHIGHTPHX-26DEC11-B69.5,95,6,5.70,,2026-12-11: 1450c at risk + 570c > 1449c (7.5% of equity)
+2026-12-11T18:00:00+00:00,date_cap,KXHIGHTPHX-26DEC11-B69.5,96,6,5.76,,2026-12-11: 1450c at risk + 576c > 1448c (7.5% of equity)
