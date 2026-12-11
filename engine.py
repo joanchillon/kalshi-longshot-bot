@@ -179,6 +179,18 @@ BOOK_FLAGS_ON = True
 BOOK_FLAGS_FILE = os.path.join(DATA_DIR, "book_flags.csv")
 BOOK_FLAGS_FIELDS = ["time", "ticker", "no_price_c", "arm", "marcado", "yes_cerca", "no_cerca", "order_id"]
 BOOK_FLAGS_EVERY_S = 1800
+# Decision log, LOG ONLY (fase B del banco de pruebas, Dec 2026): one row per candidate the scan sized,
+# sent or skipped by a limit, with the account numbers the scan used, so research can replay the
+# size and the risk reasons (paridad KP3/KP5, KB4). Nothing reads it to decide anything. Rows wait in
+# memory until the scan's orders are sent. Skips: once an hour per ticker and reason; sent: always.
+DECISION_LOG_ON = True
+DECISION_FILE = os.path.join(DATA_DIR, "decision_log.csv")
+DECISION_FIELDS = ["time", "scan", "ticker", "series", "outcome", "price_c", "count", "cost_c", "frac",
+                   "fee_rate", "pick_budget_c", "equity_c", "cash_c", "spendable_c", "exposure_c",
+                   "resting_cost_c", "committed_c", "dd_peak_c", "day_start_c", "n_positions", "n_resting",
+                   "series_n", "city_n", "region_n", "category", "category_n", "date", "date_risk_c",
+                   "date_cap_c", "body", "risk_reasons", "order_id"]
+DECISION_SKIP_EVERY_S = 3600
 # Shadow test, LOG ONLY (Joan, Dec 6 2026): late near-certain favorites. Markets with YES 94 to 98c,
 # 1 to 6 hours before the end, not sports, spread 2c or less. Logged once per market with the price we
 # would have paid; never ordered, never a candidate, no extra API calls. Runs for SHADOW_LF_DAYS from
@@ -329,6 +341,7 @@ def submit_order(k, body, fee_rate=None, kind="entry", path="/portfolio/events/o
 # Same numbers run_once already applies; reduce-only orders are exempt. While risk.ENFORCE is
 # False it only logs "would_risk_block" rows; see risk.py.
 _scan_ctx = None          # risk.ScanContext of the scan in progress (set by run_once)
+_last_gate = {}           # the gate's last answer (ticker, reasons), read only by the decision log
 
 
 def risk_limits():
@@ -360,6 +373,7 @@ def risk_gate(body, fee_rate=None, kind="entry"):
     why = risk.reasons(body, ctx, cost_c=cost, now=time.time(), dry_run=DRY_RUN,
                        paused=os.path.exists(PAUSE_FLAG) or SYNC_STALE, location_blocked=location_blocked(),
                        reducing=reducing, kind=kind, date=ticker_date(body.get("ticker")))
+    _last_gate.update(ticker=body.get("ticker"), why=list(why))   # decision log only
     if why:
         note = "; ".join(why)[:200]
         row = [body.get("ticker", ""), body.get("price", ""), body.get("count", ""),
@@ -1181,6 +1195,31 @@ def flush_book_flags(st):
         mine = [oid for ts, oid in placed.get(r["ticker"], []) if ts >= r["_since"]]
         r["order_id"] = mine[-1] if mine else "skip"
     append_rows(BOOK_FLAGS_FILE, BOOK_FLAGS_FIELDS, rows)
+
+
+_decision_pending = []
+_decision_logged = {}     # (ticker, outcome) -> time of the last skip row
+
+
+def log_decision(row):
+    """Queue one decision_log.csv row (log only). A skip is kept once an hour per ticker and reason;
+    every order sent, refused or uncertain is kept."""
+    if not DECISION_LOG_ON:
+        return
+    if row["outcome"] not in ("sent", "dry_run", "risk_block", "error", "uncertain"):
+        key, nowt = (row["ticker"], row["outcome"]), time.time()
+        if nowt - _decision_logged.get(key, 0) < DECISION_SKIP_EVERY_S:
+            return
+        _decision_logged[key] = nowt
+        for old in sorted(_decision_logged, key=_decision_logged.get)[:-2000]:
+            _decision_logged.pop(old, None)
+    _decision_pending.append(row)
+
+
+def flush_decisions():
+    rows = _decision_pending[:]
+    del _decision_pending[:]
+    append_rows(DECISION_FILE, DECISION_FIELDS, rows)
 
 
 def shadow_late_favorite(m, st, t0=None):
@@ -2321,6 +2360,40 @@ def _scan(k, st):
     date_risk = settle_date_risk(positions, resting)
     date_cap = int(MAX_PER_SETTLE_DATE * equity)
     type_stats = EXTRA_TYPE_STATS or edges.type_stats(SETTLE_FILE, st.get("series_cat"))
+    scan_id = now().isoformat(timespec="seconds")
+
+    def audit(c, outcome, **kw):
+        """Decision log row (log only): the candidate and the account numbers as the scan sees them."""
+        def job():
+            t = c["ticker"]
+            cty = edges.city_of(c["series"])
+            rkey = (edges.weather_region(c["series"]), ticker_date(t)) if cty else None
+            cat = cat_of(t)
+            d = ticker_date(t)
+            row = {"time": now().isoformat(timespec="seconds"), "scan": scan_id, "ticker": t,
+                   "series": c["series"], "outcome": outcome, "price_c": c.get("price", ""),
+                   "fee_rate": MAKER_FEE_RATE if c.get("fee_rate") is None else c.get("fee_rate"),
+                   "equity_c": equity, "cash_c": cash, "spendable_c": spendable, "exposure_c": exposure,
+                   "resting_cost_c": resting_cost, "committed_c": _scan_ctx.committed if _scan_ctx else "",
+                   "dd_peak_c": dd_peak, "day_start_c": st.get("day_start_equity_c") or 0,
+                   "n_positions": len(positions), "n_resting": len(resting),
+                   "series_n": series_count.get(c["series"], 0), "city_n": city_count.get(cty, 0) if cty else "",
+                   "region_n": region_count.get(rkey, 0) if rkey else "", "category": cat,
+                   "category_n": cat_count.get(cat, 0), "date": d.isoformat() if d else "",
+                   "date_risk_c": date_risk.get(d, 0) if d else "", "date_cap_c": date_cap}
+            if "body" in kw:
+                kw["body"] = json.dumps(kw["body"], separators=(",", ":"), sort_keys=True)
+            if "risk_reasons" in kw:        # [] = the gate let it go; blank = the gate gave no answer
+                kw["risk_reasons"] = "" if kw["risk_reasons"] is None else json.dumps(kw["risk_reasons"])
+            if "frac" in kw:
+                kw["frac"] = round(kw["frac"], 4)
+            row.update(kw)
+            log_decision(row)
+        _research_log("decision_log", job)
+
+    def skip(c, limit, **kw):
+        limit_skip(c, limit)
+        audit(c, limit, **kw)
 
     shard_cash = shard_balances(k, cash)
     placed = 0
@@ -2359,7 +2432,7 @@ def _scan(k, st):
                 if (t in renew or t in unsure or t in forbidden or t in held_tickers
                         or rest.get("event", "") + tg in held_events or rest.get("game", "") + tg in held_events):
                     continue
-                limit_skip(rest, "max_new_orders")
+                skip(rest, "max_new_orders")
             break
         if c["ticker"] in unsure or c["ticker"] in forbidden:
             continue                     # unclear earlier order, or Kalshi refused this market
@@ -2368,20 +2441,20 @@ def _scan(k, st):
                 or c["game"] + tag in held_events):
             continue
         if series_count.get(c["series"], 0) >= MAX_PER_SERIES:
-            limit_skip(c, "series")
+            skip(c, "series")
             continue
         city = edges.city_of(c["series"])
         if city and city_count.get(city, 0) >= MAX_PER_CITY:
-            limit_skip(c, "city")
+            skip(c, "city")
             continue                             # same weather station already carries 2 picks
         rk = (edges.weather_region(c["series"]), ticker_date(c["ticker"])) if city else None
         if rk and region_count.get(rk, 0) >= MAX_PER_WEATHER_SYSTEM:
-            limit_skip(c, "region")
+            skip(c, "region")
             continue                             # same region, same day: one weather system
         cat = cat_of(c["ticker"])
         cap = MAX_PER_WEATHER if c["series"].startswith(WEATHER_PREFIXES) else MAX_PER_CATEGORY
         if cat_count.get(cat, 0) >= cap:
-            limit_skip(c, "category")
+            skip(c, "category")
             continue                     # too much riding on one category
         raw_cat = (st.get("series_cat", {}).get(c["series"]) or {}).get("c", "")
         frac = edges.pick_fraction(rules.classify(c["series"], raw_cat), c["price"], type_stats)
@@ -2417,6 +2490,8 @@ def _scan(k, st):
                     _date_cap_logged.pop(key, None)
                 log(["date_cap", c["ticker"], c["price"], count, f"{cost / 100:.2f}", "",
                      f"{day}: {date_risk.get(day, 0)}c at risk + {cost}c > {date_cap}c (7.5% of equity)"])
+            audit(c, "date_cap", count=count, cost_c=cost, frac=frac, pick_budget_c=pick_budget,
+                  body=entry_body(c, count))
             continue
         if cost > spendable and not DRY_RUN:        # free cash from worse resting orders first,
             spendable += make_room(k, st, resting, c, cost - spendable, date_risk)   # then shrink to fit
@@ -2424,21 +2499,39 @@ def _scan(k, st):
             count = max(1, spendable // c["price"])
             cost = order_cost_c(entry_body(c, count), c.get("fee_rate"))
         if cost > max(pick_budget * 1.5, equity * 0.03) or cost > spendable:   # 1 contract ok on small balances
-            limit_skip(c, "spendable" if cost > spendable else "order_ceiling")
+            skip(c, "spendable" if cost > spendable else "order_ceiling", count=count, cost_c=cost,
+                 frac=frac, pick_budget_c=pick_budget, body=entry_body(c, count))
             continue
         if shard_cash.get(c["shard"], 0) < cost:
-            limit_skip(c, "shard_cash")
+            skip(c, "shard_cash", count=count, cost_c=cost, frac=frac, pick_budget_c=pick_budget,
+                 body=entry_body(c, count))
             continue                     # no money on that market's shard
 
         body = entry_body(c, count)
+        # as the scan saw them before this order (date risk and the gate's committed count go up with it)
+        sized = dict(count=count, cost_c=cost, frac=frac, pick_budget_c=pick_budget, body=body,
+                     date_risk_c=date_risk.get(day, 0) if day else "",
+                     committed_c=_scan_ctx.committed if _scan_ctx is not None else "")
         if day:
             date_risk[day] = date_risk.get(day, 0) + cost    # sent or maybe sent: counts from now on
         if DRY_RUN:
+            audit(c, "dry_run", **sized)
             log(["would_buy_no", c["ticker"], c["price"], count, f"{cost / 100:.2f}",
                  f"{c['net']:.1%}", c["title"][:60]])
         else:
             try:
-                resp = submit_order(k, body, fee_rate=c.get("fee_rate"))
+                _last_gate.clear()
+                try:
+                    resp = submit_order(k, body, fee_rate=c.get("fee_rate"))
+                except Exception as e:
+                    why = _last_gate.get("why") if _last_gate.get("ticker") == c["ticker"] else None
+                    audit(c, "risk_block" if isinstance(e, risk.RiskBlocked)
+                          else "uncertain" if isinstance(e, OrderUncertain) else "error",
+                          risk_reasons=why, **sized)
+                    raise
+                why = _last_gate.get("why") if _last_gate.get("ticker") == c["ticker"] else None
+                audit(c, "sent", risk_reasons=why,
+                      order_id=resp.get("order_id") or (resp.get("order") or {}).get("order_id") or "", **sized)
                 errors = 0
                 if c.get("clv"):
                     st.setdefault("clv_pending", {})[c["ticker"]] = dict(
@@ -2531,6 +2624,7 @@ def _scan(k, st):
         save_state(st)                   # the order is ours from now on (guard, stop loss), even after a crash
 
     _research_log("book_flags", lambda: flush_book_flags(st))   # log only (K-C3), after the orders
+    _research_log("decision_log", flush_decisions)               # log only, after the orders
     if placed == 0:
         print("Nothing worth placing this run.")
 
