@@ -1570,3 +1570,4 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-11T04:00:02+00:00,date_cap,KXHIGHTLV-26DEC11-T58,97,5,4.85,,2026-12-11: 965c at risk + 485c > 1444c (7.5% of equity)
 2026-12-11T06:01:21+00:00,date_cap,KXHIGHAUS-26DEC11-T67,96,6,5.76,,2026-12-11: 965c at risk + 576c > 1446c (7.5% of equity)
 2026-12-11T06:01:21+00:00,date_cap,KXHIGHCHI-26DEC11-T41,97,5,4.85,,2026-12-11: 965c at risk + 485c > 1446c (7.5% of equity)
+2026-12-11T06:24:28+00:00,date_cap,KXHIGHTATL-26DEC11-T55,97,5,4.85,,2026-12-11: 965c at risk + 485c > 1447c (7.5% of equity)
