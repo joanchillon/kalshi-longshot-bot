@@ -1575,3 +1575,4 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-11T08:00:06+00:00,warn,,,,,,data log: Expecting value: line 1 column 1 (char 0)
 2026-12-11T08:00:36+00:00,date_cap,KXHIGHTATL-26DEC11-T55,97,5,4.85,,2026-12-11: 965c at risk + 485c > 1447c (7.5% of equity)
 2026-12-11T08:00:37+00:00,date_cap,KXHIGHTLV-26DEC11-T58,96,6,5.76,,2026-12-11: 965c at risk + 576c > 1447c (7.5% of equity)
+2026-12-11T09:02:38+00:00,date_cap,KXHIGHTATL-26DEC11-T55,96,6,5.76,,2026-12-11: 965c at risk + 576c > 1447c (7.5% of equity)
