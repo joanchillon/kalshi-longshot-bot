@@ -1,80 +1,80 @@
 {
-  "time": "2026-12-11T04:29:41+00:00",
+  "time": "2026-12-11T04:59:23+00:00",
   "filters": {
-    "scanned": 67420,
+    "scanned": 61863,
     "parlay": 0,
-    "no_quotes": 14834,
-    "wide_spread": 33785,
-    "not_lowprob": 3995,
-    "low_volume": 9529,
+    "no_quotes": 9403,
+    "wide_spread": 35326,
+    "not_lowprob": 2401,
+    "low_volume": 9407,
     "low_return": 0,
-    "already_happened": 3559,
+    "already_happened": 3593,
     "passed": 5,
-    "type_sports_skipped": 764,
-    "maker_fee_series": 490,
+    "type_sports_skipped": 786,
+    "maker_fee_series": 464,
     "type_econ_release_skipped": 3,
-    "type_culture_skipped": 44,
-    "recent_move": 176,
-    "sports_fav_too_far_ahead": 18,
+    "type_culture_skipped": 46,
+    "recent_move": 185,
+    "sports_fav_too_far_ahead": 20,
     "type_politics_price": 17,
-    "sports_fav_too_close_to_end": 9,
+    "sports_fav_too_close_to_end": 6,
     "shadow_test": 62,
     "type_financial_price": 5,
+    "type_tech_skipped": 11,
     "type_politics_too_close_to_end": 13,
     "touch_market": 1,
     "type_weather_too_far_ahead": 2,
     "type_published_wk_skipped": 4,
-    "type_tech_skipped": 10,
-    "dropped_after_backtest": 1,
-    "weather_tails_only": 16,
-    "weather_heavy_trading": 11,
-    "type_weather_price_gap": 17,
+    "dropped_after_backtest": 2,
+    "weather_tails_only": 19,
+    "weather_heavy_trading": 16,
+    "type_weather_price_gap": 15,
     "weather_hot_tail": 3,
-    "type_crypto_skipped": 45,
-    "type_weather_too_close_to_end": 2
+    "type_crypto_skipped": 47,
+    "type_weather_too_close_to_end": 1
   },
   "top_candidates": [
     {
       "ticker": "KXLOWTNYC-26DEC11-B37.5",
-      "price": 96,
-      "net": 0.041666666666666664,
-      "days": 1.020473881597222,
+      "price": 97,
+      "net": 0.030927835051546393,
+      "days": 0.9999088854282407,
       "title": "Will the minimum temperature be 37-38\u00b0 on Dec 11, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC11-ATL",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 1.0211683260416666,
+      "days": 1.0006033298726853,
       "title": "Will it rain in Atlanta on Dec 11, 2026?"
     },
     {
       "ticker": "KXHIGHAUS-26DEC11-T67",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 1.0621405482638888,
+      "days": 1.0415755520949075,
       "title": "Will the maximum temperature be <67\u00b0 on Dec 11, 2026?"
     },
     {
       "ticker": "KXHIGHCHI-26DEC11-T41",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 1.0621405482638888,
+      "days": 1.0415755520949075,
       "title": "Will the maximum temperature be <41\u00b0 on Dec 11, 2026?"
     },
     {
       "ticker": "KXHIGHTLV-26DEC11-T58",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 1.145473881597222,
+      "days": 1.1249088854282407,
       "title": "Will the maximum temperature be <58\u00b0 on Dec 11, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-25T04:28:00Z",
+    "close_time": "2026-12-25T04:59:00Z",
     "last_price_dollars": "0.0000",
-    "no_ask_dollars": "0.8400",
-    "no_bid_dollars": "0.8100",
+    "no_ask_dollars": "0.9500",
+    "no_bid_dollars": "0.7500",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -86,12 +86,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC102328DZENKOVB-TIE",
+    "ticker": "KXSNOWXMASEVE-24DEC26-TTN",
     "volume_24h_fp": "0.00",
     "volume_fp": "0.00",
-    "yes_ask_dollars": "0.1900",
-    "yes_ask_size_fp": "1701.66",
-    "yes_bid_dollars": "0.1600",
-    "yes_bid_size_fp": "2687.10"
+    "yes_ask_dollars": "0.2500",
+    "yes_ask_size_fp": "250.00",
+    "yes_bid_dollars": "0.0500",
+    "yes_bid_size_fp": "250.00"
   }
 }
