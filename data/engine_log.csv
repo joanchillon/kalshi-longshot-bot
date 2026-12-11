@@ -1582,3 +1582,7 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-11T12:12:13+00:00,date_cap,KXHIGHTNOLA-26DEC11-B59.5,97,5,4.85,,2026-12-11: 965c at risk + 485c > 1447c (7.5% of equity)
 2026-12-11T12:21:58+00:00,buy_no,KXHIGHTATL-26DEC11-T55,97,5,4.85,3.1%,"filled 0.00 | Will the maximum temperature be >55° on Dec 11, 20"
 2026-12-11T12:21:58+00:00,buy_no,KXRAIN-26DEC12-CLE,97,5,4.85,3.1%,"filled 0.00 | Will it rain in Cleveland on Dec 12, 2026?"
+2026-12-11T13:02:31+00:00,date_cap,KXHIGHTATL-26DEC11-T55,97,5,4.85,,2026-12-11: 965c at risk + 485c > 1447c (7.5% of equity)
+2026-12-11T13:02:31+00:00,date_cap,KXHIGHTNOLA-26DEC11-B59.5,95,6,5.70,,2026-12-11: 965c at risk + 570c > 1447c (7.5% of equity)
+2026-12-11T13:12:15+00:00,buy_no,KXHIGHTATL-26DEC11-T55,97,5,4.85,3.1%,"filled 0.00 | Will the maximum temperature be >55° on Dec 11, 20"
+2026-12-11T13:15:43+00:00,buy_no,KXRAIN-26DEC12-ABQ,95,6,5.70,5.3%,"filled 0.00 | Will it rain in Albuquerque on Dec 12, 2026?"

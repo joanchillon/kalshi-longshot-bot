@@ -1,13 +1,13 @@
 # Scorecard: the engine's estimates vs results
 
-145 markets pick since logging began, 79 settled.
+146 markets pick since logging began, 81 settled.
 
 | Kind | Settled | NO won | Price said NO wins | Profit per $1 | Brier market | Brier model |
 |---|---|---|---|---|---|---|
 | cheap NO band | 13 | 23% | 24% | +126% | 0.226 |  |
 | sports favorite | 35 | 23% | 40% | -35% | 0.205 |  |
 | weather middle | 8 | 75% | 48% | +74% | 0.237 | 0.279 (6) |
-| weather tail | 23 | 96% | 97% | -1% | 0.043 |  |
+| weather tail | 25 | 96% | 97% | -0% | 0.039 |  |
 
 Model calibration (weather): when the model said YES had this chance, how often YES happened
 
