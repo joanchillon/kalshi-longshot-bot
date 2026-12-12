@@ -6,6 +6,8 @@ loss cap per date (K2b),
 DRY_RUN and the location block. Orders that can only shrink a position (reduce_only, or a fill
 that moves the position toward zero) are exempt, as they are from the pause today.
 
+K-MICRO (micro.py): orders of kind "micro" also pass micro_reasons(), which always blocks, even with ENFORCE off.
+
 ENFORCE = True (Joan, Dec 9 2026, after 74 real orders from Dec 6 23:34Z with no would_risk_block and
 no risk_gate_error): an order that breaks a limit is refused (risk_block row, RiskBlocked raised) and a
 bug in the gate blocks too (fails closed). Setting it back to False (log only) is a live change: Joan's
@@ -15,6 +17,8 @@ Pure module: no network, no files, no exchange client. engine.py passes in every
 """
 import math
 import time
+
+import micro
 
 ENFORCE = True
 CTX_MAX_AGE_S = 5 * 60        # a scan context older than this is stale: new orders blocked
@@ -74,6 +78,9 @@ class ScanContext:
         self.date_risk = dict(date_risk or {})   # K2b: cents at risk per date (positions + resting)
         self.committed = 0            # cents sent (or maybe sent) this scan
         self.new_orders = 0
+        # K-MICRO: committed cents from the ledger (max with Kalshi's record) when the scan started, or None
+        # when the ledger can't be trusted (micro_error says why); micro_committed adds micro orders of this scan
+        self.micro_base, self.micro_error, self.micro_committed = None, "micro ledger not loaded", 0
         self.created = time.time() if created is None else created
 
     def commit(self, cost_c, kind="entry", date=None):
@@ -83,8 +90,10 @@ class ScanContext:
         self.committed += cost_c
         if date is not None:
             self.date_risk[date] = self.date_risk.get(date, 0) + cost_c
-        if kind == "entry":
+        if kind in ("entry", "micro"):
             self.new_orders += 1
+        if kind == "micro":
+            self.micro_committed += cost_c
 
     def release(self, cost_c, date=None):
         """make_room cancelled one of our resting orders: that money is free again (and off its date)."""
@@ -93,7 +102,8 @@ class ScanContext:
             self.date_risk[date] = self.date_risk.get(date, 0) - cost_c
 
 
-def reasons(body, ctx, *, cost_c, now, dry_run, paused, location_blocked, reducing, kind="entry", date=None):
+def reasons(body, ctx, *, cost_c, now, dry_run, paused, location_blocked, reducing, kind="entry", date=None,
+            micro_info=None):
     """Every limit this order breaks, in plain words. Empty list means it may go out.
     cost_c None means the order's size or price could not be read: blocked (fail closed)."""
     if dry_run:
@@ -124,7 +134,7 @@ def reasons(body, ctx, *, cost_c, now, dry_run, paused, location_blocked, reduci
     cash_room = ctx.cash - ctx.resting_cost - int(L["cash_reserve"] * ctx.equity) - ctx.committed
     if cost_c > cash_room:
         out.append(f"cash: order {cost_c}c, room {cash_room}c")
-    if kind == "entry" and ctx.new_orders >= L["max_new_orders"]:
+    if kind in ("entry", "micro") and ctx.new_orders >= L["max_new_orders"]:
         out.append(f"{ctx.new_orders} new orders already this scan (max {L['max_new_orders']})")
     ceiling = int(L["max_order_frac"] * ctx.equity)
     if cost_c > ceiling:
@@ -134,4 +144,37 @@ def reasons(body, ctx, *, cost_c, now, dry_run, paused, location_blocked, reduci
         at_risk = ctx.date_risk.get(date, 0)
         if at_risk + cost_c > int(date_cap * ctx.equity):
             out.append(f"date {date}: {at_risk}c at risk + order {cost_c}c above {int(date_cap * ctx.equity)}c")
+    if kind == "micro":
+        out += micro_reasons(body, ctx, cost_c, micro_info or {})
+    return out
+
+
+def micro_reasons(body, ctx, cost_c, info):
+    """K-MICRO rules on top of the general ones (see micro.py). cost_c is the taker cost. info: idea, category
+    (the series category, "" if unknown), paused (MICRO_PAUSED.flag). These always block, whatever ENFORCE says."""
+    out = []
+    ticker = str(body.get("ticker") or "")
+    idea_id = info.get("idea") or ""
+    idea = micro.IDEAS.get(idea_id)
+    if not micro.MICRO_ENABLED:
+        out.append("micro: MICRO_ENABLED is off")
+    if info.get("paused"):
+        out.append("micro: MICRO_PAUSED.flag is set")
+    if not idea or not idea.get("enabled"):
+        out.append(f"micro: idea {idea_id!r} not enabled")
+    elif ticker.split("-")[0] not in idea.get("series", ()):
+        out.append(f"micro: series of {ticker} not in idea {idea_id}")
+    if not str(body.get("client_order_id") or "").startswith(f"{micro.COID_PREFIX}{idea_id}-"):
+        out.append("micro: client_order_id must start with mic-<idea>-")
+    cat = str(info.get("category") or "").strip()
+    if not cat:
+        out.append("micro: series category unknown")
+    if micro.is_sports(ticker, cat):
+        out.append("micro: sports never")
+    if cost_c > micro.PER_BET_CAP_C:
+        out.append(f"micro: bet {cost_c}c above {micro.PER_BET_CAP_C}c (taker fee)")
+    if ctx.micro_base is None:
+        out.append(f"micro: {ctx.micro_error}")
+    elif ctx.micro_base + ctx.micro_committed + cost_c > micro.TOTAL_CAP_C:
+        out.append(f"micro: {ctx.micro_base + ctx.micro_committed}c committed + {cost_c}c above {micro.TOTAL_CAP_C}c")
     return out
