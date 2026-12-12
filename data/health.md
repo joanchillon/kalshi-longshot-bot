@@ -1,3 +1,3 @@
-# Engine health, 2026-12-12 03:00 UTC
+# Engine health, 2026-12-12 03:30 UTC
 
-All checks passed.
+- 1 duplicate rows in data/picks.csv
