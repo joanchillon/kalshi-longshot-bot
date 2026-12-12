@@ -119,7 +119,11 @@ assert "reasons" in gate and "RiskBlocked" in gate, gate
 risk_src = open(os.path.join(ROOT, "risk.py")).read()
 risk_imports = {a.name for n in ast.walk(ast.parse(risk_src)) if isinstance(n, ast.Import) for a in n.names}
 risk_imports |= {n.module for n in ast.walk(ast.parse(risk_src)) if isinstance(n, ast.ImportFrom)}
-assert risk_imports <= {"math", "time"}, risk_imports       # pure: no network, no engine, no exchange client
+assert risk_imports <= {"math", "time", "micro"}, risk_imports   # pure: no network, no engine, no exchange client
+micro_src = open(os.path.join(ROOT, "micro.py")).read()           # K-MICRO: only the ledger file, no network
+micro_imports = {a.name for n in ast.walk(ast.parse(micro_src)) if isinstance(n, ast.Import) for a in n.names}
+micro_imports |= {n.module for n in ast.walk(ast.parse(micro_src)) if isinstance(n, ast.ImportFrom)}
+assert micro_imports <= {"json", "os", "time"}, micro_imports
 
 # 5. route behaviour without the lease: add-ons and stop losses send nothing and log the refusal
 kb.DRY_RUN = False

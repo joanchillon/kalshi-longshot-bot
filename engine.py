@@ -38,6 +38,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
 import edges
+import micro
 import risk
 import rules
 
@@ -123,6 +124,9 @@ PAUSE_FLAG = os.path.join(DATA_DIR, "PAUSED.flag")
 # to retry these, so the engine stops opening positions until a person checks the account and
 # deletes this file. Monitoring, settlements, cancels and reduce only orders keep working.
 LOCATION_FLAG = os.path.join(DATA_DIR, "LOCATION_BLOCKED.flag")
+# K-MICRO ledger and stop flag: in ENGINE_DATA_DIR (persistent, outside the git tree the sync pulls)
+MICRO_LEDGER = os.path.join(DATA_DIR, micro.LEDGER_NAME)
+MICRO_PAUSE_FLAG = os.path.join(DATA_DIR, micro.PAUSE_NAME)
 # optional: a folder where a location block also drops an alert file at once (the Oracle outbox),
 # instead of waiting for the next 30 minute sync. Unset: the sync sends the alert.
 ALERT_OUTBOX = os.environ.get("KAPP_ALERT_OUTBOX", "")
@@ -296,32 +300,64 @@ def check_live_config():
         raise SystemExit(2)
 
 
-def submit_order(k, body, fee_rate=None, kind="entry", path="/portfolio/events/orders"):
+def submit_order(k, body, fee_rate=None, kind="entry", path="/portfolio/events/orders", idea=None):
     """The only way this engine creates an order (new picks, add-ons, stop losses) or amends one
     (kind "amend": expiry only, path /portfolio/events/orders/{id}/amend). Two checks, always in
     this order: the production lease, then the risk gate (K7, risk.py). kind: "entry" (new pick),
-    "add_on", "stop_loss" or "amend"; only entries count toward MAX_NEW_ORDERS_PER_RUN."""
+    "add_on", "stop_loss", "amend" or "micro" (K-MICRO test budget, with its idea id); entries and
+    micro orders count toward MAX_NEW_ORDERS_PER_RUN. A micro order gets its ledger "intent" line
+    before it is sent; if that line can't be written, it is not sent."""
     if not lease_ok():
         raise RuntimeError(f"production lease not held by {HOST_ID or '?'}: order not sent")
     try:
-        cost, reducing = risk_gate(body, fee_rate, kind)
+        cost, reducing = risk_gate(body, fee_rate, kind, idea=idea)
     except risk.RiskBlocked:
         raise
     except Exception as e:                 # a bug in the gate: blocking mode fails closed,
         log(["risk_gate_error", body.get("ticker", ""), "", "", "", "", f"{type(e).__name__}: {str(e)[:150]}"])
-        if risk.ENFORCE:                   # as a RiskBlocked (a RuntimeError), so callers handle it like
+        if risk.ENFORCE or kind == "micro":   # as a RiskBlocked (a RuntimeError), so callers handle it like
             raise risk.RiskBlocked(f"risk gate error: {type(e).__name__}") from e   # any refused order
         cost, reducing = None, False       # log only mode lets the order go and says so
+    coid = body.get("client_order_id", "")
+    if kind == "micro":
+        delta = order_delta(body) or 0
+        try:
+            micro.append(MICRO_LEDGER, {"ev": "reduce" if reducing else "intent", "coid": coid, "idea": idea,
+                                        "ticker": body.get("ticker", ""), "cost_c": cost or 0,
+                                        "price_c": risk.order_price_c(body),
+                                        **({"delta": delta} if reducing else {"dir": (delta > 0) - (delta < 0)})})
+        except Exception as e:
+            log(["micro_block", body.get("ticker", ""), "", "", "", "", f"ledger write failed: {type(e).__name__}"])
+            raise risk.RiskBlocked(f"micro ledger write failed: {type(e).__name__}") from e
     ctx = _scan_ctx
     try:
         resp = k.req("POST", path, body=body)
     except OrderUncertain:
         if ctx is not None and not reducing:
             ctx.commit(cost or 0, kind, ticker_date(body.get("ticker")))   # it may exist: count it like a placed order
+        _micro_note(kind, reducing, coid, "uncertain")
+        raise
+    except (ComplianceBlock, OrderForbidden, OrderRejected):
+        _micro_note(kind, reducing, coid, "rejected")   # a definite 4xx or a local location block: never created
         raise
     if ctx is not None and not reducing:
         ctx.commit(cost or 0, kind, ticker_date(body.get("ticker")))
+    _micro_note(kind, reducing, coid, "sent", order_id=((resp or {}).get("order") or resp or {}).get("order_id", ""))
+    if kind == "micro":
+        log(["micro_order", body.get("ticker", ""), risk.order_price_c(body), body.get("count", ""),
+             f"{(cost or 0) / 100:.2f}", "", f"idea {idea} | {coid}" + (" | reduce" if reducing else "")])
     return resp
+
+
+def _micro_note(kind, reducing, coid, ev, **extra):
+    """Closing ledger line of a micro order. If it can't be written the intent stays open and keeps counting
+    in full (fail closed), so a failure here is only logged."""
+    if kind != "micro" or reducing:
+        return
+    try:
+        micro.append(MICRO_LEDGER, dict({"ev": ev, "coid": coid}, **extra))
+    except Exception as e:
+        log(["warn", "", "", "", "", "", f"micro ledger {ev} line for {coid}: {type(e).__name__}"])
 
 
 # ---------------------------------------------------------------- risk gate (K7)
@@ -346,29 +382,134 @@ def order_cost_c(body, fee_rate=None):
     return risk.order_cost_c(body, MAKER_FEE_RATE if fee_rate is None else fee_rate)
 
 
-def risk_gate(body, fee_rate=None, kind="entry"):
+def risk_gate(body, fee_rate=None, kind="entry", idea=None):
     """Check one order against the limits. Returns (cost in cents, reduces a position). Raises
     risk.RiskBlocked only when risk.ENFORCE is on; otherwise logs what it would have blocked."""
     # an amend keeps the same order, price and size: nothing new at risk (its money is already in
     # the resting orders), but pause, location, drawdown and day stop still apply
+    if kind == "micro":
+        fee_rate = TAKER_FEE_RATE           # K-MICRO: every limit counted with the taker fee (worst case)
     cost = 0 if kind == "amend" else risk.try_cost_c(body, MAKER_FEE_RATE if fee_rate is None else fee_rate)
     ctx = _scan_ctx
     try:
         reducing = reduces_position(body, ctx.positions if ctx is not None else [])
+        if reducing and kind == "micro":  # only a micro position may be closed outside the micro rules
+            reducing = _micro_reduces(body)
     except Exception:
         reducing = False                  # can't tell: treat it as a new order
     why = risk.reasons(body, ctx, cost_c=cost, now=time.time(), dry_run=DRY_RUN,
                        paused=os.path.exists(PAUSE_FLAG) or SYNC_STALE, location_blocked=location_blocked(),
-                       reducing=reducing, kind=kind, date=ticker_date(body.get("ticker")))
+                       reducing=reducing, kind=kind, date=ticker_date(body.get("ticker")),
+                       micro_info=_micro_info(body, idea) if kind == "micro" else None)
     if why:
         note = "; ".join(why)[:200]
         row = [body.get("ticker", ""), body.get("price", ""), body.get("count", ""),
                "" if cost is None else f"{cost / 100:.2f}", ""]
-        if risk.ENFORCE:
-            log(["risk_block"] + row + [note])
+        if risk.ENFORCE or kind == "micro":   # micro orders are always blocked by any rule (K-MICRO)
+            log(["micro_block" if kind == "micro" else "risk_block"] + row + [note])
             raise risk.RiskBlocked("risk gate: " + note)
         log(["would_risk_block"] + row + [note])
     return cost, reducing
+
+
+_micro_category = None    # series -> category, set by run_once (cached series lookups); None outside a scan
+
+
+def micro_category_fn(k, st):
+    """series -> category through edges.series_category and its weekly cache in st["series_cat"], which the main
+    strategy shares (maker fee and category checks): the fetch must return the series object, unwrapped from
+    Kalshi's {"series": {...}} answer, exactly like edges.check's fetch."""
+    return lambda ser: edges.series_category(ser, st, lambda x: k.req("GET", f"/series/{x}").get("series", {}))
+
+
+def _micro_reduces(body):
+    """True only if this order just shrinks what earlier micro orders filled on its ticker (per the ledger),
+    without crossing zero. Unreadable ledger or direction: False (the order gets every micro rule)."""
+    d = order_delta(body)
+    if not d:
+        return False
+    h = micro.held(micro.read_ledger(MICRO_LEDGER)).get(body.get("ticker", ""), 0)
+    return h != 0 and (h > 0) != (d > 0) and abs(d) <= abs(h)
+
+
+def _micro_info(body, idea):
+    ser = series_of(str(body.get("ticker") or ""))
+    try:
+        cat = _micro_category(ser) if _micro_category else ""
+    except Exception:
+        cat = ""                          # unknown category: the micro rules block it
+    return {"idea": idea, "category": cat, "paused": os.path.exists(MICRO_PAUSE_FLAG)}
+
+
+_micro_kalshi_floor = None   # committed cents by Kalshi's own record of mic- orders, read once per process
+_micro_err_logged = ("", 0.0)  # last ledger error logged and when
+MICRO_GONE_S = 3600          # an open micro order Kalshi has no trace of after this long was never created
+
+
+def micro_orders_from_kalshi(k, since_ts):
+    """Our micro orders as Kalshi has them (any status), normalized for micro.py."""
+    out = []
+    for o in k.paged("/portfolio/orders", "orders", {"limit": 200, "min_ts": int(since_ts)}):
+        c = o.get("client_order_id")
+        if not micro.is_micro_coid(c):
+            continue
+        side, action = str(o.get("side") or "").lower(), str(o.get("action") or "").lower()
+        if action == "sell":
+            price = 0                     # a sale only takes money back out of a micro position
+        elif side in ("yes", "no") and cents(o, f"{side}_price"):
+            price = cents(o, f"{side}_price")
+        else:                             # side unreadable: the larger price (fail safe)
+            prices = [p for p in (cents(o, "no_price"), cents(o, "yes_price")) if p]
+            price = max(prices) if prices else 100
+        out.append({"coid": c, "status": str(o.get("status") or ""), "filled": int(num(o, "fill_count")),
+                    "remaining": int(num(o, "remaining_count")), "price_c": price})
+    return out
+
+
+def micro_load(k, ctx):
+    """Sets ctx.micro_base (committed cents) or leaves it None with ctx.micro_error. Reconciles open micro
+    orders with Kalshi: one with a terminal status (micro.TERMINAL: canceled, executed) gets a "final" line with its
+    filled cost, which frees its unfilled part; any other status keeps it open at full cost. An open intent or
+    uncertain order (never confirmed "sent") more than MICRO_GONE_S old that Kalshi has no trace of never existed:
+    "final" with nothing filled. A "sent" order stays open until Kalshi closes it. Kalshi is asked only for orders
+    since the oldest open one (one page, not the whole history), and only while some are open; its full record
+    since micro.MICRO_EPOCH is read once per process (it never goes down until a restart: conservative) and the
+    larger of the two counts. Nothing is read while MICRO_ENABLED is off (micro orders are blocked anyway)."""
+    global _micro_kalshi_floor
+    if not micro.MICRO_ENABLED:
+        ctx.micro_error = "MICRO_ENABLED is off"
+        return
+    try:
+        lines = micro.read_ledger(MICRO_LEDGER)
+        committed, open_ = micro.summarize(lines)
+        if _micro_kalshi_floor is None:
+            seen = micro_orders_from_kalshi(k, micro.MICRO_EPOCH)
+            _micro_kalshi_floor = micro.kalshi_committed_c(seen, lambda n, p: fee_cents(n, p, TAKER_FEE_RATE))
+        elif open_:
+            seen = micro_orders_from_kalshi(k, min(float(o.get("t") or 0) for o in open_.values()) - 60)
+        else:
+            seen = []
+        if open_:
+            by_coid = {o["coid"]: o for o in seen}
+            for c, o in open_.items():
+                ko = by_coid.get(c)
+                if ko and ko["status"] in micro.TERMINAL:
+                    p = o.get("price_c") or ko["price_c"]
+                    filled_c = ko["filled"] * p + fee_cents(ko["filled"], p, TAKER_FEE_RATE)
+                    micro.append(MICRO_LEDGER, {"ev": "final", "coid": c, "status": ko["status"],
+                                                "filled": ko["filled"], "filled_c": filled_c})
+                elif not ko and not o.get("sent") and time.time() - float(o.get("t") or 0) > MICRO_GONE_S:
+                    micro.append(MICRO_LEDGER, {"ev": "final", "coid": c, "status": "not_in_kalshi",
+                                                "filled": 0, "filled_c": 0})
+            committed, _ = micro.summarize(micro.read_ledger(MICRO_LEDGER))
+        ctx.micro_base, ctx.micro_error = max(committed, _micro_kalshi_floor), ""
+    except Exception as e:
+        global _micro_err_logged
+        ctx.micro_base, ctx.micro_error = None, f"micro ledger: {type(e).__name__}: {str(e)[:80]}"
+        last_msg, last_t = _micro_err_logged
+        if ctx.micro_error != last_msg or time.time() - last_t > 3600:   # one alert row an hour, not every scan
+            log(["micro_block", "", "", "", "", "", ctx.micro_error])
+            _micro_err_logged = (ctx.micro_error, time.time())
 
 
 class ComplianceBlock(RuntimeError):
@@ -380,6 +521,12 @@ class ComplianceBlock(RuntimeError):
 class OrderForbidden(RuntimeError):
     """Kalshi refused a new order with a 403 whose code is not a location refusal (Kalshi: "other 403
     causes keep their own codes"). Not retried; that market is skipped for a day."""
+
+
+class OrderRejected(RuntimeError):
+    """Kalshi answered a new order with a definite 4xx refusal (not 403, 408, 409 or 429): it was not created.
+    A RuntimeError, so callers handle it like before; K-MICRO marks the order "rejected" in its ledger.
+    409 is left out on purpose: a duplicate client_order_id may mean the order does exist."""
 
 
 class OrderUncertain(RuntimeError):
@@ -510,6 +657,8 @@ class Kapp:
             if r.status_code == 429 or r.status_code >= 500:
                 time.sleep(2 ** attempt)
                 continue
+            if new_order and 400 <= r.status_code < 500 and r.status_code not in (408, 409, 429):
+                raise OrderRejected(f"{method} {path} -> {r.status_code}: {r.text[:300]}")
             if r.status_code >= 400:
                 raise RuntimeError(f"{method} {path} -> {r.status_code}: {r.text[:300]}")
             return r.json() if r.text else {}
@@ -2271,6 +2420,9 @@ def _scan(k, st):
         resting_cost=sum(int(num(o, "remaining_count") * (cents(o, "no_price") or 0)) for o in resting),
         dd_peak=dd_peak, day_start=st.get("day_start_equity_c") or 0,
         positions=positions, limits=risk_limits(), date_risk=settle_date_risk(positions, resting))
+    global _micro_category
+    _micro_category = micro_category_fn(k, st)
+    micro_load(k, _scan_ctx)
     if not day_stop and not rules.WEATHER_TAILS_ONLY:   # add ons are off while only tails run
         try:
             spent = add_on_spikes(k, st, positions, resting, cash, equity)
