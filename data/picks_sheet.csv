@@ -1,10 +1,10 @@
 Placed (UTC),Market,What it is,Type,Contracts,NO price (c),Cost ($),Status,Settled (UTC),Profit ($),Return
 2026-12-12 05:52,KXITFWMATCH-26DEC11NISLAH-LAH,,Sports,471.32,62.0,292.22,Lost,2026-12-12 05:52,-299.99,-1.0266
 2026-12-12 02:23,KXVALORANTGAME-26DEC112200YFPT1-YFP,,Sports,901.91,32.9,296.95,Lost,2026-12-12 04:12,-434.31,-1.4626
-2026-12-11 13:26,KXHIGHTATL-26DEC11-T55,"Will the maximum temperature be >55° on Dec 11, 20",Weather,5.0,97.0,4.85,Open,,,
+2026-12-11 13:26,KXHIGHTATL-26DEC11-T55,"Will the maximum temperature be >55° on Dec 11, 20",Weather,5.0,97.0,4.85,Won,2026-12-12 13:08,0.15,0.0309
 2026-12-11 13:26,KXRAIN-26DEC12-ABQ,"Will it rain in Albuquerque on Dec 12, 2026?",Weather,6.0,95.0,5.7,Open,,,
 2026-12-10 18:46,KXRAIN-26DEC11-SDF,"Will it rain in Louisville on Dec 11, 2026?",Weather,5.0,96.0,4.8,Open,,,
-2026-12-10 18:32,KXHIGHMIA-26DEC11-B67.5,"Will the maximum temperature be 67-68° on Dec 11,",Weather,5.0,97.0,4.85,Open,,,
+2026-12-10 18:32,KXHIGHMIA-26DEC11-B67.5,"Will the maximum temperature be 67-68° on Dec 11,",Weather,5.0,97.0,4.85,Won,2026-12-12 13:08,0.15,0.0309
 2026-12-10 07:06,KXHIGHTDAL-26DEC10-B61.5,"Will the maximum temperature be 61-62° on Dec 10,",Weather,5.0,97.0,4.85,Won,2026-12-11 13:09,0.15,0.0309
 2026-12-09 22:19,KXHIGHCHI-26DEC10-T40,"Will the maximum temperature be <40° on Dec 10, 20",Weather,6.0,95.0,5.7,Won,2026-12-11 13:08,0.3,0.0526
 2026-12-08 23:06,KXHIGHAUS-26DEC09-B63.5,"Will the maximum temperature be 63-64° on Dec 9, 2",Weather,6.0,95.0,5.7,Won,2026-12-10 13:07,0.3,0.0526
