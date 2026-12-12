@@ -1,0 +1,46 @@
+[Unit]
+Description=kalrec: lip_recorder.py (third party, unchanged) public Kalshi books, trades and LIP programs every 180 s
+After=network-online.target
+Wants=network-online.target
+# a crash restarts at most 3 times in 2 h, then the unit stays failed and the watchdog reports the old last good
+# scan (Joan: a task that fails twice in a row stops and warns)
+StartLimitIntervalSec=2h
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=kalrec
+Group=kalrec
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/srv/kalrec
+MemoryMax=1500M
+# never start while the disk is low (state/DISK_LOW, cleared by hand)
+ExecCondition=/bin/sh -c '! test -e /srv/kalrec/state/DISK_LOW'
+# its own data, plus K-BOOK (weather books copied from the same responses, <BOOK_ROOT>/book/<day>/) as a flow of
+# its own, so the uploader packs and the watchdog checks it separately
+Environment=LIP_REC_DIR=/srv/kalrec/data/lip_recorder
+Environment=BOOK_ROOT=/srv/kalrec/data/kbook
+Environment=LIP_REC_SCAN_SEC=180
+# msvcrt is the shim install.sh put in the venv (flock on recorder.lock: one instance)
+ExecStart=/srv/kalrec/venv/bin/python -I -u /srv/kalrec/app/external/lip_recorder.py
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -1,8 +1,10 @@
 """kalrec uploader (runs every hour from kalrec-uploader.timer, user kalrec, no keys).
 
 For each flow folder /srv/kalrec/data/<flow>/ it packs the files that have stopped changing (quiet for
-KALREC_QUIET_MIN minutes) into one tar per flow and hour, writes its .sha256 and uploads both to the private
-bucket (default kalshi-rec) with if-none-match: *, signed by the VM's instance principal.
+KALREC_QUIET_MIN minutes) into one gzip tar per flow and hour (<flow>/<day>/<flow>_<hour>.tar.gz), writes its
+.sha256 and uploads both to the private bucket (default kalshi-rec) with if-none-match: *, signed by the VM's
+instance principal. Once a UTC day is closed for a flow it also uploads <flow>/<day>/MANIFEST_<day>.json (every file
+of that day with its sha256, size, tar and the recorder version), the same way.
 
 Rules:
 * Never overwrites and never deletes anything in the bucket (there is no delete call in this file, and the
@@ -27,9 +29,19 @@ ROOT = os.environ.get("KALREC_ROOT", "/srv/kalrec")
 BUCKET = os.environ.get("KALREC_BUCKET", "kalshi-rec")
 QUIET_MIN = float(os.environ.get("KALREC_QUIET_MIN", "70"))
 KEEP_DAYS = float(os.environ.get("KALREC_KEEP_DAYS", "21"))
+# folder of the third party recorders, next to this file (/srv/kalrec/app/external) and the deployed repo SHA
+APP = os.path.dirname(os.path.abspath(__file__))
+# flow -> the recorder script that writes it (its sha256 goes into the daily MANIFEST as the recorder version)
+FLOW_SCRIPT = {"rec_publica": "rec_publica.py", "portwatch": "portwatch_rec.py", "lip_recorder": "lip_recorder.py",
+               "kbook": "lip_recorder.py", "hourly_wx": "hourly_wx.py"}
 MIN_FREE_GB = float(os.environ.get("KALREC_MIN_FREE_GB", "3"))
-# files that are rewritten in place by the recorders: never packed (the watchdog reads them)
-SKIP = {"latido.txt", "ALARMA.txt"}
+# files that are rewritten in place by the recorders, or are not data: never packed (the watchdog reads some).
+# status.json and state.json are rewritten every scan, recorder.lock is the single instance lock and recorder.log*
+# rotates (renamed). Append-only files ARE packed: scans/scans_<day>.csv goes quiet once its UTC day closes (one
+# upload), gaps.csv only grows at a restart or after failed scans (a few small .rev<n> a week at most).
+SKIP = {"latido.txt", "ALARMA.txt", "status.json", "state.json", "recorder.lock"}
+SKIP_PREFIX = ("recorder.log",)
+TAR_EXT = ".tar.gz"
 
 
 def log(msg):
@@ -81,7 +93,7 @@ def flow_files(flow_dir):
     for d, dirs, files in os.walk(flow_dir):
         dirs[:] = sorted(x for x in dirs if not x.startswith("."))
         for name in sorted(files):
-            if name in SKIP or name.startswith(".") or name.endswith(".tmp"):
+            if name in SKIP or name.startswith((".",) + SKIP_PREFIX) or name.endswith(".tmp"):
                 continue
             full = os.path.join(d, name)
             if os.path.islink(full) or not os.path.isfile(full):
@@ -92,11 +104,18 @@ def flow_files(flow_dir):
 
 def object_name(state, flow, now):
     base = f"{flow}/{now:%Y-%m-%d}/{flow}_{now:%Y%m%dT%H}"
-    name, n = base + ".tar", 1
+    name, n = base + TAR_EXT, 1
     while name in state["objects"]:
         n += 1
-        name = f"{base}_{n}.tar"
+        name = f"{base}_{n}{TAR_EXT}"
     return name
+
+
+def split_ext(name):
+    for ext in (".tar.gz", ".tar", ".json"):
+        if name.endswith(ext):
+            return name[:-len(ext)], ext
+    return name, ""
 
 
 def pack(root, state, now, quiet_min=QUIET_MIN):
@@ -125,14 +144,15 @@ def pack(root, state, now, quiet_min=QUIET_MIN):
                 continue
             rev = (rec["rev"] + 1) if rec else 0
             member = rel if rev == 0 else f"{rel}.rev{rev}"
-            batch.append((member, full, {"sha256": digest, "size": st.st_size, "mtime": st.st_mtime, "rev": rev}, rel))
+            batch.append((member, full, {"sha256": digest, "size": st.st_size, "mtime": st.st_mtime, "rev": rev,
+                                         "day": day_of(st.st_mtime)}, rel))
         if not batch:
             continue
         name = object_name(state, flow, now)
         local = os.path.join(p["outbox"], *name.split("/"))
         os.makedirs(os.path.dirname(local), exist_ok=True)
         tmp = local + ".tmp"
-        with tarfile.open(tmp, "w", format=tarfile.PAX_FORMAT) as tar:
+        with tarfile.open(tmp, "w:gz", format=tarfile.PAX_FORMAT) as tar:
             for member, full, _, _ in batch:
                 tar.add(full, arcname=member, recursive=False)
         os.replace(tmp, local)
@@ -150,12 +170,84 @@ def pack(root, state, now, quiet_min=QUIET_MIN):
     return created
 
 
+def day_of(ts):
+    return dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime("%Y-%m-%d")
+
+
+def recorder_version(root, flow):
+    """What wrote this flow: script name, its sha256, the version it reports in status.json, the deployed SHA."""
+    v = {"script": FLOW_SCRIPT.get(flow)}
+    if v["script"] and os.path.exists(os.path.join(APP, "external", v["script"])):
+        v["script_sha256"] = sha256_file(os.path.join(APP, "external", v["script"]))
+    try:
+        with open(os.path.join(root, "data", flow, "status.json"), encoding="utf-8") as f:
+            v["reported"] = json.load(f).get("version")
+    except (OSError, ValueError, AttributeError):
+        pass
+    try:
+        with open(os.path.join(APP, "VERSION"), encoding="utf-8") as f:
+            v["kalrec"] = f.read().strip()
+    except OSError:
+        pass
+    return v
+
+
+def manifests(root, state, now, quiet_min=QUIET_MIN):
+    """Writes <flow>/<day>/MANIFEST_<day>.json (pending, uploaded like a tar with its .sha256) once a UTC day is
+    closed for a flow: the day ended more than quiet_min + 10 minutes ago, every data file of that day (by its
+    mtime) was packed and each tar holding one is uploaded. Lists every file of the day with the tar member,
+    sha256, size and object, plus the recorder version. One per day and flow, never rewritten (state["manifests"])."""
+    p = paths(root)
+    made = []
+    today = now.strftime("%Y-%m-%d")
+    closed_before = (now - dt.timedelta(minutes=quiet_min + 10)).strftime("%Y-%m-%d")
+    done = state.setdefault("manifests", {})
+    for flow, seen in sorted(state["files"].items()):
+        rday = {rel: r.get("day") or day_of(r["mtime"]) for rel, r in seen.items()}   # phase 1 records: no "day"
+        days = set(rday.values())
+        fdir = os.path.join(p["data"], flow)
+        on_disk = {}
+        for rel, full in (flow_files(fdir) if os.path.isdir(fdir) else []):
+            on_disk.setdefault(day_of(os.stat(full).st_mtime), []).append(rel)
+        for day in sorted(days):
+            if day >= today or day >= closed_before or day in done.setdefault(flow, []):
+                continue
+            recs = {rel: r for rel, r in seen.items() if rday[rel] == day}
+            if any(rel not in recs for rel in on_disk.get(day, [])):
+                continue        # a file of that day is not packed yet (or changed): wait
+            if any(state["objects"].get(r.get("object"), {}).get("status") != "uploaded" for r in recs.values()):
+                continue
+            body = {"flow": flow, "day": day, "made_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "recorder": recorder_version(root, flow),
+                    "files": [{"path": rel, "member": r["member"], "sha256": r["sha256"], "size": r["size"],
+                               "rev": r["rev"], "object": r["object"]} for rel, r in sorted(recs.items())]}
+            base = f"{flow}/{day}/MANIFEST_{day}.json"
+            name = base if base not in state["objects"] else clash_name(state, base)
+            local = os.path.join(p["outbox"], *name.split("/"))
+            os.makedirs(os.path.dirname(local), exist_ok=True)
+            with open(local + ".tmp", "w", encoding="utf-8", newline="\n") as f:
+                json.dump(body, f, indent=1, sort_keys=True)
+            os.replace(local + ".tmp", local)
+            digest = sha256_file(local)
+            with open(local + ".sha256", "w", encoding="utf-8", newline="\n") as f:
+                f.write(f"{digest}  {os.path.basename(local)}\n")
+            state["objects"][name] = {"status": "pending", "sha256": digest, "files": len(recs),
+                                      "packed": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "manifest": day}
+            done[flow].append(day)
+            made.append(name)
+            log(f"manifest {name} ({len(recs)} files)")
+    old = (now - dt.timedelta(days=KEEP_DAYS + 30)).strftime("%Y-%m-%d")
+    for flow in done:
+        done[flow] = [d for d in done[flow] if d >= old]     # their files left the state long ago
+    return made
+
+
 def clash_name(state, name):
-    """A free name for a tar whose name is already taken in the bucket by other content: <stem>_<n>.tar."""
-    stem, n = name[:-len(".tar")], 2
-    while f"{stem}_{n}.tar" in state["objects"]:
+    """A free name for an object whose name is already taken in the bucket by other content: <stem>_<n><ext>."""
+    (stem, ext), n = split_ext(name), 2
+    while f"{stem}_{n}{ext}" in state["objects"]:
         n += 1
-    return f"{stem}_{n}.tar"
+    return f"{stem}_{n}{ext}"
 
 
 def rename_pending(root, state, name, state_path):
@@ -242,6 +334,7 @@ def cleanup(root, state, now, keep_days=KEEP_DAYS):
             obj = state["objects"].get(rec.get("object", "")) if rec else None
             if rec and obj and obj["status"] == "uploaded" and rec["size"] == st.st_size and rec["mtime"] == st.st_mtime:
                 os.remove(full)
+                del seen[rel]          # the state file would otherwise grow by every file ever recorded
                 removed += 1
             else:
                 kept += 1
@@ -271,10 +364,16 @@ def run(root, store, now=None, free=free_bytes):
     now = now or dt.datetime.now(dt.timezone.utc)
     p = paths(root)
     state = load_state(p["state"])
-    if disk_ok(root, free=free):
+    ok = disk_ok(root, free=free)
+    if ok:
         pack(root, state, now)
         save_state(p["state"], state)
     done, failed = upload_pending(root, state, store, p["state"])
+    # after the upload, so a day's MANIFEST goes up in the same run as the day's last tar
+    if ok and manifests(root, state, now):
+        save_state(p["state"], state)
+        d2, f2 = upload_pending(root, state, store, p["state"])
+        done, failed = done + d2, failed + f2
     removed = cleanup(root, state, now)
     state["last_run"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     state["last_result"] = {"uploaded": done, "failed": failed, "removed_local": removed}

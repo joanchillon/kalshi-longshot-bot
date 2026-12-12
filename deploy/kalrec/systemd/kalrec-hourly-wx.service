@@ -1,0 +1,45 @@
+[Unit]
+Description=kalrec: hourly_wx.py (third party, unchanged) hourly temperature books and Weather Index every 60 s, until HWX_END
+After=network-online.target
+Wants=network-online.target
+# a crash restarts at most 3 times in 2 h, then the unit stays failed and the watchdog reports the old last good scan
+StartLimitIntervalSec=2h
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=kalrec
+Group=kalrec
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/srv/kalrec
+MemoryMax=512M
+Environment=HWX_DIR=/srv/kalrec/data/hourly_wx
+Environment=HWX_END=2027-06-01T19:30:00+00:00
+# never start while the disk is low (state/DISK_LOW, cleared by hand)
+ExecCondition=/bin/sh -c '! test -e /srv/kalrec/state/DISK_LOW'
+# The script exits by itself (code 0) at HWX_END. Like ALARMA.txt for rec_publica: once that time is past it is
+# not started again, because a failed ExecCondition skips the unit (not a failure, so Restart= does not loop and
+# StartLimit is not used up). It reads the same HWX_END as the script.
+ExecCondition=/bin/sh -c 'test "$$(date -u +%%s)" -lt "$$(date -u -d "$$HWX_END" +%%s)"'
+ExecStart=/srv/kalrec/venv/bin/python -I -u /srv/kalrec/app/external/hourly_wx.py
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

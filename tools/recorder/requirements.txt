@@ -1,2 +1,6 @@
-# kalrec VM venv (uploader). The recorders and the watchdog only use the standard library.
-oci>=2.126.0,<3
+# kalrec VM venv. Exact versions; both are pure Python wheels (nothing special for aarch64 / py3.12).
+# oci: the uploader (instance principal; put_object and head_object only). Latest on PyPI on 9 Dec 2026.
+oci==2.194.0
+# requests: lip_recorder.py and hourly_wx.py (third party, public GETs to Kalshi only). Latest on 9 Dec 2026.
+requests==2.34.2
+# The watchdog and the other recorders use only the standard library; msvcrt is tools/recorder/shim/msvcrt.py.

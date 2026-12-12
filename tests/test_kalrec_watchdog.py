@@ -27,6 +27,31 @@ assert any("rec_publica: no data folder" in p for p in W.check(root, NOW))
 touch("data/rec_publica/latido.txt", 60)
 touch("data/portwatch/latido.txt", 3600)
 uploader(1800)
+iso = lambda age_s: dt.datetime.fromtimestamp(NOW - age_s, dt.timezone.utc).isoformat()
+status = lambda flow, **kw: touch(f"data/{flow}/status.json", 5, json.dumps(kw))
+# phase 2 flows: lip_recorder and hourly_wx by the last good scan in status.json, kbook by its newest file
+missing = W.check(root, NOW)
+assert sorted(missing) == ["hourly_wx: no data folder", "kbook: no data folder", "lip_recorder: no data folder"], missing
+status("lip_recorder", version="v2.2", last_ok_end_utc=iso(200), error=None)
+status("hourly_wx", version="v1", last_ok_end_utc=iso(30), error=None, end_utc="2027-06-01T19:30:00+00:00")
+touch("data/kbook/book/20261209/book_a.jsonl.gz", 200)
+assert W.check(root, NOW) == [], W.check(root, NOW)
+# status.json is rewritten every scan even when the scan fails: only the last GOOD scan counts (600 s: 22 min)
+status("lip_recorder", version="v2.2", last_ok_end_utc=iso(1300), error="HTTPError 500")
+assert W.check(root, NOW) == []
+status("lip_recorder", version="v2.2", last_ok_end_utc=iso(1330), error="HTTPError 500")
+assert W.check(root, NOW) == ["lip_recorder: last good scan (status.json) 22 min old (limit 22 min)"], W.check(root, NOW)
+status("lip_recorder", version="v2.2", last_ok_end_utc=None, error="x")
+assert W.check(root, NOW) == ["lip_recorder: no good scan yet"], W.check(root, NOW)
+status("lip_recorder", version="v2.2", last_ok_end_utc=iso(200), error=None)
+# hourly_wx: 60 s cycle (limit 4 min); after its end_utc it stopped on purpose and is no longer watched
+status("hourly_wx", version="v1", last_ok_end_utc=iso(250), end_utc="2027-06-01T19:30:00+00:00")
+assert W.check(root, NOW) == ["hourly_wx: last good scan (status.json) 4 min old (limit 4 min)"], W.check(root, NOW)
+status("hourly_wx", version="v1", last_ok_end_utc=iso(9 * 86400), end_utc=iso(8 * 86400))
+assert W.check(root, NOW) == []
+touch("data/kbook/book/20261209/book_a.jsonl.gz", 1330)
+assert W.check(root, NOW) == ["kbook: newest file 22 min old (limit 22 min)"], W.check(root, NOW)
+touch("data/kbook/book/20261209/book_a.jsonl.gz", 200)
 assert W.check(root, NOW) == [], W.check(root, NOW)
 
 # one missed cycle is fine, two are a fail (600 s cycle: limit 2*600+120)
@@ -81,4 +106,4 @@ URL = "https://hc-ping.example/abc"
 assert W.ping(URL, [], opener) == "ok" and sent[-1][:2] == (URL, "POST")
 assert W.ping(URL + "/", ["DISK_LOW", "x"], opener) == "fail"
 assert sent[-1] == (URL + "/fail", "POST", b"DISK_LOW\nx")
-print("ok: watchdog freshness, ALARMA, DISK_LOW, uploader and ping")
+print("ok: watchdog freshness (latido, last good scan in status.json, end of campaign), ALARMA, DISK_LOW, uploader and ping")
