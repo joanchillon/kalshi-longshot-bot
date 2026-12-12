@@ -7,7 +7,7 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 | | settled | won | staked | profit | per $1 | flag |
 |---|---|---|---|---|---|---|
 | CS2 | 12 | 3 | $56.67 | $-18.60 | -33% | too few |
-| VALORANT | 4 | 1 | $20.01 | $+0.99 | +5% | too few |
+| VALORANT | 5 | 1 | $749.37 | $-433.32 | -58% | too few |
 | DOTA2 | 3 | 2 | $17.58 | $+7.21 | +41% | too few |
 | KHL | 3 | 1 | $21.98 | $-1.98 | -9% | too few |
 | LIIGA | 2 | 0 | $8.25 | $-8.25 | -100% | too few |
@@ -71,3 +71,4 @@ Live settled picks only. A row is judged once it has 15+ picks; LOSING = lost mo
 | VALORANT:BBB | 1 | 0 | $5.85 | $-5.85 | -100% | too few |
 | VALORANT:NV | 1 | 1 | $8.40 | $+12.60 | +150% | too few |
 | VALORANT:SR | 1 | 0 | $2.56 | $-2.56 | -100% | too few |
+| VALORANT:YFP | 1 | 0 | $729.36 | $-434.31 | -60% | too few |
