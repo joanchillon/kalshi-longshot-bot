@@ -1,92 +1,97 @@
 {
-  "time": "2026-12-12T14:00:27+00:00",
+  "time": "2026-12-12T14:29:43+00:00",
   "filters": {
-    "scanned": 78965,
+    "scanned": 76850,
     "parlay": 0,
-    "no_quotes": 10052,
-    "wide_spread": 40419,
-    "not_lowprob": 3014,
-    "low_volume": 18118,
+    "no_quotes": 8293,
+    "wide_spread": 39994,
+    "not_lowprob": 2473,
+    "low_volume": 18635,
     "low_return": 0,
-    "already_happened": 4272,
-    "passed": 6,
-    "type_sports_skipped": 1743,
-    "type_culture_skipped": 39,
-    "maker_fee_series": 926,
-    "type_financial_price": 7,
-    "type_politics_price": 17,
-    "recent_move": 113,
-    "type_tech_skipped": 7,
-    "sports_fav_too_far_ahead": 12,
-    "sports_fav_too_close_to_end": 5,
-    "type_crypto_skipped": 53,
+    "already_happened": 4271,
+    "passed": 7,
+    "type_sports_skipped": 1788,
+    "type_culture_skipped": 36,
+    "maker_fee_series": 982,
+    "type_financial_price": 8,
+    "type_politics_price": 16,
+    "recent_move": 103,
+    "type_tech_skipped": 9,
+    "sports_fav_too_far_ahead": 10,
+    "sports_fav_too_close_to_end": 6,
+    "type_crypto_skipped": 57,
     "shadow_test": 66,
     "type_econ_release_skipped": 3,
-    "type_financial_too_far_ahead": 6,
-    "type_politics_too_close_to_end": 6,
+    "type_financial_too_far_ahead": 5,
+    "type_politics_too_close_to_end": 5,
     "touch_market": 1,
-    "weather_tails_only": 34,
+    "weather_tails_only": 38,
     "type_weather_price_gap": 16,
-    "weather_heavy_trading": 13,
-    "type_weather_price": 1,
-    "type_published_wk_skipped": 3,
-    "dropped_after_backtest": 1,
+    "weather_heavy_trading": 15,
+    "type_published_wk_skipped": 2,
     "weather_reading_in_play": 3,
     "weather_low_same_day": 2,
+    "type_weather_price": 1,
     "weather_same_day_cutoff": 1,
     "weather_hot_tail": 2,
-    "type_published_skipped": 3,
-    "crypto_not_threshold": 1
+    "type_published_skipped": 2
   },
   "top_candidates": [
-    {
-      "ticker": "KXHIGHTPHX-26DEC12-B66.5",
-      "price": 95,
-      "net": 0.05263157894736842,
-      "days": 0.7077237752893518,
-      "title": "Will the maximum temperature be 66-67\u00b0 on Dec 12, 2026?"
-    },
     {
       "ticker": "KXHIGHTLV-26DEC12-B57.5",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 0.7493904419560186,
+      "days": 0.7288213972800927,
       "title": "Will the maximum temperature be 57-58\u00b0 on Dec 12, 2026?"
     },
     {
       "ticker": "KXRAINWKND-26DEC12-TTN",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 1.6250848864004632,
+      "days": 1.604515841724537,
       "title": "Will it rain in Trenton between Dec 12 and Dec 13, 2026?"
-    },
-    {
-      "ticker": "KXRAINWKND-26DEC12-PHIL",
-      "price": 95,
-      "net": 0.05263157894736842,
-      "days": 1.6250848864004632,
-      "title": "Will it rain in Philadelphia between Dec 12 and Dec 13, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC13-PHIL",
       "price": 96,
       "net": 0.041666666666666664,
-      "days": 1.6250848864004632,
+      "days": 1.604515841724537,
       "title": "Will it rain in Philadelphia on Dec 13, 2026?"
+    },
+    {
+      "ticker": "KXRAINWKND-26DEC12-PHIL",
+      "price": 95,
+      "net": 0.05263157894736842,
+      "days": 1.604515841724537,
+      "title": "Will it rain in Philadelphia between Dec 12 and Dec 13, 2026?"
+    },
+    {
+      "ticker": "KXRAIN-26DEC13-MIN",
+      "price": 96,
+      "net": 0.041666666666666664,
+      "days": 1.6461825083912036,
+      "title": "Will it rain in Minneapolis on Dec 13, 2026?"
     },
     {
       "ticker": "KXRAIN-26DEC13-CHI",
       "price": 97,
       "net": 0.030927835051546393,
-      "days": 1.6667515530671297,
+      "days": 1.6461825083912036,
       "title": "Will it rain in Chicago on Dec 13, 2026?"
+    },
+    {
+      "ticker": "KXRAINWKND-26DEC12-DEN",
+      "price": 95,
+      "net": 0.05263157894736842,
+      "days": 1.6878491750578704,
+      "title": "Will it rain in Denver between Dec 12 and Dec 13, 2026?"
     }
   ],
   "sample_market_fields": {
-    "close_time": "2026-12-26T13:56:00Z",
-    "last_price_dollars": "0.1600",
-    "no_ask_dollars": "0.8100",
-    "no_bid_dollars": "0.7900",
+    "close_time": "2026-12-26T14:26:00Z",
+    "last_price_dollars": "0.1800",
+    "no_ask_dollars": "0.8300",
+    "no_bid_dollars": "0.8000",
     "previous_price_dollars": "0.0000",
     "previous_yes_ask_dollars": "0.0000",
     "previous_yes_bid_dollars": "0.0000",
@@ -98,12 +103,12 @@
         "step": "0.0100"
       }
     ],
-    "ticker": "KXESOCCERGAME-26DEC120856MOANRACH-TIE",
-    "volume_24h_fp": "14.54",
-    "volume_fp": "14.54",
-    "yes_ask_dollars": "0.2100",
-    "yes_ask_size_fp": "0.02",
-    "yes_bid_dollars": "0.1900",
-    "yes_bid_size_fp": "0.01"
+    "ticker": "KXESOCCERGAME-26DEC120926NINJELMA-TIE",
+    "volume_24h_fp": "0.00",
+    "volume_fp": "20.00",
+    "yes_ask_dollars": "0.2000",
+    "yes_ask_size_fp": "1369.31",
+    "yes_bid_dollars": "0.1700",
+    "yes_bid_size_fp": "2797.48"
   }
 }
