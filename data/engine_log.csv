@@ -1621,3 +1621,9 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-12T04:13:37+00:00,buy_no,KXHIGHMIA-26DEC12-B75.5,96,10,9.60,4.2%,"filled 0.00 | Will the maximum temperature be 75-76° on Dec 12, "
 2026-12-12T04:13:38+00:00,date_cap,KXHIGHPHIL-26DEC12-B46.5,96,10,9.60,,2026-12-12: 2170c at risk + 960c > 2588c (7.5% of equity)
 2026-12-12T04:13:38+00:00,date_cap,KXHIGHTMIN-26DEC12-T39,96,10,9.60,,2026-12-12: 2170c at risk + 960c > 2588c (7.5% of equity)
+2026-12-12T04:36:49+00:00,risk_block,KXHIGHMIA-26DEC12-B75.5,,10.00,0.00,,"at risk cap: order 0c, room -11539c; cash: order 0c, room -221c"
+2026-12-12T04:36:49+00:00,amend_error,KXHIGHMIA-26DEC12-B75.5,96,,,,"risk gate: at risk cap: order 0c, room -11539c; cash: order 0c, room -221c"
+2026-12-12T04:40:04+00:00,risk_block,KXHIGHMIA-26DEC12-B75.5,,10.00,0.00,,"at risk cap: order 0c, room -10219c; cash: order 0c, room -277c"
+2026-12-12T04:40:04+00:00,amend_error,KXHIGHMIA-26DEC12-B75.5,96,,,,"risk gate: at risk cap: order 0c, room -10219c; cash: order 0c, room -277c"
+2026-12-12T04:43:05+00:00,PAUSE,,,,,,equity 22421 below limit
+2026-12-12T04:43:05+00:00,cancel,KXHIGHMIA-26DEC12-B75.5,96,,,,paused: no new entries
