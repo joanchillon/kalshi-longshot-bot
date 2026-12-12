@@ -1,0 +1,8 @@
+[Unit]
+Description=kalrec: stop the recorders when the uploader writes state/DISK_LOW
+
+[Path]
+PathExists=/srv/kalrec/state/DISK_LOW
+
+[Install]
+WantedBy=multi-user.target

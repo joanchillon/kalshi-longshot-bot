@@ -14,3 +14,6 @@ data/predictions.csv merge=union
 data/ensemble_forecasts.csv merge=union
 data/order_books.csv merge=union
 data/queue_positions.csv merge=union
+
+# Third party recorders kept byte for byte (sha256 in SHA256SUMS): never convert line endings
+tools/recorder/external/*.py -text

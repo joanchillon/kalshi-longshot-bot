@@ -90,7 +90,7 @@ for dirpath, _, files in os.walk(ROOT):
     for fn in files:
         if not fn.endswith(".py") or os.path.relpath(os.path.join(dirpath, fn), ROOT).replace(os.sep, "/") in NOT_KALSHI:
             continue
-        tree = ast.parse(open(os.path.join(dirpath, fn)).read())
+        tree = ast.parse(open(os.path.join(dirpath, fn), encoding="utf-8-sig").read())   # utf-8-sig: tools/recorder/external keeps a BOM
         for fnode in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
             for c in ast.walk(fnode):
                 if isinstance(c, ast.Call):
