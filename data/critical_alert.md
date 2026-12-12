@@ -1,12 +1,8 @@
-Kapp CRITICAL: Drawdown limit hit: engine PAUSED until you delete data/PAUSED.flag
-@joanchillon this needs you (2026-12-12 05:01 UTC, written by the Oracle sync):
+Kapp CRITICAL: Weather tails brake: a rule decided in advance tripped, engine PAUSED (new entries only; monitoring and exits keep runni
+@joanchillon this needs you (2026-12-12 06:30 UTC, written by the Oracle sync):
 
-- **Drawdown limit hit: engine PAUSED until you delete data/PAUSED.flag**
+- **Weather tails brake: a rule decided in advance tripped, engine PAUSED (new entries only; monitoring and exits keep running). To resume: a PR that deletes data/PAUSED.flag and sets ack true for that rule in data/tails_brake.json**
 
-### The risk gate (K7) refused an order that broke a limit: nothing was sent. Check the note in data/engine_log.csv
-- `2026-12-12T04:36:49+00:00,risk_block,KXHIGHMIA-26DEC12-B75.5,,10.00,0.00,,"at risk cap: order 0c, room -11539c; cash: order 0c, room -221c"`
-- `2026-12-12T04:40:04+00:00,risk_block,KXHIGHMIA-26DEC12-B75.5,,10.00,0.00,,"at risk cap: order 0c, room -10219c; cash: order 0c, room -277c"`
-
-### Drawdown limit hit: engine PAUSED until you delete data/PAUSED.flag
-- `2026-12-12T04:43:05+00:00,PAUSE,,,,,,equity 22421 below limit`
+### Weather tails brake: a rule decided in advance tripped, engine PAUSED (new entries only; monitoring and exits keep running). To resume: a PR that deletes data/PAUSED.flag and sets ack true for that rule in data/tails_brake.json
+- `2026-12-12T06:30:39,TAILS_STOP,KXHIGHAUS-26DEC07-T58,,,,,rule a: one tail KXHIGHAUS-26DEC07-T58 lost $5.82 (limit $2.71); 32 tails settled since 2026-12-01T16:00; to resume: PR deleting data/PAUSED.fl`
 

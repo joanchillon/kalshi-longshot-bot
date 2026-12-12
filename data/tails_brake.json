@@ -1,0 +1,14 @@
+{
+ "tripped": [
+  {
+   "at": "2026-12-12T06:30:39",
+   "n": 32,
+   "pnl": 0.83,
+   "ack": false,
+   "rule": "a",
+   "ticker": "KXHIGHAUS-26DEC07-T58",
+   "loss": -5.82,
+   "limit": 2.71
+  }
+ ]
+}

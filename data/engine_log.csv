@@ -1627,3 +1627,4 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-12T04:40:04+00:00,amend_error,KXHIGHMIA-26DEC12-B75.5,96,,,,"risk gate: at risk cap: order 0c, room -10219c; cash: order 0c, room -277c"
 2026-12-12T04:43:05+00:00,PAUSE,,,,,,equity 22421 below limit
 2026-12-12T04:43:05+00:00,cancel,KXHIGHMIA-26DEC12-B75.5,96,,,,paused: no new entries
+2026-12-12T06:30:39,TAILS_STOP,KXHIGHAUS-26DEC07-T58,,,,,rule a: one tail KXHIGHAUS-26DEC07-T58 lost $5.82 (limit $2.71); 32 tails settled since 2026-12-01T16:00; to resume: PR deleting data/PAUSED.flag and setting ack true for this rule in data/tails_brake.json
