@@ -1613,3 +1613,8 @@ time,action,ticker,no_price_c,count,cost_usd,net_return,note
 2026-12-12T03:10:16+00:00,limit_skip,KXHIGHTMIN-26DEC12-T39,96,,,,spendable
 2026-12-12T03:10:16+00:00,limit_skip,KXHIGHTPHX-26DEC12-B66.5,96,,,,spendable
 2026-12-12T03:13:32+00:00,date_cap,KXHIGHPHIL-26DEC12-B46.5,96,7,6.72,,2026-12-12: 1210c at risk + 672c > 1757c (7.5% of equity)
+2026-12-12T03:57:00+00:00,limit_skip,KXLOWTHOU-26DEC12-T54,97,,,,spendable
+2026-12-12T04:00:30+00:00,limit_skip,KXHIGHMIA-26DEC12-B75.5,96,,,,spendable
+2026-12-12T04:00:30+00:00,limit_skip,KXHIGHPHIL-26DEC12-B46.5,96,,,,spendable
+2026-12-12T04:00:30+00:00,limit_skip,KXHIGHTMIN-26DEC12-T39,96,,,,spendable
+2026-12-12T04:00:30+00:00,limit_skip,KXLOWTHOU-26DEC12-T54,97,,,,spendable

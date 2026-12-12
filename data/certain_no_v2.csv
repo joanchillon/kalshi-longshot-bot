@@ -608,3 +608,4 @@ time,ticker,yes_bid_c,yes_ask_c,no_ask_c,volume_24h,high_so_far_f,yes_min_f,hour
 2026-12-12T02:33:49+00:00,KXRAIN-26DEC11-SEA,10,11,90,66219,,1,5.4,79.06,control,,,lluvia
 2026-12-12T03:16:52+00:00,KXRAIN-26DEC11-HOU,9,10,91,63907,,1,2.7,116.0,control,,,lluvia
 2026-12-12T03:16:52+00:00,KXLOWTMIA-26DEC11-B57.5,10,19,90,1060,70.0,57,1.7,1.0,control,62.1,,min
+2026-12-12T03:40:29+00:00,KXLOWTDEN-26DEC11-T32,10,19,90,1697,61.0,33,3.3,2.92,control,36.0,,mas_de_x

@@ -1,7 +1,7 @@
 {
  "host": "oracle-kapp-main",
- "time": "2026-12-12T03:30:40Z",
- "state_sha256": "33e44cbbbef89d380f5c967271d80bf520d6b1cf565c32e7d94f41bed69faecd",
+ "time": "2026-12-12T04:00:30Z",
+ "state_sha256": "4fdfee936cf8ba770dc96f4a87a54ca75295943ba0d716c4156f59f85f6c09fc",
  "engine_tickers": 230,
  "engine_ticker_names": [
   "KXAAAGASD-26DEC05-3.4800",
@@ -237,7 +237,7 @@
  ],
  "lease_held": true,
  "dry_run": false,
- "peak_equity_c": 32922,
+ "peak_equity_c": 34188,
  "positions": [
   [
    "KXGOVTSHUTDOWN-26DEC12",
